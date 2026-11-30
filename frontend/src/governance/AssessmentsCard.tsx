@@ -4,6 +4,7 @@ import { refreshGovernance, saveAssessment } from "./api";
 import { ANSWER_TONES, Card, CONFIDENCE_TONES, Field, GATEWAY_STATE_LABEL, GATEWAY_STATE_TONE, inputCls, Pill, projectLink, Segmented, Select } from "./ui";
 import { GatewayAssessment, GovernanceMeta, ProjectGovernance } from "./types";
 import { formatDate } from "../format";
+import { useUnsaved } from "./unsaved";
 
 // Gateway Maturity Assessment & Endorsement, one gateway at a time. The
 // self-assessment shows what the dashboard's own records say beside each
@@ -41,11 +42,21 @@ function toForm(a: GatewayAssessment | undefined): Form {
   };
 }
 
-export default function AssessmentsCard({ projectId, data, meta, readOnly }: { projectId: string; data: ProjectGovernance; meta: GovernanceMeta; readOnly?: boolean }) {
+export default function AssessmentsCard({
+  projectId, data, meta, readOnly, fixedGateway,
+}: {
+  projectId: string;
+  data: ProjectGovernance;
+  meta: GovernanceMeta;
+  readOnly?: boolean;
+  // On the Gateway Checklists page each gateway is its own tab.
+  fixedGateway?: number;
+}) {
   const summary = data.summary;
   // Start on the first gateway still to be endorsed.
   const firstOpen = summary.gateways.find((g) => g.requirement !== "not-needed" && g.state !== "ENDORSED")?.gateway ?? 1;
-  const [gateway, setGateway] = useState(firstOpen);
+  const [chosen, setGateway] = useState(firstOpen);
+  const gateway = fixedGateway ?? chosen;
   const def = meta.gateways.find((g) => g.gateway === gateway)!;
   const saved = data.assessments.find((a) => a.gateway === gateway);
   const [form, setForm] = useState<Form>(() => toForm(saved));
@@ -63,6 +74,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved?.updatedAt]);
 
+  useUnsaved("assessment", dirty);
   const set = (patch: Partial<Form>) => {
     setForm((f) => ({ ...f, ...patch }));
     setDirty(true);
@@ -89,7 +101,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
   return (
     <Card
       id="assessments"
-      title="Gateway Maturity Assessment & Endorsement"
+      title={fixedGateway ? `Gateway ${gateway} Maturity Assessment & Endorsement` : "Gateway Maturity Assessment & Endorsement"}
       subtitle="Complete before every gateway and at each handover. The team's assessment and sign-offs make a recommendation to the Portfolio Steering Committee (PSC); once endorsed, the Financial Delegate approves (QDOC/1158)."
       actions={
         !readOnly && (
@@ -99,6 +111,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
         )
       }
     >
+      {!fixedGateway && (
       <div role="tablist" aria-label="Gateway" className="flex flex-wrap gap-2 mb-4">
         {summary.gateways.map((g) => (
           <button
@@ -122,6 +135,13 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
           </button>
         ))}
       </div>
+      )}
+      {fixedGateway && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>End of {def.phase}</span>
+          {state.requirement !== "not-needed" && <Pill tone={GATEWAY_STATE_TONE[state.state]}>{GATEWAY_STATE_LABEL[state.state]}</Pill>}
+        </div>
+      )}
 
       {state.requirement === "not-needed" && (
         <p className="mb-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3 text-slate-600 dark:text-slate-300">
@@ -146,7 +166,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
           </Field>
         </div>
 
-        <Section n={1} title="Project maturity assessment" sub="Project Manager self-assessment">
+        <Section id="gw-assessment" n={1} title="Project maturity assessment" sub="Project Manager self-assessment">
           <ul className="space-y-3">
             {def.questions.map((q) => {
               const a = form.answers[q.key] ?? {};
@@ -196,7 +216,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
           </ul>
         </Section>
 
-        <Section n={2} title="Stakeholder endorsement" sub="Each role confirms they support progressing to the gateway. Leave roles that don't apply blank.">
+        <Section id="gw-endorsement" n={2} title="Stakeholder endorsement" sub="Each role confirms they support progressing to the gateway. Leave roles that don't apply blank.">
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[46rem]">
               <thead>
@@ -228,7 +248,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
         </Section>
 
         {form.handover && form.handover !== "NO" && (
-          <Section n={3} title="Handover confirmation" sub="The receiving team completes this before accepting the handover.">
+          <Section id="gw-handover" n={3} title="Handover confirmation" sub="The receiving team completes this before accepting the handover.">
             <ul className="space-y-2">
               {meta.handoverQuestions.map((q) => {
                 const a = form.handoverAnswers[q.key] ?? {};
@@ -253,7 +273,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
           </Section>
         )}
 
-        <Section n={form.handover && form.handover !== "NO" ? 4 : 3} title="Recommendation to the Portfolio Steering Committee">
+        <Section id="gw-recommendation" n={form.handover && form.handover !== "NO" ? 4 : 3} title="Recommendation to the Portfolio Steering Committee">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Team recommendation">
               <Select value={form.recommendation} options={meta.options.recommendation} onChange={(v) => set({ recommendation: v })} />
@@ -264,7 +284,7 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
           </div>
         </Section>
 
-        <Section n={form.handover && form.handover !== "NO" ? 5 : 4} title="PSC endorsement & Financial Delegate approval">
+        <Section id="gw-psc" n={form.handover && form.handover !== "NO" ? 5 : 4} title="PSC endorsement & Financial Delegate approval">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {([
               ["Portfolio Steering Committee (Chair)", "pscChair", "pscDecision", "pscDate"],
@@ -286,9 +306,9 @@ export default function AssessmentsCard({ projectId, data, meta, readOnly }: { p
   );
 }
 
-function Section({ n, title, sub, children }: { n: number; title: string; sub?: string; children: React.ReactNode }) {
+function Section({ id, n, title, sub, children }: { id?: string; n: number; title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div id={id} className="scroll-mt-28">
       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
         <span className="inline-flex items-center justify-center w-5 h-5 mr-1.5 rounded-full bg-navy-700 text-white text-[11px] dark:bg-blue-600">{n}</span>
         {title}
