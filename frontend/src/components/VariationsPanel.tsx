@@ -21,6 +21,7 @@ import ApprovalControl from "../approvals/ApprovalControl";
 
 interface Props {
   variations: Variation[];
+  contracts?: { id: string; partyName: string; contractNumber: string | null }[];
   onCreate: (data: Partial<VariationInput>) => Promise<void>;
   onUpdate: (variation: Variation, data: Partial<VariationInput>) => Promise<void>;
   onDelete: (variation: Variation) => Promise<void>;
@@ -32,7 +33,7 @@ function formatCostImpact(value: string): string {
   return amount < 0 ? `-${formatted}` : `+${formatted}`;
 }
 
-export default function VariationsPanel({
+export default function VariationsPanel({ contracts,
   variations,
   onCreate,
   onUpdate,
@@ -206,6 +207,10 @@ export default function VariationsPanel({
                         </span>
                       </div>
                       <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+                        {variation.contractId && contracts?.find((c) => c.id === variation.contractId) && (
+                          <span>{contracts.find((c) => c.id === variation.contractId)!.partyName}</span>
+                        )}
+                        {variation.approvalReference && <span>Approved {variation.approvalReference}</span>}
                         <span
                           className={
                             costPositive
@@ -297,6 +302,7 @@ export default function VariationsPanel({
 
       {showModal && (
         <VariationFormModal
+          contracts={contracts}
           variation={editing}
           onClose={() => {
             setShowModal(false);

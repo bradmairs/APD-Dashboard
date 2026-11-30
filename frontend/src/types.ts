@@ -358,6 +358,9 @@ export interface Variation {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  contractId?: string | null;
+  fundedFrom?: string | null;
+  approvalReference?: string | null;
 }
 
 export type VariationInput = Omit<
@@ -409,6 +412,16 @@ export interface Risk {
   createdAt: string;
   updatedAt: string;
   project?: { id: string; name: string };
+  // Project Workbook v7 fields (3.2).
+  impact?: string | null;
+  existingControls?: string | null;
+  targetLevel?: string | null;
+  treatmentStrategy?: string | null;
+  treatmentOwner?: string | null;
+  reviewFrequency?: string | null;
+  reportingRequired?: string | null;
+  movement?: string | null;
+  lastReviewedAt?: string | null;
 }
 
 export type RiskInput = Omit<
@@ -482,6 +495,12 @@ export interface Stakeholder {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  interest?: number | null;
+  influence?: number | null;
+  currentEngagement?: string | null;
+  desiredEngagement?: string | null;
+  engagementActions?: string | null;
+  engagementOwner?: string | null;
 }
 
 export type StakeholderInput = Omit<
@@ -530,6 +549,10 @@ export interface LessonLearned {
   createdAt: string;
   updatedAt: string;
   project?: { id: string; name: string; assetType: string | null };
+  ownerName?: string | null;
+  dueDate?: string | null;
+  periscopeRef?: string | null;
+  pscReviewed?: boolean;
 }
 
 export type LessonLearnedInput = Omit<
@@ -954,6 +977,8 @@ export interface ContractRecord {
   createdAt: string;
   updatedAt: string;
   project?: { id: string; name: string };
+  approvedBudget?: string | null;
+  budgetApprovalRef?: string | null;
 }
 
 export type ContractRecordInput = Omit<

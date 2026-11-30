@@ -96,9 +96,13 @@ export default function LessonsLearnedPanel({
                           {lesson.title}
                         </span>
                       </div>
-                      {lesson.category && (
-                        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          {lesson.category}
+                      {(lesson.category || lesson.ownerName || lesson.dueDate || lesson.periscopeRef) && (
+                        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-3">
+                          {lesson.category && <span>{lesson.category}</span>}
+                          {lesson.ownerName && <span>Owner: {lesson.ownerName}</span>}
+                          {lesson.dueDate && <span>Due {new Date(lesson.dueDate).toLocaleDateString("en-AU")}</span>}
+                          {lesson.periscopeRef && <span>Periscope {lesson.periscopeRef}</span>}
+                          {lesson.pscReviewed && <span>PSC reviewed</span>}
                         </div>
                       )}
                     </button>

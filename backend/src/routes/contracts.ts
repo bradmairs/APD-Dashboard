@@ -1,3 +1,4 @@
+import { extraFields } from "../governance/extraFields";
 import { Request, Response, Router } from "express";
 import { ContractPartyType, ContractStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -71,6 +72,7 @@ projectContractsRouter.post("/", async (req: Request<ProjectParams>, res: Respon
 
   const contract = await prisma.contractRecord.create({
     data: {
+      ...extraFields("contract", req.body as Record<string, unknown>),
       projectId: req.params.id,
       partyType: partyType as ContractPartyType,
       partyName: partyName.trim(),
@@ -180,7 +182,7 @@ contractsRouter.put("/:id", async (req, res) => {
   try {
     const contract = await prisma.contractRecord.update({
       where: { id: req.params.id },
-      data,
+      data: { ...data, ...extraFields("contract", req.body as Record<string, unknown>) },
     });
     await logActivity({
       projectId: before.project.id,

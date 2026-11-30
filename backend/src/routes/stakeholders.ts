@@ -1,3 +1,4 @@
+import { extraFields } from "../governance/extraFields";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { describeStakeholderUpdate, logActivity } from "../activityLog";
@@ -34,6 +35,7 @@ projectStakeholdersRouter.post(
 
     const stakeholder = await prisma.stakeholder.create({
       data: {
+        ...extraFields("stakeholder", req.body as Record<string, unknown>),
         projectId: req.params.id,
         name: name.trim(),
         organization: (organization as string) || null,
@@ -87,7 +89,7 @@ stakeholdersRouter.put("/:id", async (req, res) => {
   try {
     const stakeholder = await prisma.stakeholder.update({
       where: { id: req.params.id },
-      data,
+      data: { ...data, ...extraFields("stakeholder", req.body as Record<string, unknown>) },
     });
     await logActivity({
       projectId: before.project.id,

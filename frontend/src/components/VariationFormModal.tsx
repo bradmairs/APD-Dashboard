@@ -1,3 +1,4 @@
+import WorkbookFields, { initialWorkbookValues, workbookPayload, variationWorkbookFields } from "../governance/WorkbookFields";
 import { FormEvent, useState } from "react";
 import RichTextArea from "./RichTextArea";
 import { Variation, VariationInput, VariationStatus } from "../types";
@@ -6,6 +7,8 @@ import DateInput from "./DateInput";
 
 interface Props {
   variation: Variation | null;
+  // The project's contracts, to say which one a variation is funded from.
+  contracts?: { id: string; partyName: string; contractNumber: string | null }[];
   onClose: () => void;
   onSave: (data: Partial<VariationInput>) => Promise<void>;
 }
@@ -24,7 +27,9 @@ const CATEGORY_SUGGESTIONS = [
   "Regulatory Requirement",
 ];
 
-export default function VariationFormModal({ variation, onClose, onSave }: Props) {
+export default function VariationFormModal({ variation, contracts, onClose, onSave }: Props) {
+  const fields = variationWorkbookFields(contracts ?? []);
+  const [workbook, setWorkbook] = useState(() => initialWorkbookValues(variation, fields));
   const [reference, setReference] = useState(variation?.reference ?? "");
   const [title, setTitle] = useState(variation?.title ?? "");
   const [category, setCategory] = useState(variation?.category ?? "");
@@ -49,6 +54,7 @@ export default function VariationFormModal({ variation, onClose, onSave }: Props
     setError(null);
     try {
       await onSave({
+        ...workbookPayload(workbook, fields),
         reference: reference || null,
         title: title.trim(),
         category: category || null,
@@ -204,6 +210,13 @@ export default function VariationFormModal({ variation, onClose, onSave }: Props
               className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
             />
           </div>
+
+          <WorkbookFields
+            title="Contract and approval"
+            fields={fields}
+            values={workbook}
+            onChange={setWorkbook}
+          />
 
           <div className="flex justify-end gap-3 pt-2">
             <button

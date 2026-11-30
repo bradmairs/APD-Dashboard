@@ -1,3 +1,4 @@
+import WorkbookFields, { initialWorkbookValues, workbookPayload, LESSON_WORKBOOK_FIELDS } from "../governance/WorkbookFields";
 import { FormEvent, useState } from "react";
 import RichTextArea from "./RichTextArea";
 import { LessonLearned, LessonLearnedInput, LessonType } from "../types";
@@ -19,6 +20,7 @@ const CATEGORY_SUGGESTIONS = [
 ];
 
 export default function LessonLearnedFormModal({ lesson, onClose, onSave }: Props) {
+  const [workbook, setWorkbook] = useState(() => initialWorkbookValues(lesson, LESSON_WORKBOOK_FIELDS));
   const [type, setType] = useState<LessonType>(lesson?.type ?? "POSITIVE");
   const [title, setTitle] = useState(lesson?.title ?? "");
   const [category, setCategory] = useState(lesson?.category ?? "");
@@ -33,6 +35,7 @@ export default function LessonLearnedFormModal({ lesson, onClose, onSave }: Prop
     setError(null);
     try {
       await onSave({
+        ...workbookPayload(workbook, LESSON_WORKBOOK_FIELDS),
         type,
         title: title.trim(),
         category: category || null,
@@ -132,6 +135,14 @@ export default function LessonLearnedFormModal({ lesson, onClose, onSave }: Prop
               className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
             />
           </div>
+
+          <WorkbookFields
+            title="Lessons Learnt Register (close-out)"
+            intro="Each lesson comes back to the PSC for review of the recommendation before it is entered in Periscope."
+            fields={LESSON_WORKBOOK_FIELDS}
+            values={workbook}
+            onChange={setWorkbook}
+          />
 
           <div className="flex justify-end gap-3 pt-2">
             <button

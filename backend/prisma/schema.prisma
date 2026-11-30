@@ -432,6 +432,14 @@ model Project {
   comments                       Comment[]
   notes                          ProjectNote[]
 
+  sizing              ProjectSizing?
+  gatewayAssessments  GatewayAssessment[]
+  gatewayDocuments    GatewayDocument[]
+  benefits            Benefit[]
+  qualityRequirements QualityRequirement[]
+  landIssues          LandIssue[]
+  auditChecks         AuditCheck[]
+
   @@index([projectManagerId])
 }
 
@@ -749,6 +757,12 @@ model Variation {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
+  // Contract variation register from the Project Workbook v7 (3.2).
+  contractId        String?
+  contract          ContractRecord? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  fundedFrom        String?
+  approvalReference String?
+
   @@index([projectId])
 }
 
@@ -785,6 +799,17 @@ model Risk {
   createdByName       String
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
+
+  // Project Workbook v7 risk register fields (3.2).
+  impact            String?
+  existingControls  String?
+  targetLevel       String?
+  treatmentStrategy String?
+  treatmentOwner    String?
+  reviewFrequency   String?
+  reportingRequired String?
+  movement          String?
+  lastReviewedAt    DateTime?
 
   @@index([projectId])
 }
@@ -847,6 +872,14 @@ model Stakeholder {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // Engagement plan from the Project Workbook v7 (3.2).
+  interest          Int?
+  influence         Int?
+  currentEngagement String?
+  desiredEngagement String?
+  engagementActions String?
+  engagementOwner   String?
+
   @@index([projectId])
 }
 
@@ -902,6 +935,12 @@ model LessonLearned {
   createdByName  String
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
+
+  // Lessons Learnt Register (gateway Stage 6) fields (3.2).
+  ownerName    String?
+  dueDate      DateTime?
+  periscopeRef String?
+  pscReviewed  Boolean   @default(false)
 
   @@index([projectId])
 }
@@ -1313,6 +1352,11 @@ model ContractRecord {
   paymentClaims          PaymentClaim[]
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
+
+  // Contract budget from the Project Workbook v7 (3.2).
+  approvedBudget    Decimal?    @db.Decimal(14, 2)
+  budgetApprovalRef String?
+  variations        Variation[]
 
   @@index([projectId])
 }
@@ -1771,5 +1815,164 @@ model ProjectNote {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  @@index([projectId])
+}
+
+// ---- Gateways and audit (3.2) ----------------------------------------
+// From GVW's Project Sizing Tool and Gateway Checklists workbook, and the
+// Project Workbook v7. See backend/src/governance/.
+
+// The Project Sizing Tool: 13 decision factors rated Low / Moderate /
+// High, giving a Risk Exposure Score and a category (Minor, Moderate,
+// Major). DTF-referred and emergent works follow their own pathways.
+model ProjectSizing {
+  id                   String    @id @default(cuid())
+  project              Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId            String    @unique
+  pathway              String    @default("STANDARD") // STANDARD | DTF | EMERGENT
+  businessArea         String?
+  proposalAuthor       String?
+  dateAssessed         DateTime?
+  assessmentStage      String?
+  ratings              Json      @default("{}") // factor key -> LOW | MODERATE | HIGH
+  comments             Json      @default("{}") // factor key -> text
+  score                Float?
+  calculatedCategory   String? // MINOR | MODERATE | MAJOR, once all 13 are rated
+  adjustedCategory     String? // escalation only: MODERATE | MAJOR
+  adjustmentReason     String?
+  adjustmentApprovedBy String?
+  adjustmentDate       DateTime?
+  updatedByName        String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+// A Gateway Maturity Assessment & Endorsement (gateways 1 to 5).
+model GatewayAssessment {
+  id                   String    @id @default(cuid())
+  project              Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId            String
+  gateway              Int
+  handover             String? // NO | APD | OPERATIONS
+  assessmentDate       DateTime?
+  preparedBy           String?
+  answers              Json      @default("{}") // question key -> { confidence, comments }
+  endorsements         Json      @default("{}") // role key -> { name, decision, comments, date }
+  handoverAnswers      Json      @default("{}") // question key -> { answer, comments }
+  receivingLead        String?
+  handoverAcceptedDate DateTime?
+  recommendation       String? // PROCEED | PROCEED_WITH_CONDITIONS | NOT_READY
+  conditions           String?
+  pscChair             String?
+  pscDecision          String? // ENDORSED | ENDORSED_WITH_CONDITIONS | NOT_ENDORSED
+  pscDate              DateTime?
+  delegateName         String?
+  delegateDecision     String?
+  delegateDate         DateTime?
+  updatedByName        String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([projectId, gateway])
+  @@index([projectId])
+}
+
+// One row of the Phase Document Tracker. The list of documents is fixed
+// (backend/src/governance/documents.ts); a row exists once someone records
+// a link, status or review against it.
+model GatewayDocument {
+  id            String    @id @default(cuid())
+  project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId     String
+  docKey        String
+  status        String    @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | COMPLETE | NOT_APPLICABLE
+  link          String?
+  reviewedBy    String?
+  reviewDate    DateTime?
+  notes         String?
+  updatedByName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([projectId, docKey])
+  @@index([projectId])
+}
+
+// Benefits Realisation Tracker.
+model Benefit {
+  id              String   @id @default(cuid())
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId       String
+  reference       String?
+  originalProblem String?
+  description     String
+  metrics         String?
+  timeframe       String?
+  ownerName       String?
+  status          String   @default("TOO_EARLY") // ON_TRACK | AT_RISK | REALISED | NOT_REALISED | TOO_EARLY
+  comments        String?
+  createdByName   String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+// Quality Plan, section A (quality standards and acceptance criteria).
+// Non-conformances use the existing SQE records (category Quality).
+model QualityRequirement {
+  id                 String   @id @default(cuid())
+  project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId          String
+  reference          String?
+  deliverable        String
+  requirementType    String?
+  consequence        String?
+  acceptanceCriteria String?
+  evidenceRequired   String?
+  status             String   @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | UNDER_REVIEW | ACCEPTED | REJECTED | CLOSED
+  ownerName          String?
+  reviewer           String?
+  comments           String?
+  createdByName      String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+// Land Dealings Issues Register.
+model LandIssue {
+  id                   String    @id @default(cuid())
+  project              Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId            String
+  landowner            String
+  propertyAddress      String?
+  description          String
+  status               String    @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED
+  dateIdentified       DateTime?
+  targetResolutionDate DateTime?
+  comments             String?
+  createdByName        String
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([projectId])
+}
+
+// A person's call on one audit check the dashboard can't work out by
+// itself, or marking a check not applicable to this project.
+model AuditCheck {
+  id            String   @id @default(cuid())
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId     String
+  checkKey      String
+  status        String // DONE | NOT_APPLICABLE
+  note          String?
+  updatedByName String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([projectId, checkKey])
   @@index([projectId])
 }

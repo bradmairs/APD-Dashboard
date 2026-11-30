@@ -4,6 +4,7 @@ import approvalsRouter from "./routes/approvals";
 import commentsRouter from "./routes/comments";
 import historyRouter from "./routes/history";
 import notesRouter from "./routes/notes";
+import governanceRouter from "./routes/governance";
 import express, { ErrorRequestHandler } from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -170,6 +171,7 @@ app.use("/api/approvals", readOnlyGuarded, approvalsRouter);
 app.use("/api/comments", readOnlyGuarded, commentsRouter);
 app.use("/api/history", requireAuth, historyRouter);
 app.use("/api/notes", readOnlyGuarded, notesRouter);
+app.use("/api/governance", readOnlyGuarded, governanceRouter);
 
 // Catches multer's file-size/file-type rejections (thrown before any route
 // handler runs) and reports them as clean JSON instead of Express's default

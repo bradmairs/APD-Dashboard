@@ -33,6 +33,8 @@ export const SHORTCUTS: { keys: string; label: string; to?: string }[] = [
   { keys: "G R", label: "Reports", to: "/reports" },
   { keys: "G P", label: "Approvals", to: "/approvals" },
   { keys: "G F", label: "Capital works by financial year", to: "/capital-works" },
+  { keys: "G G", label: "Gateway Checklists", to: "/gateways" },
+  { keys: "G U", label: "Auditing Checklist", to: "/auditing" },
   { keys: "Ctrl K", label: "Search everything" },
   { keys: "[", label: "Collapse or expand the menu" },
   { keys: "?", label: "Show these shortcuts" },
