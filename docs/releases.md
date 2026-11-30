@@ -25,8 +25,12 @@ using the dashboard, separately from the release notes, in
 - What's new and how to use it, in plain words, with a screenshot where it helps. Pictures (`.webp`, at most 1200 px
   wide) sit beside it and are shown with `![What it shows](file.webp)`.
 - No server or update steps, technical detail, or things that were already there; those belong in the release notes.
-- It starts with `<!-- version: X.Y.Z -->`. The pop-up shows once per version written there, so set it to the new
-  version when you rewrite the notes, and leave it alone for changes users won't notice.
+- It starts with `<!-- version: X.Y.Z -->`, `<!-- label: … -->` (a few words for the side list) and
+  `<!-- date: YYYY-MM-DD -->`. The pop-up shows once per version written there, so set it to the new version when
+  you rewrite the notes, and leave it alone for changes users won't notice.
+- Before rewriting, move the current notes to `frontend/src/whatsNew/history/<their version>.md` and keep their
+  pictures. The pop-up has a side list of every update back to the first one written for users (3.1.1), newest
+  first, so people can look back. A backend test checks every picture still exists.
 
 ### The renumbering (2026-11-25)
 

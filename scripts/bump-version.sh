@@ -56,4 +56,4 @@ done
 perl -pi -e "s#^\\*\\*Version [0-9.]+\\*\\* \\(\\[release notes\\]\\(docs/releases/[0-9.]+\\.md\\)#**Version $next** ([release notes](docs/releases/$next.md)#" README.md
 notes="docs/releases/$next.md"
 [ -f "$notes" ] || printf '# APD Project Management Dashboard %s\n\n- \n' "$next" > "$notes"
-echo "Dashboard $current -> $next (fill in $notes; if users will notice the change, rewrite frontend/src/whatsNew/whatsNew.md for them too)"
+echo "Dashboard $current -> $next (fill in $notes; if users will notice the change, move frontend/src/whatsNew/whatsNew.md to history/<its version>.md and write new notes for them)"

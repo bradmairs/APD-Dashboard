@@ -1,4 +1,6 @@
 <!-- version: 4.0.0 -->
+<!-- label: Gateway and Auditing Checklists -->
+<!-- date: 2026-11-30 -->
 # What's new in the dashboard
 
 **GVW's gateway checklists and the Project Workbook's audit requirements are now part of every project, with two new pages in the left menu to see where each project is up to.**
