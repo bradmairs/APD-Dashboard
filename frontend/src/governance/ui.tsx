@@ -137,6 +137,15 @@ export const GATEWAY_STATE_LABEL: Record<string, string> = {
   ENDORSED: "Endorsed",
   NOT_ENDORSED: "Not endorsed",
 };
+// Short marks for tight spaces (the full label goes in a title and for
+// screen readers).
+export const GATEWAY_STATE_SYMBOL: Record<string, string> = {
+  NOT_STARTED: "–",
+  IN_PROGRESS: "…",
+  RECOMMENDED: "PSC",
+  ENDORSED: "✓",
+  NOT_ENDORSED: "✕",
+};
 export const GATEWAY_STATE_TONE: Record<string, "green" | "amber" | "red" | "slate" | "blue"> = {
   NOT_STARTED: "slate",
   IN_PROGRESS: "amber",

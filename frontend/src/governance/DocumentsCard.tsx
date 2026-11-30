@@ -50,7 +50,7 @@ export default function DocumentsCard({ projectId, data, meta, readOnly }: { pro
           if (!list.length) return null;
           const current = s.phase === i + 1;
           return (
-            <div key={phase}>
+            <div key={phase} id={`doc-phase-${i + 1}`} className="scroll-mt-28">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-2">
                 Phase {i + 1} · {phase}
                 {current && <Pill tone="blue">Current phase</Pill>}

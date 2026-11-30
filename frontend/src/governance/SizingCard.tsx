@@ -3,6 +3,7 @@ import { refreshGovernance, saveSizing } from "./api";
 import { Card, CategoryBadge, Field, inputCls, Pill, RATING_TONES, Segmented, Select } from "./ui";
 import { GovernanceMeta, ProjectGovernance, SizingFactor } from "./types";
 import { formatDate } from "../format";
+import { useUnsaved } from "./unsaved";
 
 // The Project Sizing Tool: rate 13 factors, see the Risk Exposure Score
 // and category, and record any escalation.
@@ -57,6 +58,7 @@ export default function SizingCard({ projectId, data, meta, readOnly }: { projec
     if (!dirty) setForm(toForm(data.sizing));
   }, [data.sizing, dirty]);
 
+  useUnsaved("sizing", dirty);
   const set = (patch: Partial<Form>) => {
     setForm((f) => ({ ...f, ...patch }));
     setDirty(true);
@@ -100,7 +102,7 @@ export default function SizingCard({ projectId, data, meta, readOnly }: { projec
     >
       {error && <p className="mb-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
       <fieldset disabled={readOnly} className="min-w-0 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div id="sizing-details" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 scroll-mt-28">
           <Field label="Pathway">
             <Select value={form.pathway} options={meta.options.pathway} blank="Standard" onChange={(v) => set({ pathway: v || "STANDARD" })} />
           </Field>
@@ -142,7 +144,7 @@ export default function SizingCard({ projectId, data, meta, readOnly }: { projec
               )}
             </div>
 
-            <div className="space-y-4">
+            <div id="sizing-factors" className="space-y-4 scroll-mt-28">
               {themes.map((theme) => (
                 <div key={theme}>
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
@@ -205,7 +207,7 @@ export default function SizingCard({ projectId, data, meta, readOnly }: { projec
               ))}
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-3">
+            <div id="sizing-adjustment" className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-3 scroll-mt-28">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Manual adjustment</h3>
                 <Pill tone="slate">Escalate only</Pill>

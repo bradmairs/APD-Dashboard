@@ -10,14 +10,29 @@ import { formatDate } from "../format";
 // each gap. Where the dashboard can't tell, mark a check done or not
 // applicable with a note.
 
-export default function AuditChecklist({ projectId, data, meta, readOnly }: { projectId: string; data: ProjectGovernance; meta: GovernanceMeta; readOnly?: boolean }) {
+export default function AuditChecklist({
+  projectId, data, meta, readOnly, group,
+}: {
+  projectId: string;
+  data: ProjectGovernance;
+  meta: GovernanceMeta;
+  readOnly?: boolean;
+  // On the Auditing Checklist page each area is its own tab.
+  group?: string;
+}) {
   const [todoOnly, setTodoOnly] = useState(false);
-  const { checks, score } = data.audit;
+  const { checks: allChecks, score: allScore } = data.audit;
+  const checks = group ? allChecks.filter((c) => c.group === group) : allChecks;
+  const counted = checks.filter((c) => c.state !== "NA");
+  const score = group
+    ? { done: counted.filter((c) => c.state === "DONE").length, total: counted.length, percent: counted.length ? Math.round((counted.filter((c) => c.state === "DONE").length / counted.length) * 100) : 100 }
+    : allScore;
+  const groupLabel = meta.auditGroups.find((g) => g.key === group)?.label;
   return (
     <Card
       id="audit"
-      title="Auditing Checklist"
-      subtitle="What the Project Workbook asks every project to keep, checked against this project's records. Click a gap to go where it's fixed."
+      title={groupLabel ?? "Auditing Checklist"}
+      subtitle={groupLabel ? "Checked against this project's records. Click a gap to go where it's fixed." : "What the Project Workbook asks every project to keep, checked against this project's records. Click a gap to go where it's fixed."}
       actions={
         <>
           <Meter done={score.done} total={score.total} label={`${score.percent}% complete`} />
@@ -28,16 +43,19 @@ export default function AuditChecklist({ projectId, data, meta, readOnly }: { pr
         </>
       }
     >
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {meta.auditGroups.map((g) => {
+      <div className={`grid grid-cols-1 gap-4 ${group ? "" : "xl:grid-cols-2"}`}>
+        {meta.auditGroups.filter((g) => !group || g.key === group).map((g) => {
           const all = checks.filter((c) => c.group === g.key);
           const list = all.filter((c) => !todoOnly || c.state === "TODO");
-          if (!list.length) return null;
+          if (!list.length)
+            return group ? (
+              <p key={g.key} className="text-sm text-emerald-700 dark:text-emerald-300">Nothing to do here.</p>
+            ) : null;
           const counted = all.filter((c) => c.state !== "NA");
           const done = counted.filter((c) => c.state === "DONE").length;
           return (
             <div key={g.key} className="rounded-lg border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 dark:border-slate-700/70">
+              <div className={`flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 dark:border-slate-700/70 ${group ? "sr-only" : ""}`}>
                 <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{g.label}</h3>
                 {counted.length ? (
                   <Pill tone={done === counted.length ? "green" : "amber"}>{done} of {counted.length}</Pill>
@@ -116,5 +134,44 @@ function CheckRow({ check: c, projectId, readOnly }: { check: AuditCheck; projec
         </div>
       </div>
     </li>
+  );
+}
+
+// The Auditing Checklist page's Summary tab: every area at a glance.
+export function AuditSummary({ data, meta, onOpen }: { data: ProjectGovernance; meta: GovernanceMeta; onOpen: (group: string) => void }) {
+  const { checks, score } = data.audit;
+  return (
+    <Card id="audit-summary" title="Audit summary" subtitle="How complete this project's records are against the Project Workbook. Open an area to see each check and fix the gaps."
+      actions={<Meter done={score.done} total={score.total} label={`${score.percent}% complete`} />}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        {meta.auditGroups.map((g) => {
+          const all = checks.filter((c) => c.group === g.key);
+          if (!all.length) return null;
+          const counted = all.filter((c) => c.state !== "NA");
+          const done = counted.filter((c) => c.state === "DONE").length;
+          const todo = all.filter((c) => c.state === "TODO");
+          return (
+            <button key={g.key} type="button" onClick={() => onOpen(g.key)}
+              className="text-left rounded-lg border border-slate-200 dark:border-slate-700 p-3 hover:border-blue-300 hover:bg-blue-50/40 dark:hover:bg-slate-800 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{g.label}</span>
+                {counted.length ? (
+                  <Pill tone={done === counted.length ? "green" : done === 0 ? "red" : "amber"}>{done} of {counted.length}</Pill>
+                ) : (
+                  <Pill tone="slate">Not yet</Pill>
+                )}
+              </div>
+              <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                {todo.slice(0, 2).map((c) => (
+                  <li key={c.key} className="flex gap-1.5"><span aria-hidden="true" className="text-amber-600">●</span><span>{c.label}</span></li>
+                ))}
+                {todo.length > 2 && <li className="text-slate-500 dark:text-slate-400">and {todo.length - 2} more</li>}
+                {!todo.length && <li className="text-emerald-700 dark:text-emerald-300">{counted.length ? "All done" : "Not needed at this phase"}</li>}
+              </ul>
+            </button>
+          );
+        })}
+      </div>
+    </Card>
   );
 }

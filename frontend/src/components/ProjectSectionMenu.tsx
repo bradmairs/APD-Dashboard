@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getProjects } from "../api";
 import { batched } from "../batch";
@@ -18,6 +18,14 @@ interface Props<T extends string> {
   onCollapseAll?: () => void;
   hideEmpty?: boolean;
   onToggleHideEmpty?: () => void;
+  // Used by the Gateway and Auditing Checklists: where "back" goes, where
+  // the project switcher takes you, a status beside each group instead of a
+  // count, and a check before leaving a group (unsaved changes).
+  back?: { to: string; label: string };
+  projectHref?: (id: string) => string;
+  tabBadges?: Partial<Record<T, ReactNode>>;
+  canLeave?: () => boolean;
+  ariaLabel?: string;
 }
 
 // Breathing room left between the sticky top bar and the section jumped to.
@@ -52,6 +60,11 @@ export default function ProjectSectionMenu<T extends string>({
   onCollapseAll,
   hideEmpty,
   onToggleHideEmpty,
+  back = { to: "/?tab=projects", label: "← All projects" },
+  projectHref = (id) => `/projects/${id}`,
+  tabBadges,
+  canLeave,
+  ariaLabel = "Project sections",
 }: Props<T>) {
   const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
@@ -63,6 +76,7 @@ export default function ProjectSectionMenu<T extends string>({
   }, []);
 
   function goTo(tab: T, sectionId?: string) {
+    if (tab !== activeTab && canLeave && !canLeave()) return;
     if (tab !== activeTab) onSelectTab(tab);
     if (sectionId) {
       // Let the group render before measuring where the section is.
@@ -74,18 +88,18 @@ export default function ProjectSectionMenu<T extends string>({
 
   return (
     <nav
-      aria-label="Project sections"
+      aria-label={ariaLabel}
       className="w-60 h-full flex flex-col bg-slate-50 dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800"
     >
       <div className="p-3 space-y-2 border-b border-slate-200 dark:border-slate-800">
-        <Link to="/?tab=projects" className="block text-sm text-blue-600 dark:text-blue-400 hover:underline">
-          ← All projects
+        <Link to={back.to} className="block text-sm text-blue-600 dark:text-blue-400 hover:underline">
+          {back.label}
         </Link>
         {projects.length > 1 && (
           <select
             aria-label="Switch to another project"
             value={projectId}
-            onChange={(e) => navigate(`/projects/${e.target.value}`)}
+            onChange={(e) => (!canLeave || canLeave()) && navigate(projectHref(e.target.value))}
             className="w-full text-sm rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 px-2 py-1.5"
           >
             {projects.map((p) => (
@@ -116,8 +130,10 @@ export default function ProjectSectionMenu<T extends string>({
                 }`}
               >
                 <span className="flex-1 min-w-0 truncate">{tab.label}</span>
-                {total > 0 && (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">{total}</span>
+                {tabBadges?.[tab.id] !== undefined ? (
+                  <span className="shrink-0">{tabBadges[tab.id]}</span>
+                ) : (
+                  total > 0 && <span className="text-[11px] text-slate-500 dark:text-slate-400">{total}</span>
                 )}
                 {list.length > 0 && (
                   <span aria-hidden="true" className="text-slate-500 text-xs">
