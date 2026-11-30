@@ -275,6 +275,8 @@ export default function RisksPanel({ risks, onCreate, onUpdate, onDelete }: Prop
                         {risk.category && <span>{risk.category}</span>}
                         {risk.ownerName && <span>Owner: {risk.ownerName}</span>}
                         {risk.dueDate && <span>Due {formatDate(risk.dueDate)}</span>}
+                        {risk.targetLevel && <span>Target {risk.targetLevel}</span>}
+                        {risk.lastReviewedAt && <span>Reviewed {formatDate(risk.lastReviewedAt)}</span>}
                       </div>
                     </button>
                     <div className="flex items-center gap-2 shrink-0 pt-0.5">

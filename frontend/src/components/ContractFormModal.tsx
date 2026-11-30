@@ -1,3 +1,4 @@
+import WorkbookFields, { initialWorkbookValues, workbookPayload, CONTRACT_WORKBOOK_FIELDS } from "../governance/WorkbookFields";
 import { FormEvent, useState } from "react";
 import RichTextArea from "./RichTextArea";
 import { ContractPartyType, ContractRecord, ContractRecordInput, ContractStatus } from "../types";
@@ -21,6 +22,7 @@ function toDateInputValue(value: string | null): string {
 }
 
 export default function ContractFormModal({ contract, onClose, onSave }: Props) {
+  const [workbook, setWorkbook] = useState(() => initialWorkbookValues(contract, CONTRACT_WORKBOOK_FIELDS));
   const [partyType, setPartyType] = useState<ContractPartyType>(
     contract?.partyType ?? "CONSULTANT"
   );
@@ -56,6 +58,7 @@ export default function ContractFormModal({ contract, onClose, onSave }: Props) 
     setError(null);
     try {
       await onSave({
+        ...workbookPayload(workbook, CONTRACT_WORKBOOK_FIELDS),
         partyType,
         partyName: partyName.trim(),
         discipline: discipline || null,
@@ -313,6 +316,13 @@ export default function ContractFormModal({ contract, onClose, onSave }: Props) 
               className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
             />
           </div>
+
+          <WorkbookFields
+            title="Contract budget"
+            fields={CONTRACT_WORKBOOK_FIELDS}
+            values={workbook}
+            onChange={setWorkbook}
+          />
 
           <div className="flex justify-end gap-3 pt-2">
             <button

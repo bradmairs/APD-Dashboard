@@ -2,6 +2,7 @@ import { lazy, ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 
 import FormattedText from "../components/FormattedText";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTabParam } from "../useTabParam";
+import { LandIssuesPanel, QualityPlanPanel } from "../governance/Registers";
 import { batched } from "../batch";
 import {
   ActionItem,
@@ -231,6 +232,7 @@ import ActivityFeed from "../components/ActivityFeed";
 const AttachmentsPanel = lazy(() => import("../components/AttachmentsPanel"));
 const ArchiveLinksPanel = lazy(() => import("../components/ArchiveLinksPanel"));
 const MonthlyReportingPanel = lazy(() => import("../monthlyReport/MonthlyReportingPanel"));
+const ProjectGateways = lazy(() => import("../governance/ProjectGateways"));
 const MilestonesPanel = lazy(() => import("../components/MilestonesPanel"));
 const ProjectTimeline = lazy(() => import("../components/ProjectTimeline"));
 import ApplyTaskTemplateControl from "../components/ApplyTaskTemplateControl";
@@ -308,7 +310,8 @@ type ProjectTabId =
   | "procurement"
   | "quality"
   | "site"
-  | "monthly-reporting";
+  | "monthly-reporting"
+  | "gateways";
 
 const PROJECT_TABS: { id: ProjectTabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -318,6 +321,7 @@ const PROJECT_TABS: { id: ProjectTabId; label: string }[] = [
   { id: "quality", label: "Quality & Risk" },
   { id: "site", label: "Site & Records" },
   { id: "monthly-reporting", label: "Monthly Reporting" },
+  { id: "gateways", label: "Gateways & Audit" },
 ];
 
 // One entry per panel rendered in that tab below — same order top to bottom,
@@ -357,6 +361,7 @@ const TAB_SECTIONS: Record<ProjectTabId, JumpSection[]> = {
   ],
   quality: [
     { id: "risks", label: "Risk Register" },
+    { id: "quality-plan", label: "Quality Plan" },
     { id: "sqe", label: "Safety/Quality/Environment" },
     { id: "environmental-monitoring", label: "Environmental Monitoring" },
     { id: "safety-inspections", label: "Safety Inspections" },
@@ -368,6 +373,7 @@ const TAB_SECTIONS: Record<ProjectTabId, JumpSection[]> = {
   site: [
     { id: "site-visits", label: "Site Visits" },
     { id: "enquiries", label: "Community Enquiries" },
+    { id: "land-issues", label: "Land Dealings" },
     { id: "attachments", label: "Attachments" },
     { id: "archive-links", label: "Archive Links" },
     { id: "lessons-learned", label: "Lessons Learned" },
@@ -375,6 +381,13 @@ const TAB_SECTIONS: Record<ProjectTabId, JumpSection[]> = {
     { id: "toolbox-talks", label: "Toolbox Talks" },
   ],
   "monthly-reporting": [],
+  gateways: [
+    { id: "audit", label: "Auditing Checklist" },
+    { id: "sizing", label: "Project Sizing" },
+    { id: "assessments", label: "Gateway Assessments" },
+    { id: "documents", label: "Document Tracker" },
+    { id: "benefits", label: "Benefits Realisation" },
+  ],
 };
 
 // On very wide screens sections sit two across; these wide ones (timelines,
@@ -444,6 +457,28 @@ export default function ProjectDetailPage() {
   const [showModal, setShowModal] = useState(false);
   const [activeTab, setActiveTab] = useTabParam(PROJECT_TABS, "overview");
   const [searchParams] = useSearchParams();
+
+  // ?section=risks (from the Gateway and Auditing checklists): once the
+  // tab has drawn, scroll to that section. Sections on lazily loaded tabs
+  // can take a moment to appear, so look for a few seconds.
+  const jumpTo = searchParams.get("section");
+  useEffect(() => {
+    if (!jumpTo || loading) return;
+    // "details" is the project's own fields: open its edit form.
+    if (jumpTo === "details") {
+      if (!isViewer) setShowModal(true);
+      return;
+    }
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(jumpTo);
+      if (el || ++tries > 40) {
+        window.clearInterval(timer);
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [jumpTo, loading, activeTab, isViewer]);
 
   // "Hide empty sections" on this project (remembered per user, per project).
   const [hideEmpty, setHideEmpty] = useState(false);
@@ -1979,6 +2014,7 @@ export default function ProjectDetailPage() {
 
               <CollapsibleSection {...section("variations")}>
                 <VariationsPanel
+                  contracts={contracts}
                   variations={variations}
                   onCreate={handleCreateVariation}
                   onUpdate={handleUpdateVariation}
@@ -2084,6 +2120,10 @@ export default function ProjectDetailPage() {
                 />
               </CollapsibleSection>
 
+              <CollapsibleSection {...section("quality-plan")}>
+                <QualityPlanPanel projectId={project.id} readOnly={isViewer} />
+              </CollapsibleSection>
+
               <CollapsibleSection {...section("sqe")}>
                 <SqePanel
                   records={sqeRecords}
@@ -2174,6 +2214,10 @@ export default function ProjectDetailPage() {
                 />
               </CollapsibleSection>
 
+              <CollapsibleSection {...section("land-issues")}>
+                <LandIssuesPanel projectId={project.id} readOnly={isViewer} />
+              </CollapsibleSection>
+
               <CollapsibleSection {...section("attachments")}>
                 <AttachmentsPanel
                   attachments={attachments}
@@ -2217,6 +2261,12 @@ export default function ProjectDetailPage() {
                 />
               </CollapsibleSection>
             </>
+          )}
+
+          {activeTab === "gateways" && project && (
+            <div className="min-[1800px]:col-span-2">
+              <ProjectGateways projectId={project.id} readOnly={isViewer} />
+            </div>
           )}
 
           {activeTab === "monthly-reporting" && project && (

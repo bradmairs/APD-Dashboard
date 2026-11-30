@@ -1,3 +1,4 @@
+import WorkbookFields, { initialWorkbookValues, workbookPayload, RISK_WORKBOOK_FIELDS } from "../governance/WorkbookFields";
 import { FormEvent, useState } from "react";
 import RichTextArea from "./RichTextArea";
 import {
@@ -38,6 +39,7 @@ function toDateInputValue(value: string | null): string {
 }
 
 export default function RiskFormModal({ risk, onClose, onSave }: Props) {
+  const [workbook, setWorkbook] = useState(() => initialWorkbookValues(risk, RISK_WORKBOOK_FIELDS));
   const [type, setType] = useState<RiskType>(risk?.type ?? "RISK");
   const [title, setTitle] = useState(risk?.title ?? "");
   const [category, setCategory] = useState(risk?.category ?? "");
@@ -67,6 +69,7 @@ export default function RiskFormModal({ risk, onClose, onSave }: Props) {
     setError(null);
     try {
       await onSave({
+        ...workbookPayload(workbook, RISK_WORKBOOK_FIELDS),
         type,
         title: title.trim(),
         category: category || null,
@@ -295,6 +298,14 @@ export default function RiskFormModal({ risk, onClose, onSave }: Props) {
               </select>
             </div>
           </div>
+
+          <WorkbookFields
+            title="Risk register details (Project Workbook)"
+            intro="Assessment, treatment and monitoring, as the Project Workbook asks. Required from Stage 2 (assessment) and Stage 3 (monitoring)."
+            fields={RISK_WORKBOOK_FIELDS}
+            values={workbook}
+            onChange={setWorkbook}
+          />
 
           <div className="flex justify-end gap-3 pt-2">
             <button

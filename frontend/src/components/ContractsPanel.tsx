@@ -138,6 +138,10 @@ export default function ContractsPanel({
                         {contract.contingency && (
                           <span>Contingency: {formatCurrency(contract.contingency)}</span>
                         )}
+                        {contract.approvedBudget && (
+                          <span>Approved budget: {formatCurrency(contract.approvedBudget)}</span>
+                        )}
+                        {contract.budgetApprovalRef && <span>Approval {contract.budgetApprovalRef}</span>}
                         {contract.poNumber && <span>PO No. {contract.poNumber}</span>}
                         {contract.provisionalItemsValue && (
                           <span>

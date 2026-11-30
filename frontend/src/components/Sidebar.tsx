@@ -96,6 +96,13 @@ export default function Sidebar({ collapsed: collapsedPref, onToggleCollapsed, o
       ],
     },
     {
+      heading: "Governance",
+      items: [
+        { label: "Gateway Checklists", icon: "flag", to: "/gateways", shortcut: "G G" },
+        { label: "Auditing Checklist", icon: "shield", to: "/auditing", shortcut: "G U" },
+      ],
+    },
+    {
       heading: "Knowledge",
       items: [
         { label: "TRIM & GVW Links", icon: "link", to: "/?tab=trim", tab: "trim", shortcut: "G K" },

@@ -1,3 +1,11 @@
+import { extraFields } from "../governance/extraFields";
+
+// A variation can only be funded from a contract on its own project.
+async function contractOnProject(projectId: string, contractId: unknown): Promise<boolean> {
+  if (!contractId) return true;
+  const found = await prisma.contractRecord.findFirst({ where: { id: String(contractId), projectId }, select: { id: true } });
+  return !!found;
+}
 import { recordChanges } from "../fieldHistory";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
@@ -62,8 +70,12 @@ projectVariationsRouter.post(
       return res.status(400).json({ error: "status must be PROPOSED, APPROVED or REJECTED" });
     }
 
+    if (!(await contractOnProject(req.params.id, (req.body as Record<string, unknown>).contractId))) {
+      return res.status(400).json({ error: "That contract isn't on this project" });
+    }
     const variation = await prisma.variation.create({
       data: {
+        ...extraFields("variation", req.body as Record<string, unknown>),
         projectId: req.params.id,
         reference: (reference as string) || null,
         title: title.trim(),
@@ -162,10 +174,13 @@ variationsRouter.put("/:id", async (req, res) => {
   if (decided !== undefined) data.dateDecided = decided;
   if (notes !== undefined) data.notes = notes || null;
 
+  if (!(await contractOnProject(before.project.id, (req.body as Record<string, unknown>).contractId))) {
+    return res.status(400).json({ error: "That contract isn't on this project" });
+  }
   try {
     const variation = await prisma.variation.update({
       where: { id: req.params.id },
-      data,
+      data: { ...data, ...extraFields("variation", req.body as Record<string, unknown>) },
     });
     await logActivity({
       projectId: before.project.id,

@@ -1,3 +1,4 @@
+import WorkbookFields, { initialWorkbookValues, workbookPayload, STAKEHOLDER_WORKBOOK_FIELDS } from "../governance/WorkbookFields";
 import { FormEvent, useState } from "react";
 import RichTextArea from "./RichTextArea";
 import { Stakeholder, StakeholderInput } from "../types";
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function StakeholderFormModal({ stakeholder, onClose, onSave }: Props) {
+  const [workbook, setWorkbook] = useState(() => initialWorkbookValues(stakeholder, STAKEHOLDER_WORKBOOK_FIELDS));
   const [name, setName] = useState(stakeholder?.name ?? "");
   const [organization, setOrganization] = useState(stakeholder?.organization ?? "");
   const [role, setRole] = useState(stakeholder?.role ?? "");
@@ -24,6 +26,7 @@ export default function StakeholderFormModal({ stakeholder, onClose, onSave }: P
     setError(null);
     try {
       await onSave({
+        ...workbookPayload(workbook, STAKEHOLDER_WORKBOOK_FIELDS),
         name: name.trim(),
         organization: organization || null,
         role: role || null,
@@ -123,6 +126,14 @@ export default function StakeholderFormModal({ stakeholder, onClose, onSave }: P
               className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
             />
           </div>
+
+          <WorkbookFields
+            title="Engagement plan"
+            intro="Interest and influence place the stakeholder in a quadrant: manage closely, keep informed, keep satisfied or monitor."
+            fields={STAKEHOLDER_WORKBOOK_FIELDS}
+            values={workbook}
+            onChange={setWorkbook}
+          />
 
           <div className="flex justify-end gap-3 pt-2">
             <button

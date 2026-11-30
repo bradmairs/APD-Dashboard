@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 3.1.2** ([release notes](docs/releases/3.1.2.md), [all releases](docs/releases.md))
+**Version 4.0.0** ([release notes](docs/releases/4.0.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -483,6 +483,30 @@ and draws its colors from a small validated palette in
 contrast (see the `dataviz` skill this project follows: categorical hues
 assigned in a fixed order, never cycled, and validated with its palette
 checker before use).
+
+## Gateway Checklists and Auditing Checklist (4.0)
+
+GVW's **Project Sizing Tool and Gateway Checklists** workbook and the **Project
+Workbook v7** are built into every project, on its **Gateways & Audit** tab, and
+summarised across projects on two left-menu pages: **Gateway Checklists**
+(`/gateways`) and **Auditing Checklist** (`/auditing`). Picking a project on either
+page opens the same checklist as its tab, so nothing is kept twice.
+
+- **Project Sizing Tool:** 13 factors, the workbook's weights and thresholds, and an
+  escalation-only manual adjustment. The category decides which gateways and
+  documents a project needs (DTF-referred and emergent works have their own pathway).
+- **Gateway Maturity Assessment & Endorsement** for Gateways 1 to 5, with typed
+  sign-offs, and the **Phase Document Tracker** (rows the dashboard already knows
+  about complete themselves).
+- **Benefits Realisation**, a **Quality Plan** (Quality & Risk tab) and **Land
+  Dealings** (Site & Records tab). The Project Workbook's extra risk, stakeholder,
+  contract, variation and lessons fields sit at the bottom of those forms.
+- **Auditing Checklist:** 25 checks worked out from the project's records, each
+  linking to where it's fixed; a person can mark one done or not applicable with a
+  note.
+
+The wording, weights and document list live in `backend/src/governance/` (served to
+the app from `/api/governance/meta`), with tests in `backend/src/governance.test.ts`.
 
 ## Monthly Reporting
 

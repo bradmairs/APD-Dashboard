@@ -1,3 +1,4 @@
+import { extraFields } from "../governance/extraFields";
 import { recordChanges } from "../fieldHistory";
 import { Request, Response, Router } from "express";
 import { RiskConsequence, RiskLikelihood, RiskStatus, RiskType } from "@prisma/client";
@@ -79,6 +80,7 @@ projectRisksRouter.post("/", async (req: Request<ProjectParams>, res: Response) 
 
   const risk = await prisma.risk.create({
     data: {
+      ...extraFields("risk", req.body as Record<string, unknown>),
       projectId: req.params.id,
       type: (type as RiskType) ?? "RISK",
       title: title.trim(),
@@ -190,7 +192,7 @@ risksRouter.put("/:id", async (req, res) => {
   try {
     const risk = await prisma.risk.update({
       where: { id: req.params.id },
-      data,
+      data: { ...data, ...extraFields("risk", req.body as Record<string, unknown>) },
     });
     await logActivity({
       projectId: before.project.id,

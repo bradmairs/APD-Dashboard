@@ -1,3 +1,4 @@
+import { stakeholderQuadrant } from "../governance/WorkbookFields";
 import { useState } from "react";
 import FormattedText from "./FormattedText";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
@@ -101,6 +102,18 @@ export default function StakeholdersPanel({
                       <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                         {stakeholder.organization && <span>{stakeholder.organization}</span>}
                         {contactParts.length > 0 && <span>{contactParts.join(" · ")}</span>}
+                        {stakeholderQuadrant(stakeholder.interest, stakeholder.influence) && (
+                          <span title={`Interest ${stakeholder.interest} · Influence ${stakeholder.influence}`}>
+                            {stakeholderQuadrant(stakeholder.interest, stakeholder.influence)}
+                          </span>
+                        )}
+                        {stakeholder.currentEngagement && stakeholder.desiredEngagement && (
+                          <span>
+                            {stakeholder.currentEngagement === stakeholder.desiredEngagement
+                              ? stakeholder.currentEngagement
+                              : `${stakeholder.currentEngagement} → ${stakeholder.desiredEngagement}`}
+                          </span>
+                        )}
                       </div>
                     </button>
                     <div className="flex items-center gap-2 shrink-0 pt-0.5">

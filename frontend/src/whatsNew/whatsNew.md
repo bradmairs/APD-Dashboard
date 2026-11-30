@@ -1,45 +1,44 @@
-<!-- version: 3.1.1 -->
+<!-- version: 4.0.0 -->
 # What's new in the dashboard
 
-**Somewhere to brainstorm on every project, less retyping from your monthly report, and clearer budget and date labels.**
+**GVW's gateway checklists and the Project Workbook's audit requirements are now part of every project, with two new pages in the left menu to see where each project is up to.**
 
-## Ideas & Notes on every project
+## Gateway Checklists
 
-Open a project and scroll down the **Overview** tab to **Ideas & Notes**. It's a board for options, loose thoughts and things to follow up.
+Click **Gateway Checklists** in the left menu to see every project's category, its gateways and how many of its required documents are done. Click a project to work on its checklist.
 
-![Ideas & Notes on a project, with coloured note cards and tags](ideas-notes.webp)
+![The Gateway Checklists page listing each project's category, gateways and documents](gateway-checklists.webp)
 
-- Type in **Jot an idea and press Enter…** to add a note in a second, or use **+ New Note** for more detail.
-- Give notes a colour and tags, pin the important ones to the top, and click a tag to see only those notes.
-- Link one note to another by typing its title in double square brackets, like `[[Valve options]]`. Each note lists the notes it links to and the notes that link to it.
-- **Export to Obsidian** downloads all of the project's notes, ready to drop into an Obsidian vault. **Import .md** brings Markdown notes back in.
+You'll find the same checklist on each project's new **Gateways & Audit** tab. It has four parts:
 
-![A note open for editing, showing its colour, tags and the note it links to](note-links.webp)
+- **Project Sizing Tool:** rate the 13 factors Low, Moderate or High. The Risk Exposure Score and category (Minor, Moderate or Major) work themselves out. Click a factor to see what each rating means. If the Sponsor escalates the category, record why.
+- **Gateway Maturity Assessment & Endorsement:** one form for each of Gateways 1 to 5, with the self-assessment questions, stakeholder endorsements, handover confirmation, the recommendation to the PSC and the PSC and Financial Delegate decisions.
+- **Phase Document Tracker:** the documents your project's category needs, phase by phase. Add a TRIM reference, status and reviewer for each one. The sizing tool, endorsed gateways, benefits and lessons tick themselves off.
+- **Benefits Realisation:** benefits from the Business Case, how they're measured and whether they've been realised.
 
-## Fill in a project from its monthly report
+![The Project Sizing Tool, with each factor rated and the score and category shown](project-sizing.webp)
 
-On a project's **Monthly Reporting** tab, tick **Also update cash flow & schedule** before you upload the workbook or pull it from SharePoint.
+Beside each self-assessment question, the dashboard shows what your project's own records say. For example, it shows whether the approved budget and milestones are filled in. Click one to go and check it.
 
-![The monthly report workbook card with "Also update cash flow & schedule" ticked](workbook-import.webp)
+![A gateway assessment, showing what the dashboard knows beside each question](gateway-assessment.webp)
 
-- The project's monthly cash flow (actuals up to the report month, forecasts after), its milestones and its approved completion date are copied in for you.
-- Only empty values are filled in. Tick **Overwrite existing** as well if you want the workbook's figures to replace what's already in the dashboard.
+## Auditing Checklist
 
-## Dashboard tiles match your filter
+Click **Auditing Checklist** in the left menu to see how complete each project's records are against the Project Workbook, from monthly reporting and budgets to risks, stakeholders, quality and land.
 
-Choose **My projects** or a project manager, and the tiles at the top count only those projects. The line above them says whose projects you're looking at.
+![The Auditing Checklist page with each project's checks done and what's next](auditing-checklist.webp)
 
-![The dashboard tiles showing "Your projects · 2 projects"](my-projects-tiles.webp)
+Open a project to see each check, what's missing and a **Fix this** link that takes you straight to the right place. If a check doesn't apply to your project, or you've done it somewhere the dashboard can't see, mark it with a short note.
 
-## Clearer budget and date labels
+![A project's audit checklist, grouped by area, with what's done and what's still to do](project-audit.webp)
 
-- **Target Completion** is now called **Approved Completion Target** everywhere.
-- The dashboard's budget column is now **Latest Approved Budget**, so it includes approved changes. Hover over a figure to see the original budget.
+## More detail in the registers you already use
 
-![The dashboard table's Latest Approved Budget and Approved Completion Target columns](approved-columns.webp)
+So nothing is entered twice, the Project Workbook's extra fields are now in the places you already keep this information:
 
-## Smaller things
+- **Risks:** existing controls, target level, treatment strategy and owner, review frequency and last reviewed date.
+- **Stakeholders:** interest and influence (1–5), current and desired engagement, and engagement actions.
+- **Contracts and variations:** the approved contract budget and its TRIM reference, and for each variation, its contract, the budget item it's funded from and the delegate approval.
+- **Lessons learned:** an owner, due date, Periscope reference and whether the PSC has reviewed it.
 
-- **Spell check** in every text box, in Australian English.
-- The bold, italic and list buttons stay at the top while you scroll through long text, such as meeting minutes.
-- You can open this page again any time: click your initials in the top right, then **What's new**.
+Open any of these and look for the new group of fields at the bottom of the form. Two new sections have been added too: a **Quality Plan** on the Quality & Risk tab, and **Land Dealings** on the Site & Records tab.

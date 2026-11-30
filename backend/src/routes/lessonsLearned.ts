@@ -1,3 +1,4 @@
+import { extraFields } from "../governance/extraFields";
 import { Request, Response, Router } from "express";
 import { LessonType } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -40,6 +41,7 @@ projectLessonsLearnedRouter.post(
 
     const lesson = await prisma.lessonLearned.create({
       data: {
+        ...extraFields("lesson", req.body as Record<string, unknown>),
         projectId: req.params.id,
         type: (type as LessonType) ?? "POSITIVE",
         title: title.trim(),
@@ -108,7 +110,7 @@ lessonsLearnedRouter.put("/:id", async (req, res) => {
   try {
     const lesson = await prisma.lessonLearned.update({
       where: { id: req.params.id },
-      data,
+      data: { ...data, ...extraFields("lesson", req.body as Record<string, unknown>) },
     });
     await logActivity({
       projectId: before.project.id,

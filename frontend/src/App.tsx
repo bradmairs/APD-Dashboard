@@ -18,6 +18,8 @@ const ProjectCloseoutReportPage = lazy(() => import("./pages/ProjectCloseoutRepo
 const ProjectSummaryPage = lazy(() => import("./pages/ProjectSummaryPage"));
 const CapitalWorksPage = lazy(() => import("./pages/CapitalWorksPage"));
 const ApprovalsPage = lazy(() => import("./pages/ApprovalsPage"));
+const GatewayChecklistsPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.GatewayChecklistsPage })));
+const AuditingChecklistPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.AuditingChecklistPage })));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const LessonsLearnedPage = lazy(() => import("./pages/LessonsLearnedPage"));
 const ToolSuggestionsPage = lazy(() => import("./pages/ToolSuggestionsPage"));
@@ -67,6 +69,14 @@ export default function App() {
                 <Route
                   path="/projects/:id/summary"
                   element={<Protected><ProjectSummaryPage /></Protected>}
+                />
+                <Route
+                  path="/gateways"
+                  element={<Protected><GatewayChecklistsPage /></Protected>}
+                />
+                <Route
+                  path="/auditing"
+                  element={<Protected><AuditingChecklistPage /></Protected>}
                 />
                 <Route
                   path="/capital-works"
