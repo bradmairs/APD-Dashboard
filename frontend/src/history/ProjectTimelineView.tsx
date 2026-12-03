@@ -31,7 +31,7 @@ const TAB_LABELS: Record<string, string> = {
   quality: "Quality & Risk",
   site: "Site & Records",
   "monthly-reporting": "Monthly Reporting",
-  history: "History",
+  history: "Timeline & Amendments",
 };
 
 const DOT = 11;
@@ -229,7 +229,7 @@ export default function ProjectTimelineView({
                     style={{ width: pxPerMonth }}
                     title={month === 6 ? `Start of FY ${year}/${String(year + 1).slice(-2)}` : undefined}
                   >
-                    {pxPerMonth >= 80 || month === 0 ? (
+                    {pxPerMonth >= 80 || month === 0 || i === 0 ? (
                       <>
                         <div className={month === 0 ? "font-semibold text-slate-700 dark:text-slate-200" : ""}>
                           {new Date(Date.UTC(year, month, 1)).toLocaleDateString("en-AU", { month: "short", timeZone: "UTC" })}

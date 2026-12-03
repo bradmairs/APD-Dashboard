@@ -326,7 +326,7 @@ const PROJECT_TABS: { id: ProjectTabId; label: string }[] = [
   { id: "site", label: "Site & Records" },
   { id: "monthly-reporting", label: "Monthly Reporting" },
   { id: "gateways", label: "Gateways & Audit" },
-  { id: "history", label: "History" },
+  { id: "history", label: "Timeline & Amendments" },
 ];
 
 // One entry per panel rendered in that tab below — same order top to bottom,

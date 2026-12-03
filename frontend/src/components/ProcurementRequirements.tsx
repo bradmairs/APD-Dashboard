@@ -144,11 +144,17 @@ export default function ProcurementRequirements({ options }: { options: ValueOpt
                 {PROCUREMENT_BANDS.map((b) => {
                   const on = r.bands.includes(b.id);
                   const dim = band && band.id !== b.id;
+                  const empty =
+                    band?.id === b.id
+                      ? "bg-teal-50 dark:bg-teal-900/30"
+                      : i % 2
+                        ? "bg-slate-200/70 dark:bg-slate-700/70"
+                        : "bg-slate-100 dark:bg-slate-700/40";
                   return (
                     <td
                       key={b.id}
-                      className={`h-6 text-center rounded-sm ${dim ? "opacity-40" : ""}`}
-                      style={{ background: on ? b.color : i % 2 ? "#e6ebed" : "#f1f4f5" }}
+                      className={`h-6 text-center rounded-sm ${on ? "" : empty} ${dim && on ? "opacity-40" : ""}`}
+                      style={on ? { background: b.color } : undefined}
                       aria-label={on ? `${r.name} required for ${b.label}` : undefined}
                     >
                       {on && <span className="inline-block h-2.5 w-2.5 rounded-full bg-white" />}
