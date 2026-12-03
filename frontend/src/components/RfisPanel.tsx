@@ -1,7 +1,9 @@
 import { useState } from "react";
 import FormattedText from "./FormattedText";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
-import { Rfi, RfiInput, RfiStatus } from "../types";
+import { Attachment, Rfi, RfiInput, RfiStatus } from "../types";
+import LinkedFiles from "./LinkedFiles";
+import TrimRef from "./TrimRef";
 import { formatDate } from "../format";
 import {
   ALL_RFI_STATUSES,
@@ -23,9 +25,21 @@ interface Props {
   onCreate: (data: Partial<RfiInput>) => Promise<void>;
   onUpdate: (rfi: Rfi, data: Partial<RfiInput>) => Promise<void>;
   onDelete: (rfi: Rfi) => Promise<void>;
+  // The project's attachments; those with rfiId show on that RFI.
+  attachments?: Attachment[];
+  onUploadAttachment?: (rfi: Rfi, file: File) => Promise<unknown>;
+  onDeleteAttachment?: (attachment: Attachment) => Promise<void>;
 }
 
-export default function RfisPanel({ rfis, onCreate, onUpdate, onDelete }: Props) {
+export default function RfisPanel({
+  rfis,
+  onCreate,
+  onUpdate,
+  onDelete,
+  attachments = [],
+  onUploadAttachment,
+  onDeleteAttachment,
+}: Props) {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Rfi | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -255,6 +269,27 @@ export default function RfisPanel({ rfis, onCreate, onUpdate, onDelete }: Props)
                           <FormattedText className="text-slate-700 dark:text-slate-300" text={rfi.notes} />
                         </div>
                       )}
+                      <div>
+                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                          TRIM Documents
+                        </div>
+                        {rfi.trimLinks && rfi.trimLinks.length > 0 ? (
+                          <ul className="space-y-0.5 text-xs">
+                            {rfi.trimLinks.map((link) => (
+                              <li key={link}>
+                                <TrimRef value={link} />
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-xs text-slate-500 dark:text-slate-400">None linked — add them with Edit.</p>
+                        )}
+                      </div>
+                      <LinkedFiles
+                        attachments={attachments.filter((a) => a.rfiId === rfi.id)}
+                        onUpload={onUploadAttachment ? (file) => onUploadAttachment(rfi, file) : undefined}
+                        onDelete={onDeleteAttachment}
+                      />
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         Raised by {rfi.raisedByName}
                         {rfi.dateAnswered && ` · Answered ${formatDate(rfi.dateAnswered)}`}

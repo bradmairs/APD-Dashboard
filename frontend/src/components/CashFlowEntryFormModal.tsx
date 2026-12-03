@@ -110,6 +110,7 @@ export default function CashFlowEntryFormModal({
             </label>
             <input
               type="number"
+                step="0.01"
               required
               min={0}
               value={amount}

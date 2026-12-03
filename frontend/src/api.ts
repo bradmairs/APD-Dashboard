@@ -404,11 +404,13 @@ export function getAttachments(projectId: string): Promise<Attachment[]> {
 export function uploadAttachment(
   projectId: string,
   file: File,
-  meetingMinutesId?: string
+  meetingMinutesId?: string,
+  link: { rfiId?: string } = {}
 ): Promise<AttachmentUploadResult> {
   const formData = new FormData();
   formData.append("file", file);
   if (meetingMinutesId) formData.append("meetingMinutesId", meetingMinutesId);
+  if (link.rfiId) formData.append("rfiId", link.rfiId);
   return fetch(`${API_BASE}/projects/${projectId}/attachments`, {
     method: "POST",
     body: formData,
@@ -1015,6 +1017,17 @@ export function createLessonLearned(
   data: Partial<LessonLearnedInput>
 ): Promise<LessonLearned> {
   return fetch(`${API_BASE}/projects/${projectId}/lessons-learned`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  }).then((res) => handle(res));
+}
+
+// A general lesson (not from one project), or one for the given project.
+export function createGeneralLessonLearned(
+  data: Partial<LessonLearnedInput> & { projectId?: string | null }
+): Promise<LessonLearned> {
+  return fetch(`${API_BASE}/lessons-learned`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),

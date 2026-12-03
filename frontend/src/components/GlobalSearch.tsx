@@ -56,6 +56,7 @@ const RESULT_TAB: Record<string, string> = {
 };
 
 function resultHref(item: SearchResult): string {
+  if (!item.projectId && item.type === "lessonLearned") return "/lessons-learned";
   const tab = RESULT_TAB[item.type];
   return tab && tab !== "overview"
     ? `/projects/${item.projectId}?tab=${tab}`

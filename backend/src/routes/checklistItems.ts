@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { ChecklistItemStatus, ChecklistPhase } from "@prisma/client";
 import { prisma } from "../prisma";
+import { canAccessSection, lockedResponse } from "../sectionLocks";
 import { describeChecklistItemUpdate, logActivity } from "../activityLog";
 
 const PHASES = ["COMMISSIONING", "HANDOVER", "PROCUREMENT"];
@@ -18,8 +19,10 @@ type ProjectParams = { id: string };
 projectChecklistItemsRouter.get(
   "/",
   async (req: Request<ProjectParams>, res: Response) => {
+    // The procurement checklist is part of the lockable Procurement section.
+    const procurementOpen = await canAccessSection(req, req.params.id, "procurement");
     const items = await prisma.checklistItem.findMany({
-      where: { projectId: req.params.id },
+      where: { projectId: req.params.id, ...(procurementOpen ? {} : { phase: { not: "PROCUREMENT" } }) },
       orderBy: [{ phase: "asc" }, { createdAt: "asc" }],
     });
     res.json(items);
@@ -37,6 +40,9 @@ projectChecklistItemsRouter.post(
 
     if (typeof title !== "string" || !title.trim()) {
       return res.status(400).json({ error: "Title is required" });
+    }
+    if (phase === "PROCUREMENT" && !(await canAccessSection(req, req.params.id, "procurement"))) {
+      return lockedResponse(res);
     }
     if (!PHASES.includes(phase as string)) {
       return res
@@ -87,6 +93,12 @@ checklistItemsRouter.put("/:id", async (req, res) => {
     include: { project: { select: { id: true, name: true } } },
   });
   if (!before) return res.status(404).json({ error: "Checklist item not found" });
+  if (
+    (before.phase === "PROCUREMENT" || (req.body as { phase?: unknown }).phase === "PROCUREMENT") &&
+    !(await canAccessSection(req, before.project.id, "procurement"))
+  ) {
+    return lockedResponse(res);
+  }
 
   const { phase, title, description, responsible, dueDate, status, notes } =
     req.body as Record<string, unknown>;
@@ -148,6 +160,9 @@ checklistItemsRouter.delete("/:id", async (req, res) => {
     include: { project: { select: { id: true, name: true } } },
   });
   if (!item) return res.status(404).json({ error: "Checklist item not found" });
+  if (item.phase === "PROCUREMENT" && !(await canAccessSection(req, item.project.id, "procurement"))) {
+    return lockedResponse(res);
+  }
 
   await logActivity({
     projectId: item.project.id,

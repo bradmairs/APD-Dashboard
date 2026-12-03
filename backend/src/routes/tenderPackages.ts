@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { TenderMethod, TenderStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { canAccessSection, hiddenProjectIds, lockedResponse } from "../sectionLocks";
 import { describeTenderPackageUpdate, logActivity } from "../activityLog";
 import { packageTenderSubmissionsRouter } from "./tenderSubmissions";
 
@@ -128,8 +129,10 @@ tenderPackagesRouter.use("/:id/submissions", packageTenderSubmissionsRouter);
 
 // Every tender package across every project, for the portfolio-wide Active
 // Tenders panel on the dashboard — avoids one request per project.
-tenderPackagesRouter.get("/", async (_req, res) => {
+tenderPackagesRouter.get("/", async (req, res) => {
+  const hidden = await hiddenProjectIds(req, "procurement");
   const packages = await prisma.tenderPackage.findMany({
+    where: hidden.size ? { projectId: { notIn: [...hidden] } } : undefined,
     orderBy: { createdAt: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });
@@ -142,6 +145,7 @@ tenderPackagesRouter.put("/:id", async (req, res) => {
     include: { project: { select: { id: true, name: true } } },
   });
   if (!before) return res.status(404).json({ error: "Tender package not found" });
+  if (!(await canAccessSection(req, before.project.id, "procurement"))) return lockedResponse(res);
 
   const {
     packageNumber,
@@ -241,6 +245,7 @@ tenderPackagesRouter.delete("/:id", async (req, res) => {
     include: { project: { select: { id: true, name: true } } },
   });
   if (!tenderPackage) return res.status(404).json({ error: "Tender package not found" });
+  if (!(await canAccessSection(req, tenderPackage.project.id, "procurement"))) return lockedResponse(res);
 
   await logActivity({
     projectId: tenderPackage.project.id,

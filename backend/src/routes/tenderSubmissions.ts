@@ -1,5 +1,6 @@
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
+import { canAccessSection, lockedResponse } from "../sectionLocks";
 import { logActivity } from "../activityLog";
 
 // Tender submissions and their assessment (price, conformance, score, rank,
@@ -92,6 +93,7 @@ packageTenderSubmissionsRouter.post(
       include: { project: { select: { id: true, name: true } } },
     });
     if (!tenderPackage) return res.status(404).json({ error: "Tender package not found" });
+    if (!(await canAccessSection(req, tenderPackage.project.id, "procurement"))) return lockedResponse(res);
 
     const body = req.body as Record<string, unknown>;
     if (body.tendererName === undefined) {
@@ -136,6 +138,7 @@ async function loadWithProject(id: string) {
 tenderSubmissionsRouter.put("/:id", async (req, res) => {
   const before = await loadWithProject(req.params.id);
   if (!before) return res.status(404).json({ error: "Tender submission not found" });
+  if (!(await canAccessSection(req, before.tenderPackage.project.id, "procurement"))) return lockedResponse(res);
   const fields = readFields(req.body as Record<string, unknown>);
   if (typeof fields === "string") return res.status(400).json({ error: fields });
   if (Object.keys(fields).length === 0) {
@@ -158,6 +161,7 @@ tenderSubmissionsRouter.put("/:id", async (req, res) => {
 tenderSubmissionsRouter.delete("/:id", async (req, res) => {
   const submission = await loadWithProject(req.params.id);
   if (!submission) return res.status(404).json({ error: "Tender submission not found" });
+  if (!(await canAccessSection(req, submission.tenderPackage.project.id, "procurement"))) return lockedResponse(res);
   await logActivity({
     projectId: submission.tenderPackage.project.id,
     projectName: submission.tenderPackage.project.name,

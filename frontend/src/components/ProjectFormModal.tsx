@@ -339,6 +339,7 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
               </label>
               <input
                 type="number"
+                step="0.01"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
@@ -350,6 +351,7 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
               </label>
               <input
                 type="number"
+                step="0.01"
                 value={latestApprovedBudget}
                 onChange={(e) => setLatestApprovedBudget(e.target.value)}
                 placeholder="Leave blank if unchanged from original"
@@ -365,6 +367,7 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
               </label>
               <input
                 type="number"
+                step="0.01"
                 value={contingency}
                 onChange={(e) => setContingency(e.target.value)}
                 placeholder="Optional — or set on contracts"

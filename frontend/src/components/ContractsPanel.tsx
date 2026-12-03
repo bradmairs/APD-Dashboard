@@ -13,6 +13,7 @@ import {
   remainingContractValue,
 } from "../contractMeta";
 import ContractFormModal from "./ContractFormModal";
+import TrimRef from "./TrimRef";
 import { useConfirm } from "../confirm/ConfirmContext";
 import AutoExportCsvButton from "./AutoExportCsvButton";
 import { Icon } from "./icons";
@@ -210,6 +211,18 @@ export default function ContractsPanel({
                         {contract.defectsLiabilityMonths !== null && (
                           <div>Defects Liability: {contract.defectsLiabilityMonths} months</div>
                         )}
+                        <div>
+                          Security:{" "}
+                          {contract.securityType
+                            ? contract.securityType === "None" || contract.securityValue == null
+                              ? contract.securityType
+                              : `${contract.securityType} · ${formatCurrency(contract.securityValue)}`
+                            : "—"}
+                        </div>
+                        <div className="col-span-2">
+                          Approval DOC:{" "}
+                          {contract.approvalDocRef ? <TrimRef value={contract.approvalDocRef} /> : "—"}
+                        </div>
                       </div>
                       {contract.notes && (
                         <div>

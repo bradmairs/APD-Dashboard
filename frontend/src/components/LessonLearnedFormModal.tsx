@@ -4,10 +4,16 @@ import RichTextArea from "./RichTextArea";
 import { LessonLearned, LessonLearnedInput, LessonType } from "../types";
 import { ALL_LESSON_TYPES, LESSON_TYPE_LABELS } from "../lessonMeta";
 
+export type LessonSaveData = Partial<LessonLearnedInput> & { projectId?: string | null };
+
 interface Props {
   lesson: LessonLearned | null;
   onClose: () => void;
-  onSave: (data: Partial<LessonLearnedInput>) => Promise<void>;
+  onSave: (data: LessonSaveData) => Promise<void>;
+  // From the portfolio page: choose the project, or none for a general
+  // lesson (which then takes its own asset type).
+  projects?: { id: string; name: string }[];
+  assetTypes?: string[];
 }
 
 const CATEGORY_SUGGESTIONS = [
@@ -19,7 +25,9 @@ const CATEGORY_SUGGESTIONS = [
   "Programme",
 ];
 
-export default function LessonLearnedFormModal({ lesson, onClose, onSave }: Props) {
+export default function LessonLearnedFormModal({ lesson, onClose, onSave, projects, assetTypes = [] }: Props) {
+  const [projectId, setProjectId] = useState(lesson?.projectId ?? "");
+  const [assetType, setAssetType] = useState(lesson?.assetType ?? "");
   const [workbook, setWorkbook] = useState(() => initialWorkbookValues(lesson, LESSON_WORKBOOK_FIELDS));
   const [type, setType] = useState<LessonType>(lesson?.type ?? "POSITIVE");
   const [title, setTitle] = useState(lesson?.title ?? "");
@@ -41,6 +49,9 @@ export default function LessonLearnedFormModal({ lesson, onClose, onSave }: Prop
         category: category || null,
         description: description || null,
         recommendation: recommendation || null,
+        ...(projects
+          ? { projectId: projectId || null, assetType: projectId ? null : assetType.trim() || null }
+          : {}),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save lesson");
@@ -60,6 +71,43 @@ export default function LessonLearnedFormModal({ lesson, onClose, onSave }: Prop
           {error && (
             <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-sm rounded p-2">
               {error}
+            </div>
+          )}
+
+          {projects && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="min-w-0">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Project
+                </label>
+                <select
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+                >
+                  <option value="">General (not one project)</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+              {!projectId && (
+                <div className="min-w-0">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Asset Type
+                  </label>
+                  <input
+                    list="lesson-asset-types"
+                    value={assetType}
+                    onChange={(e) => setAssetType(e.target.value)}
+                    placeholder="e.g. Pump Station (optional)"
+                    className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+                  />
+                  <datalist id="lesson-asset-types">
+                    {assetTypes.map((t) => <option key={t} value={t} />)}
+                  </datalist>
+                </div>
+              )}
             </div>
           )}
 

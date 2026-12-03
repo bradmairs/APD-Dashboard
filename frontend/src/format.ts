@@ -1,10 +1,16 @@
-export function formatCurrency(value: string | number | null): string {
-  if (value === null) return "—";
+// Cents are shown when there are any ($1,234.50), whole dollars otherwise
+// ($950,000), so totals stay readable but nothing entered is hidden.
+export function formatCurrency(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  const hasCents = Math.round(Math.abs(n) * 100) % 100 !== 0;
   return new Intl.NumberFormat("en-AU", {
     style: "currency",
     currency: "AUD",
-    maximumFractionDigits: 0,
-  }).format(Number(value));
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
+  }).format(n);
 }
 
 export function formatDate(value: string | null): string {

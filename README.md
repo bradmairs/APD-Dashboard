@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 4.0.2** ([release notes](docs/releases/4.0.2.md), [all releases](docs/releases.md))
+**Version 5.0.0** ([release notes](docs/releases/5.0.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -874,6 +874,12 @@ detail, a site condition needing direction). A request has an RFI
 Number, Subject, Question, who it was raised to, a Status of Open/
 Answered/Closed, the date raised, a Response, and Notes.
 
+Each RFI can also carry **TRIM documents** (record numbers or links,
+one per line in the form, stored in `Rfi.trimLinks`) and **files**:
+uploads made from the RFI's row are ordinary project attachments linked
+by `Attachment.rfiId` (checked to belong to the same project), so they
+also appear under Site & Records > Attachments.
+
 `dateRequired` — the date a response is due — is the contractually
 meaningful deadline, distinct from `dateRaised`, the same role
 `Task.dueDate` plays for tasks: only an Open RFI can be overdue or due
@@ -1222,6 +1228,16 @@ rollup — so it's entered here and nowhere else (not on the project's Edit
 form, and not among the Budget & Contract tab's cash flow stats). Open to
 any logged-in user to edit.
 
+**Contract Form** is a dropdown led by GVW's construction contracts
+(Major Works Contract, Medium Works, Medium Works (Short Form), Minor
+Works Contract (Short Form)), then the standard forms, with "Other…" for
+anything else. **Contract Security** records the security held (bank
+guarantee, cash retention, …) and its value, and **Approval DOC
+Reference** the TRIM reference of the Tender Assessment Report or Board
+paper the award was approved on. Contract value, budget, contingency,
+provisional items and completion date changes are recorded in field
+history and feed the project's Amendments list.
+
 Each contract can have Payment Claims linked against it (see
 **Payment Claims** below), and its row shows a computed **Remaining**
 figure — Contract Value minus the sum of claimed amounts for its linked,
@@ -1333,6 +1349,13 @@ Each project has a **Lessons Learned** register — one shared
 what to improve), the same Risk/Opportunity-style pattern used
 elsewhere. Each entry has a Title, Category, a description of what
 happened, and a Recommendation for future projects.
+
+Lessons can also be **general**: not from one project (`projectId`
+null, with their own `assetType`), recorded from the portfolio Lessons
+Learned page with **+ New lesson**, where lessons can also be edited and
+deleted. The page filters by type, asset type (a project lesson takes its
+project's), project or general-only, category, project manager, year,
+owner and PSC review, plus free-text search.
 
 Unlike the other registers, a lesson's value is less about tracking it
 to closure and more about it being **findable later** — by a PM starting
@@ -1697,10 +1720,44 @@ ss -tlnp | grep 11434
 curl http://<your-public-ip>:11434/api/version
 ```
 
+## Timeline & Amendments
+
+A project tab with two parts (`frontend/src/history/`,
+`backend/src/routes/projectHistory.ts`):
+
+- **Project Timeline** — every dated record on the project (milestones,
+  tasks, contracts, payment claims, variations, EOTs, delays,
+  amendments, site visits, meetings, RFIs, monthly reports, permits,
+  correspondence, tenders and the activity log) on one horizontally
+  scrolling axis, one lane per kind, with Years/Months/Weeks zoom, lane
+  toggles, a list view and a today line. Hollow dots are planned dates.
+- **Project Amendments** — the project's key changes: recorded field
+  changes to the budget, approved budget, contingency, completion
+  target, PM/director/sponsor and status, and to contract values,
+  budgets and completion dates; approved variations and EOTs; and
+  amendments recorded by hand in the `ProjectAmendment` register (e.g. a
+  Project Amendment Advice, with its reason and approval reference).
+
 ## Procurement
 
 Each project has a **Procurement** tab — the one place for a project's
 procurement process. It is being built up in stages; currently it holds:
+
+- **Procurement Requirements** — GVW's "Procurement requirements scale
+  with contract value" quick reference chart (30/11/2026), as data in
+  `frontend/src/components/ProcurementRequirements.tsx`. Pick a tender,
+  contract or the project budget (or type a value) to highlight its band
+  and list what it needs. Below $75k is off the chart.
+- **Password protection** — the project manager (or the project's
+  creator when no PM user is linked, or an admin) can put a password on
+  the project's Procurement & Tendering section: tenders, tender
+  submissions and the procurement checklist. It's enforced on the server
+  (`backend/src/sectionLocks.ts`): while locked, those lists come back
+  empty, changes are refused with 423, and the project's tenders are left
+  out of the dashboard's Active Tenders, search and the timeline.
+  Unlocking with the password sets a signed, per-user cookie for 8 hours;
+  attempts are rate-limited. An admin can override a forgotten password
+  after confirming they're authorised; the override is logged.
 
 - **Tenders** — the tender package register described below (moved here
   from Budget & Contract).

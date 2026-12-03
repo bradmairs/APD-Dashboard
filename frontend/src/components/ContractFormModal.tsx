@@ -7,6 +7,9 @@ import {
   ALL_CONTRACT_STATUSES,
   CONTRACT_FORM_SUGGESTIONS,
   CONTRACT_PARTY_TYPE_LABELS,
+  CONTRACT_SECURITY_TYPES,
+  GVW_CONSTRUCTION_FORMS,
+  STANDARD_CONTRACT_FORMS,
   CONTRACT_STATUS_LABELS,
 } from "../contractMeta";
 import DateInput from "./DateInput";
@@ -47,6 +50,13 @@ export default function ContractFormModal({ contract, onClose, onSave }: Props) 
   const [completionDate, setCompletionDate] = useState(
     toDateInputValue(contract?.completionDate ?? null)
   );
+  // A form that isn't on the list is kept as "Other" with its own text.
+  const [otherForm, setOtherForm] = useState(
+    !!contract?.contractForm && !CONTRACT_FORM_SUGGESTIONS.includes(contract.contractForm)
+  );
+  const [securityType, setSecurityType] = useState(contract?.securityType ?? "");
+  const [securityValue, setSecurityValue] = useState(contract?.securityValue ?? "");
+  const [approvalDocRef, setApprovalDocRef] = useState(contract?.approvalDocRef ?? "");
   const [status, setStatus] = useState<ContractStatus>(contract?.status ?? "ACTIVE");
   const [notes, setNotes] = useState(contract?.notes ?? "");
   const [saving, setSaving] = useState(false);
@@ -63,7 +73,10 @@ export default function ContractFormModal({ contract, onClose, onSave }: Props) 
         partyName: partyName.trim(),
         discipline: discipline || null,
         contractNumber: contractNumber || null,
-        contractForm: contractForm || null,
+        contractForm: contractForm.trim() || null,
+        securityType: securityType || null,
+        securityValue: securityType && securityType !== "None" && securityValue !== "" ? String(securityValue) : null,
+        approvalDocRef: approvalDocRef.trim() || null,
         contractValue: contractValue || null,
         contingency: contingency || null,
         poNumber: poNumber.trim() || null,
@@ -159,18 +172,42 @@ export default function ContractFormModal({ contract, onClose, onSave }: Props) 
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Contract Form
               </label>
-              <input
-                list="contract-form-suggestions"
-                value={contractForm}
-                onChange={(e) => setContractForm(e.target.value)}
-                placeholder="e.g. AS4000-1997"
+              <select
+                value={otherForm ? "__other" : contractForm}
+                onChange={(e) => {
+                  if (e.target.value === "__other") {
+                    setOtherForm(true);
+                    setContractForm("");
+                  } else {
+                    setOtherForm(false);
+                    setContractForm(e.target.value);
+                  }
+                }}
                 className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
-              />
-              <datalist id="contract-form-suggestions">
-                {CONTRACT_FORM_SUGGESTIONS.map((f) => (
-                  <option key={f} value={f} />
-                ))}
-              </datalist>
+              >
+                <option value="">Select…</option>
+                <optgroup label="GVW construction contracts">
+                  {GVW_CONSTRUCTION_FORMS.map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Standard forms">
+                  {STANDARD_CONTRACT_FORMS.map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </optgroup>
+                <option value="__other">Other…</option>
+              </select>
+              {otherForm && (
+                <input
+                  autoFocus
+                  value={contractForm}
+                  onChange={(e) => setContractForm(e.target.value)}
+                  placeholder="Contract form"
+                  aria-label="Other contract form"
+                  className="mt-2 w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+                />
+              )}
             </div>
             <div className="min-w-0">
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -256,6 +293,52 @@ export default function ContractFormModal({ contract, onClose, onSave }: Props) 
                 placeholder="Optional"
                 className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="min-w-0">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Contract Security
+              </label>
+              <select
+                value={securityType}
+                onChange={(e) => setSecurityType(e.target.value)}
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              >
+                <option value="">Not recorded</option>
+                {CONTRACT_SECURITY_TYPES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Security Value ($)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={securityValue}
+                onChange={(e) => setSecurityValue(e.target.value)}
+                disabled={!securityType || securityType === "None"}
+                placeholder={!securityType || securityType === "None" ? "—" : "e.g. 125000.00"}
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm disabled:opacity-50"
+              />
+            </div>
+            <div className="min-w-0">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Approval DOC Reference
+              </label>
+              <input
+                value={approvalDocRef}
+                onChange={(e) => setApprovalDocRef(e.target.value)}
+                placeholder="DOCXX/XXXXX"
+                title="TRIM reference of the Tender Assessment Report or Board paper the award was approved on"
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Tender Assessment Report or Board paper</p>
             </div>
           </div>
 

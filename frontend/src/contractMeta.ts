@@ -26,13 +26,31 @@ export const CONTRACT_STATUS_COLORS: Record<ContractStatus, string> = {
   TERMINATED: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
 };
 
-export const CONTRACT_FORM_SUGGESTIONS = [
+// GVW's own construction contract forms first, then the standard forms.
+export const GVW_CONSTRUCTION_FORMS = [
+  "Major Works Contract",
+  "Medium Works",
+  "Medium Works (Short Form)",
+  "Minor Works Contract (Short Form)",
+];
+
+export const STANDARD_CONTRACT_FORMS = [
   "AS4000-1997",
   "AS4300",
   "AS2124",
   "NEC3",
   "NEC4",
   "Standard Consultancy Agreement",
+];
+
+export const CONTRACT_FORM_SUGGESTIONS = [...GVW_CONSTRUCTION_FORMS, ...STANDARD_CONTRACT_FORMS];
+
+export const CONTRACT_SECURITY_TYPES = [
+  "Bank Guarantee",
+  "Cash Retention",
+  "Bank Guarantee & Cash Retention",
+  "Insurance Bond",
+  "None",
 ];
 
 const STATUS_RANK: Record<ContractStatus, number> = {

@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { stripFormatting } from "../plainText";
 import { prisma } from "../prisma";
+import { hiddenProjectIds } from "../sectionLocks";
 import { rankResults } from "../searchRank";
 
 export const searchRouter = Router();
@@ -322,6 +323,10 @@ searchRouter.get("/", async (req: Request, res: Response) => {
     }),
   ]);
 
+  // Leave out procurement data of projects whose Procurement section is
+  // password locked for this user.
+  const hiddenProcurement = await hiddenProjectIds(req, "procurement");
+
   const results: SearchResult[] = [
     ...projects.map((p) => ({
       type: "project",
@@ -413,7 +418,7 @@ searchRouter.get("/", async (req: Request, res: Response) => {
       subtitle: s.trade,
       date: s.createdAt,
     })),
-    ...tenderPackages.map((t) => ({
+    ...tenderPackages.filter((t) => !hiddenProcurement.has(t.project.id)).map((t) => ({
       type: "tender",
       typeLabel: "Tender Package",
       id: t.id,
@@ -465,7 +470,9 @@ searchRouter.get("/", async (req: Request, res: Response) => {
       subtitle: d.category,
       date: d.createdAt,
     })),
-    ...checklistItems.map((c) => ({
+    ...checklistItems
+      .filter((c) => !(c.phase === "PROCUREMENT" && hiddenProcurement.has(c.project.id)))
+      .map((c) => ({
       type: c.phase === "PROCUREMENT" ? "procurementChecklist" : "checklist",
       typeLabel: c.phase === "PROCUREMENT" ? "Procurement Checklist" : "Checklist Item",
       id: c.id,
@@ -579,8 +586,9 @@ searchRouter.get("/", async (req: Request, res: Response) => {
       type: "lessonLearned",
       typeLabel: "Lesson Learned",
       id: l.id,
-      projectId: l.project.id,
-      projectName: l.project.name,
+      // General lessons (no project) open on the Lessons Learned page.
+      projectId: l.project?.id ?? "",
+      projectName: l.project?.name ?? "General lesson",
       title: l.title,
       subtitle: l.category,
       date: l.createdAt,

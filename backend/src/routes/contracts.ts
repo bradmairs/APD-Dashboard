@@ -3,6 +3,7 @@ import { Request, Response, Router } from "express";
 import { ContractPartyType, ContractStatus } from "@prisma/client";
 import { prisma } from "../prisma";
 import { describeContractUpdate, logActivity } from "../activityLog";
+import { recordChanges } from "../fieldHistory";
 
 const PARTY_TYPES = ["CONSULTANT", "CONTRACTOR"];
 const STATUSES = ["ACTIVE", "COMPLETE", "TERMINATED"];
@@ -190,6 +191,17 @@ contractsRouter.put("/:id", async (req, res) => {
       userId: req.user!.sub,
       userName: req.user!.name,
       action: describeContractUpdate(before, data),
+    });
+    // Contract value and budget changes feed the project's Amendments list.
+    await recordChanges({
+      projectId: before.project.id,
+      entityType: "contract",
+      entityId: req.params.id,
+      entityLabel: [before.contractNumber, before.partyName].filter(Boolean).join(" · "),
+      before: before as unknown as Record<string, unknown>,
+      after: { ...data, ...extraFields("contract", req.body as Record<string, unknown>) },
+      fields: ["contractValue", "approvedBudget", "contingency", "provisionalItemsValue", "completionDate", "status", "securityValue"],
+      user: req.user!,
     });
     res.json(contract);
   } catch (err) {
