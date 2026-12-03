@@ -1,7 +1,8 @@
 import { useState } from "react";
 import FormattedText from "./FormattedText";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
-import { TenderPackage, TenderPackageInput, TenderStatus } from "../types";
+import { ChecklistItem, ChecklistItemInput, TenderPackage, TenderPackageInput, TenderStatus } from "../types";
+import { missingRequirementItems, packageRequirementStatus } from "../procurementPackageItems";
 import { formatCurrency, formatDate } from "../format";
 import {
   ALL_TENDER_STATUSES,
@@ -24,6 +25,10 @@ interface Props {
     data: Partial<TenderPackageInput>
   ) => Promise<void>;
   onDelete: (tenderPackage: TenderPackage) => Promise<void>;
+  // The project's checklist items, to show which of each package's
+  // procurement requirements are already on the Procurement Checklist.
+  checklistItems?: ChecklistItem[];
+  onAddChecklistItems?: (items: Partial<ChecklistItemInput>[]) => Promise<void>;
 }
 
 export default function TenderPackagesPanel({
@@ -31,8 +36,12 @@ export default function TenderPackagesPanel({
   onCreate,
   onUpdate,
   onDelete,
+  checklistItems,
+  onAddChecklistItems,
 }: Props) {
   const [showModal, setShowModal] = useState(false);
+  const [addingFor, setAddingFor] = useState<string | null>(null);
+  const [addResult, setAddResult] = useState<{ id: string; text: string; error?: boolean } | null>(null);
   const [editing, setEditing] = useState<TenderPackage | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -61,6 +70,33 @@ export default function TenderPackagesPanel({
   }
 
   const confirm = useConfirm();
+
+  async function addRequiredItems(tenderPackage: TenderPackage) {
+    if (!onAddChecklistItems || !checklistItems) return;
+    // Recomputed here so anything already on the checklist is skipped.
+    const items = missingRequirementItems(tenderPackage, checklistItems);
+    if (items.length === 0) {
+      setAddResult({ id: tenderPackage.id, text: "Everything required is already on the Procurement Checklist." });
+      return;
+    }
+    setAddingFor(tenderPackage.id);
+    setAddResult(null);
+    try {
+      await onAddChecklistItems(items);
+      setAddResult({
+        id: tenderPackage.id,
+        text: `Added ${items.length} item${items.length === 1 ? "" : "s"} to the Procurement Checklist.`,
+      });
+    } catch (err) {
+      setAddResult({
+        id: tenderPackage.id,
+        text: err instanceof Error ? err.message : "Couldn't add the items.",
+        error: true,
+      });
+    } finally {
+      setAddingFor(null);
+    }
+  }
 
   async function handleDelete(tenderPackage: TenderPackage) {
     if (!await confirm(`Delete "${tenderPackage.title}"? This cannot be undone.`)) return;
@@ -182,6 +218,80 @@ export default function TenderPackagesPanel({
                       </button>
                     </div>
                   </div>
+
+                  {checklistItems && (() => {
+                    const req = packageRequirementStatus(tenderPackage, checklistItems);
+                    if (req.value === null) return null;
+                    if (!req.band) {
+                      return (
+                        <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                          Under $75k · below the procurement requirements chart
+                        </div>
+                      );
+                    }
+                    const allThere = req.missing.length === 0;
+                    const result = addResult?.id === tenderPackage.id ? addResult : null;
+                    return (
+                      <div className="mt-2 space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap text-xs">
+                          <span
+                            className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-medium text-white"
+                            style={{ background: req.band.color }}
+                            title={req.required.join(", ")}
+                          >
+                            {req.band.label} · {req.required.length} requirement{req.required.length === 1 ? "" : "s"}
+                          </span>
+                          {allThere ? (
+                            <span className="text-emerald-700 dark:text-emerald-400">
+                              ✓ All on the Procurement Checklist
+                            </span>
+                          ) : req.present.length > 0 && !req.bandChanged ? (
+                            <span className="text-amber-700 dark:text-amber-400">
+                              {req.missing.length} not on the checklist
+                            </span>
+                          ) : null}
+                          {!allThere && onAddChecklistItems && (
+                            <button
+                              type="button"
+                              onClick={() => addRequiredItems(tenderPackage)}
+                              disabled={addingFor !== null}
+                              className="rounded border border-teal-700/40 px-2 py-0.5 text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-900/30 disabled:opacity-50"
+                            >
+                              {addingFor === tenderPackage.id
+                                ? "Adding…"
+                                : req.present.length > 0
+                                  ? `Add ${req.missing.length} missing item${req.missing.length === 1 ? "" : "s"} to the Procurement Checklist`
+                                  : "Add required items to the Procurement Checklist"}
+                            </button>
+                          )}
+                        </div>
+                        {req.bandChanged && (
+                          <div
+                            role="alert"
+                            className="rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1.5 text-xs text-amber-900 dark:text-amber-200"
+                          >
+                            <div className="font-medium">
+                              Value moved {req.previousBand ? `from ${req.previousBand.label} ` : ""}to {req.band.label} —{" "}
+                              {req.missing.length} requirement{req.missing.length === 1 ? " is" : "s are"} now missing:
+                            </div>
+                            <div>{req.missing.join(" · ")}</div>
+                            {req.noLongerRequired.length > 0 && (
+                              <div className="mt-0.5 text-amber-800/80 dark:text-amber-300/80">
+                                No longer required at this value: {req.noLongerRequired.join(" · ")}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {result && (
+                          <div
+                            className={`text-xs ${result.error ? "text-red-600 dark:text-red-400" : "text-slate-600 dark:text-slate-300"}`}
+                          >
+                            {result.text}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {isExpanded && (tenderPackage.description || tenderPackage.notes) && (
                     <div className="mt-3 space-y-3 text-sm border-t border-slate-100 dark:border-slate-700 pt-3">
