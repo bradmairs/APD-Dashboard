@@ -31,7 +31,8 @@ const unlockLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  keyGenerator: (req) => `${req.user?.sub ?? req.ip}:${req.params.id}`,
+  // Signed-in users only (this runs after requireAuth), so key on the user.
+  keyGenerator: (req) => `${req.user?.sub ?? "anonymous"}:${req.params.id}`,
   message: { error: "Too many wrong passwords. Try again in 15 minutes." },
 });
 
