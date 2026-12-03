@@ -29,6 +29,18 @@ projectRfisRouter.get("/", async (req: Request<ProjectParams>, res: Response) =>
   res.json(rfis);
 });
 
+// TRIM records / links for an RFI: trimmed, blanks and duplicates dropped.
+function parseTrimLinks(value: unknown): string[] | undefined {
+  if (value === undefined) return undefined;
+  const list = Array.isArray(value) ? value : typeof value === "string" ? value.split(/\r?\n/) : [];
+  const out: string[] = [];
+  for (const v of list) {
+    const t = typeof v === "string" ? v.trim().slice(0, 1000) : "";
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out.slice(0, 50);
+}
+
 projectRfisRouter.post("/", async (req: Request<ProjectParams>, res: Response) => {
   const project = await prisma.project.findUnique({ where: { id: req.params.id } });
   if (!project) return res.status(404).json({ error: "Project not found" });
@@ -43,6 +55,7 @@ projectRfisRouter.post("/", async (req: Request<ProjectParams>, res: Response) =
     dateRaised,
     dateRequired,
     notes,
+    trimLinks,
   } = req.body as Record<string, unknown>;
 
   if (typeof rfiNumber !== "string" || !rfiNumber.trim()) {
@@ -80,6 +93,7 @@ projectRfisRouter.post("/", async (req: Request<ProjectParams>, res: Response) =
       raisedById: req.user!.sub,
       raisedByName: req.user!.name,
       notes: (notes as string) || null,
+      trimLinks: parseTrimLinks(trimLinks) ?? [],
     },
   });
 
@@ -123,6 +137,7 @@ rfisRouter.put("/:id", async (req, res) => {
     dateRaised,
     dateRequired,
     notes,
+    trimLinks,
   } = req.body as Record<string, unknown>;
 
   const data: Record<string, unknown> = {};
@@ -152,6 +167,8 @@ rfisRouter.put("/:id", async (req, res) => {
   const required = parseDate(dateRequired);
   if (required !== undefined) data.dateRequired = required;
   if (notes !== undefined) data.notes = notes || null;
+  const links = parseTrimLinks(trimLinks);
+  if (links !== undefined) data.trimLinks = links;
   if (status !== undefined) {
     if (!STATUSES.includes(status as string)) {
       return res.status(400).json({ error: "status must be OPEN, ANSWERED or CLOSED" });

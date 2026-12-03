@@ -12,8 +12,11 @@ export const EXTRA_FIELDS: Record<string, Record<string, Kind>> = {
     engagementActions: "text", engagementOwner: "text",
   },
   variation: { contractId: "text", fundedFrom: "text", approvalReference: "text" },
-  contract: { approvedBudget: "money", budgetApprovalRef: "text" },
-  lesson: { ownerName: "text", dueDate: "date", periscopeRef: "text", pscReviewed: "bool" },
+  contract: {
+    approvedBudget: "money", budgetApprovalRef: "text",
+    securityType: "text", securityValue: "money", approvalDocRef: "text",
+  },
+  lesson: { ownerName: "text", dueDate: "date", periscopeRef: "text", pscReviewed: "bool", assetType: "text" },
 };
 
 // Fields present in the body, cleaned. Absent fields are left out so an

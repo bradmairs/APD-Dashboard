@@ -28,6 +28,7 @@ export default function RfiFormModal({ rfi, onClose, onSave }: Props) {
     toDateInputValue(rfi?.dateRequired ?? null)
   );
   const [notes, setNotes] = useState(rfi?.notes ?? "");
+  const [trimLinks, setTrimLinks] = useState((rfi?.trimLinks ?? []).join("\n"));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +47,7 @@ export default function RfiFormModal({ rfi, onClose, onSave }: Props) {
         dateRaised: new Date(dateRaised).toISOString(),
         dateRequired: dateRequired ? new Date(dateRequired).toISOString() : null,
         notes: notes || null,
+        trimLinks: trimLinks.split("\n").map((l) => l.trim()).filter(Boolean),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save RFI");
@@ -185,6 +187,22 @@ export default function RfiFormModal({ rfi, onClose, onSave }: Props) {
               rows={2}
               className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              TRIM Documents
+            </label>
+            <textarea
+              value={trimLinks}
+              onChange={(e) => setTrimLinks(e.target.value)}
+              rows={2}
+              placeholder={"One per line: a TRIM record number (D24/12345) or link"}
+              className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm font-mono"
+            />
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Upload PDFs and other files from the RFI's row once it's saved.
+            </p>
           </div>
 
           <div className="flex justify-end gap-3 pt-2">

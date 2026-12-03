@@ -233,6 +233,8 @@ const AttachmentsPanel = lazy(() => import("../components/AttachmentsPanel"));
 const ArchiveLinksPanel = lazy(() => import("../components/ArchiveLinksPanel"));
 const MonthlyReportingPanel = lazy(() => import("../monthlyReport/MonthlyReportingPanel"));
 const ProjectGateways = lazy(() => import("../governance/ProjectGateways"));
+const ProjectHistory = lazy(() => import("../history/ProjectHistory"));
+const ProcurementRequirements = lazy(() => import("../components/ProcurementRequirements"));
 const MilestonesPanel = lazy(() => import("../components/MilestonesPanel"));
 const ProjectTimeline = lazy(() => import("../components/ProjectTimeline"));
 import ApplyTaskTemplateControl from "../components/ApplyTaskTemplateControl";
@@ -281,6 +283,7 @@ import { canModifyProject } from "../permissions";
 import AppLayout from "../components/AppLayout";
 import NotesPanel from "../notes/NotesPanel";
 import { createProjectNote, deleteProjectNote, getProjectNotes, importProjectNotes, updateProjectNote } from "../api";
+import SectionLockBar, { useSectionLock } from "../components/SectionLockBar";
 import { ChangeHistoryButton } from "../history/ChangeHistory";
 import { Icon } from "../components/icons";
 import ProjectProgressStrip from "../components/ProjectProgressStrip";
@@ -311,7 +314,8 @@ type ProjectTabId =
   | "quality"
   | "site"
   | "monthly-reporting"
-  | "gateways";
+  | "gateways"
+  | "history";
 
 const PROJECT_TABS: { id: ProjectTabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -322,6 +326,7 @@ const PROJECT_TABS: { id: ProjectTabId; label: string }[] = [
   { id: "site", label: "Site & Records" },
   { id: "monthly-reporting", label: "Monthly Reporting" },
   { id: "gateways", label: "Gateways & Audit" },
+  { id: "history", label: "History" },
 ];
 
 // One entry per panel rendered in that tab below — same order top to bottom,
@@ -355,6 +360,7 @@ const TAB_SECTIONS: Record<ProjectTabId, JumpSection[]> = {
     { id: "performance-reviews", label: "Performance Reviews" },
   ],
   procurement: [
+    { id: "procurement-requirements", label: "Procurement Requirements" },
     { id: "tender-packages", label: "Tenders" },
     { id: "tender-submissions", label: "Tender Submissions & Assessment" },
     { id: "procurement-checklist", label: "Procurement Checklist" },
@@ -381,6 +387,10 @@ const TAB_SECTIONS: Record<ProjectTabId, JumpSection[]> = {
     { id: "toolbox-talks", label: "Toolbox Talks" },
   ],
   "monthly-reporting": [],
+  history: [
+    { id: "project-timeline", label: "Project Timeline" },
+    { id: "project-amendments", label: "Project Amendments" },
+  ],
   gateways: [
     { id: "audit", label: "Auditing Checklist" },
     { id: "sizing", label: "Project Sizing" },
@@ -394,6 +404,7 @@ const TAB_SECTIONS: Record<ProjectTabId, JumpSection[]> = {
 // big tables) keep the full width.
 const WIDE_SECTION = "min-[1800px]:col-span-2";
 const WIDE_SECTIONS = new Set([
+  "procurement-requirements",
   "timeline",
   "tasks",
   "meeting-minutes",
@@ -407,6 +418,9 @@ const WIDE_SECTIONS = new Set([
 
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
+  // The password lock on this project's Procurement & Tendering section.
+  const procurementLock = useSectionLock(id ?? "", "procurement");
+  const procurementOpen = !procurementLock.state?.locked || procurementLock.state.unlocked;
   const navigate = useNavigate();
   const { user, isViewer } = useAuth();
   const { notifyUndo } = useUndoToast();
@@ -729,6 +743,12 @@ export default function ProjectDetailPage() {
   async function handleUploadAttachment(file: File) {
     if (!project) return;
     await uploadAttachment(project.id, file);
+    await load();
+  }
+
+  async function handleUploadRfiAttachment(rfi: Rfi, file: File) {
+    if (!project) return;
+    await uploadAttachment(project.id, file, undefined, { rfiId: rfi.id });
     await load();
   }
 
@@ -1604,6 +1624,23 @@ export default function ProjectDetailPage() {
   const visibleSections = Object.fromEntries(
     Object.entries(TAB_SECTIONS).map(([tab, list]) => [tab, list.filter((sec) => !isHidden(sec.id))])
   ) as Record<ProjectTabId, JumpSection[]>;
+  // Values the Procurement Requirements chart offers to check: each tender
+  // package, each contract and the project budget.
+  const procurementValueOptions = (() => {
+    const out: { label: string; value: number }[] = [];
+    for (const t of tenderPackages) {
+      const v = Number(t.awardedValue ?? t.estimatedValue);
+      if (v > 0) out.push({ label: t.packageNumber || t.title, value: v });
+    }
+    for (const c of contracts) {
+      const v = Number(c.contractValue);
+      if (v > 0) out.push({ label: c.contractNumber || c.partyName, value: v });
+    }
+    const budget = Number(project?.latestApprovedBudget ?? project?.budget);
+    if (budget > 0) out.push({ label: "Project budget", value: budget });
+    return out.slice(0, 8);
+  })();
+
   function section(sectionId: string) {
     return {
       id: sectionId,
@@ -2072,6 +2109,25 @@ export default function ProjectDetailPage() {
 
           {activeTab === "procurement" && (
             <>
+              {procurementLock.state && project && (
+                <div className="min-[1800px]:col-span-2">
+                  <SectionLockBar
+                    projectId={project.id}
+                    state={procurementLock.state}
+                    onChanged={async () => {
+                      await procurementLock.reload();
+                      await load();
+                    }}
+                  />
+                </div>
+              )}
+
+              <CollapsibleSection {...section("procurement-requirements")}>
+                <ProcurementRequirements options={procurementValueOptions} />
+              </CollapsibleSection>
+
+              {procurementOpen && (
+              <>
               <CollapsibleSection {...section("tender-packages")}>
                 <TenderPackagesPanel
                   tenderPackages={tenderPackages}
@@ -2105,6 +2161,8 @@ export default function ProjectDetailPage() {
                   onDelete={handleDeleteChecklistItem}
                 />
               </CollapsibleSection>
+              </>
+              )}
             </>
           )}
 
@@ -2166,6 +2224,9 @@ export default function ProjectDetailPage() {
                   onCreate={handleCreateRfi}
                   onUpdate={handleUpdateRfi}
                   onDelete={handleDeleteRfi}
+                  attachments={attachments}
+                  onUploadAttachment={handleUploadRfiAttachment}
+                  onDeleteAttachment={handleDeleteAttachment}
                 />
               </CollapsibleSection>
 
@@ -2261,6 +2322,12 @@ export default function ProjectDetailPage() {
                 />
               </CollapsibleSection>
             </>
+          )}
+
+          {activeTab === "history" && project && (
+            <div className="min-[1800px]:col-span-2">
+              <ProjectHistory projectId={project.id} readOnly={isViewer} />
+            </div>
           )}
 
           {activeTab === "gateways" && project && (

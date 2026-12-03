@@ -149,6 +149,7 @@ export interface Attachment {
   mimeType: string;
   size: number;
   meetingMinutesId: string | null;
+  rfiId?: string | null;
   uploadedById: string | null;
   uploadedByName: string;
   createdAt: string;
@@ -538,7 +539,7 @@ export type LessonType = "POSITIVE" | "NEGATIVE";
 
 export interface LessonLearned {
   id: string;
-  projectId: string;
+  projectId: string | null;
   type: LessonType;
   title: string;
   category: string | null;
@@ -548,7 +549,16 @@ export interface LessonLearned {
   createdByName: string;
   createdAt: string;
   updatedAt: string;
-  project?: { id: string; name: string; assetType: string | null };
+  // Null for a general lesson. assetType is its own for a general lesson;
+  // a project lesson takes the project's.
+  project?: {
+    id: string;
+    name: string;
+    assetType: string | null;
+    projectManager?: string | null;
+    status?: string;
+  } | null;
+  assetType?: string | null;
   ownerName?: string | null;
   dueDate?: string | null;
   periscopeRef?: string | null;
@@ -833,6 +843,7 @@ export interface Rfi {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  trimLinks?: string[];
   project?: { id: string; name: string };
 }
 
@@ -979,6 +990,9 @@ export interface ContractRecord {
   project?: { id: string; name: string };
   approvedBudget?: string | null;
   budgetApprovalRef?: string | null;
+  securityType?: string | null;
+  securityValue?: string | null;
+  approvalDocRef?: string | null;
 }
 
 export type ContractRecordInput = Omit<

@@ -4,6 +4,9 @@ import path from "path";
 import { ActionImportPreview, previewMinutesActions } from "../minutesActionImport";
 import { Router } from "express";
 import { prisma } from "../prisma";
+import sectionLocksRouter from "./sectionLocks";
+import { projectHistoryRouter } from "./projectHistory";
+import { guardProjectSection } from "../sectionLocks";
 import projectTasksRouter from "./tasks";
 import projectReportsRouter from "./monthlyReports";
 import projectMilestonesRouter from "./milestones";
@@ -104,8 +107,11 @@ router.use("/:id/performance-reviews", projectPerformanceReviewsRouter);
 router.use("/:id/toolbox-talks", projectToolboxTalksRouter);
 router.use("/:id/environmental-monitoring", projectEnvironmentalMonitoringRouter);
 router.use("/:id/safety-inspections", projectSafetyInspectionsRouter);
-router.use("/:id/tender-packages", projectTenderPackagesRouter);
-router.use("/:id/tender-submissions", projectTenderSubmissionsRouter);
+router.use("/:id/locks", sectionLocksRouter);
+router.use("/:id/history", projectHistoryRouter);
+// Procurement data is hidden while the project's procurement lock is on.
+router.use("/:id/tender-packages", guardProjectSection("procurement"), projectTenderPackagesRouter);
+router.use("/:id/tender-submissions", guardProjectSection("procurement"), projectTenderSubmissionsRouter);
 router.use("/:id/archive-links", projectArchiveLinksRouter);
 
 router.get("/", async (_req, res) => {
@@ -167,6 +173,17 @@ router.post(
         ? req.body.meetingMinutesId
         : null;
 
+    // A file uploaded against one of this project's RFIs.
+    let rfiId: string | null = null;
+    if (typeof req.body.rfiId === "string" && req.body.rfiId) {
+      const rfi = await prisma.rfi.findFirst({
+        where: { id: req.body.rfiId, projectId: req.params.id },
+        select: { id: true },
+      });
+      if (!rfi) return res.status(400).json({ error: "RFI not found on this project" });
+      rfiId = rfi.id;
+    }
+
     const attachment = await prisma.attachment.create({
       data: {
         projectId: req.params.id,
@@ -175,6 +192,7 @@ router.post(
         mimeType: req.file.mimetype,
         size: req.file.size,
         meetingMinutesId,
+        rfiId,
         uploadedById: req.user!.sub,
         uploadedByName: req.user!.name,
       },

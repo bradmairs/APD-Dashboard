@@ -441,6 +441,8 @@ model Project {
   auditChecks         AuditCheck[]
 
   @@index([projectManagerId])
+  amendments          ProjectAmendment[]
+  sectionLocks        SectionLock[]
 }
 
 // A reusable set of tasks — e.g. a standard "Design Stage" or
@@ -528,6 +530,8 @@ model Attachment {
   // no purpose once the meeting it documents is gone.
   meetingMinutes   MeetingMinutes? @relation(fields: [meetingMinutesId], references: [id], onDelete: Cascade)
   meetingMinutesId String?
+  rfi              Rfi?            @relation(fields: [rfiId], references: [id], onDelete: Cascade)
+  rfiId            String?
   uploadedBy       User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedById     String?
   uploadedByName   String
@@ -535,6 +539,7 @@ model Attachment {
 
   @@index([projectId])
   @@index([meetingMinutesId])
+  @@index([rfiId])
 }
 
 // A major project deliverable from the WBS schedule table in the monthly
@@ -923,8 +928,11 @@ model Permit {
 // like the other registers.
 model LessonLearned {
   id             String     @id @default(cuid())
-  project        Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  projectId      String
+  // Null for a general lesson that isn't from one project.
+  project        Project?   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId      String?
+  // For general lessons; a project lesson takes its project's asset type.
+  assetType      String?
   type           LessonType @default(POSITIVE)
   title          String
   category       String?
@@ -1233,6 +1241,10 @@ model Rfi {
   updatedAt    DateTime  @updatedAt
 
   @@index([projectId])
+  // TRIM records / links for this RFI (record numbers or URLs), plus any
+  // files uploaded against it (Attachment.rfiId).
+  trimLinks   String[]     @default([])
+  attachments Attachment[]
 }
 
 // A controlled-document register — drawings, specifications, and other
@@ -1359,6 +1371,13 @@ model ContractRecord {
   variations        Variation[]
 
   @@index([projectId])
+
+  // Contract security held (bank guarantee, cash retention, ...) and the
+  // TRIM reference of the Tender Assessment Report / Board paper the award
+  // was approved on.
+  securityType   String?
+  securityValue  Decimal? @db.Decimal(14, 2)
+  approvalDocRef String?
 }
 
 // A record of a project meeting — progress meeting, design review, site
@@ -1975,4 +1994,46 @@ model AuditCheck {
 
   @@unique([projectId, checkKey])
   @@index([projectId])
+}
+
+// A key change to a project recorded by hand, e.g. a Project Amendment
+// Advice: budget or scope change, new project manager, revised completion.
+// The Amendments tab shows these alongside the same kinds of change picked
+// up automatically from FieldChange.
+model ProjectAmendment {
+  id            String   @id @default(cuid())
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId     String
+  // BUDGET | CONTRACT | SCHEDULE | SCOPE | PEOPLE | OTHER
+  category      String
+  title         String
+  previousValue String?
+  newValue      String?
+  reason        String?
+  approvalRef   String?
+  effectiveDate DateTime
+  createdById   String?
+  createdByName String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([projectId, effectiveDate])
+}
+
+// A password on a sensitive section of one project (today: "procurement",
+// covering tenders, tender submissions and the procurement checklist). Set
+// by the project's manager; admins can override. The password is bcrypt
+// hashed and is not the user's login password.
+model SectionLock {
+  id           String   @id @default(cuid())
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId    String
+  section      String
+  passwordHash String
+  setById      String?
+  setByName    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([projectId, section])
 }

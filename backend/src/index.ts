@@ -56,6 +56,7 @@ import toolSuggestionsRouter from "./routes/toolSuggestions";
 import userOptionsRouter from "./routes/userOptions";
 import trimLinksRouter from "./routes/trimLinks";
 import { tenderSubmissionsRouter } from "./routes/tenderSubmissions";
+import { amendmentsRouter } from "./routes/projectHistory";
 import sharePointRouter from "./routes/sharepoint";
 import { requireAuth } from "./middleware/requireAuth";
 import { requireAdmin } from "./middleware/requireAdmin";
@@ -153,6 +154,7 @@ app.use("/api/environmental-monitoring", readOnlyGuarded, environmentalMonitorin
 app.use("/api/safety-inspections", readOnlyGuarded, safetyInspectionsRouter);
 app.use("/api/tender-packages", readOnlyGuarded, tenderPackagesRouter);
 app.use("/api/tender-submissions", readOnlyGuarded, tenderSubmissionsRouter);
+app.use("/api/amendments", readOnlyGuarded, amendmentsRouter);
 app.use("/api/trim-links", readOnlyGuarded, trimLinksRouter);
 app.use("/api/search", requireAuth, searchRouter);
 app.use("/api/archive-links", readOnlyGuarded, archiveLinksRouter);
