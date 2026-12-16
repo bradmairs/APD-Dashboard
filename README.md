@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.1.1** ([release notes](docs/releases/5.1.1.md), [all releases](docs/releases.md))
+**Version 5.2.0** ([release notes](docs/releases/5.2.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -39,10 +39,20 @@ docker compose up --build
 - API directly: http://localhost:4000/api/projects
 
 The backend runs Prisma migrations on every start. On a brand-new install it
-also creates a handful of example projects and four sample accounts (see
+also creates the demo data (see *Demo data* below) and four sample accounts (see
 **Authentication** below), so the dashboard isn't empty. The sample accounts
 are only created when there are no users yet: change their passwords or remove
 them once you've added your own.
+
+### Demo data
+
+**Admin settings → Demo data** switches a set of nine example projects on and
+off, one per status, with records in every part of the dashboard. It's for
+showing the tool off. Everything it creates is tagged `isDemo`, and turning it
+off removes only that, never your own projects. **Reset demo data** rebuilds it
+dated from today. A new install starts with it on; once it's turned off it
+stays off. The data is defined in `backend/src/demo/` (`northvale.ts` is the
+project with something in every register).
 
 ### Server-specific settings
 

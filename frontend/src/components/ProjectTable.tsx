@@ -1,3 +1,4 @@
+import { DemoBadge } from "../admin/DemoBanner";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Project, ProjectStatus, User } from "../types";
 import { ALL_STATUSES, isProjectOverdue, STATUS_COLORS, STATUS_LABELS } from "../statusMeta";
@@ -186,7 +187,7 @@ export default function ProjectTable({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="font-medium text-slate-900 dark:text-slate-100">{project.name}</div>
+                <div className="font-medium text-slate-900 dark:text-slate-100">{project.name}{project.isDemo && <DemoBadge className="ml-1.5" />}</div>
                 {(project.projectNumber || project.assetType) && (
                   <div className="text-xs text-slate-500 dark:text-slate-400">
                     {[project.projectNumber, project.assetType].filter(Boolean).join(" · ")}
@@ -242,7 +243,7 @@ export default function ProjectTable({
                 className="group hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer [&>td]:border-b [&>td]:border-slate-100 dark:[&>td]:border-slate-700 [&:last-child>td]:border-b-0"
               >
                 <td className="px-4 py-3">
-                  <div className="font-medium text-slate-900 dark:text-slate-100">{project.name}</div>
+                  <div className="font-medium text-slate-900 dark:text-slate-100">{project.name}{project.isDemo && <DemoBadge className="ml-1.5" />}</div>
                   {(project.projectNumber || project.assetType) && (
                     <div className="text-xs text-slate-500 dark:text-slate-400">
                       {[project.projectNumber, project.assetType].filter(Boolean).join(" · ")}

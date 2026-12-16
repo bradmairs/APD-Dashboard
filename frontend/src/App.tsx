@@ -17,6 +17,7 @@ const MonthlyReportViewPage = lazy(() => import("./pages/MonthlyReportViewPage")
 const ProjectCloseoutReportPage = lazy(() => import("./pages/ProjectCloseoutReportPage"));
 const ProjectSummaryPage = lazy(() => import("./pages/ProjectSummaryPage"));
 const CapitalWorksPage = lazy(() => import("./pages/CapitalWorksPage"));
+const AdminSettingsPage = lazy(() => import("./pages/AdminSettingsPage"));
 const ApprovalsPage = lazy(() => import("./pages/ApprovalsPage"));
 const GatewayChecklistsPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.GatewayChecklistsPage })));
 const AuditingChecklistPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.AuditingChecklistPage })));
@@ -102,6 +103,14 @@ export default function App() {
                 <Route
                   path="/task-templates"
                   element={<Protected><TaskTemplatesPage /></Protected>}
+                />
+                <Route
+                  path="/admin/settings"
+                  element={
+                    <AdminRoute>
+                      <AdminSettingsPage />
+                    </AdminRoute>
+                  }
                 />
                 <Route
                   path="/admin/users"
