@@ -116,7 +116,12 @@ export default function Sidebar({ collapsed: collapsedPref, onToggleCollapsed, o
       heading: user?.role === "ADMIN" ? "Admin" : "Settings",
       items: [
         { label: "Task Templates", icon: "template", to: "/task-templates" },
-        ...(user?.role === "ADMIN" ? [{ label: "Users", icon: "users", to: "/admin/users" }] : []),
+        ...(user?.role === "ADMIN"
+          ? [
+              { label: "Users", icon: "users", to: "/admin/users" },
+              { label: "Admin settings", icon: "sliders", to: "/admin/settings" },
+            ]
+          : []),
       ],
     },
   ];

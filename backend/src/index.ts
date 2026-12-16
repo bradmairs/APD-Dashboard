@@ -5,6 +5,7 @@ import commentsRouter from "./routes/comments";
 import historyRouter from "./routes/history";
 import notesRouter from "./routes/notes";
 import governanceRouter from "./routes/governance";
+import adminSettingsRouter, { demoStatusRouter } from "./routes/adminSettings";
 import express, { ErrorRequestHandler } from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -162,6 +163,8 @@ app.use("/api/archive-search", requireAuth, archiveSearchRouter);
 app.use("/api/activity", requireAuth, activityRouter);
 app.use("/api/attachments", readOnlyGuarded, attachmentsRouter);
 app.use("/api/users", requireAuth, requireAdmin, usersRouter);
+app.use("/api/admin/settings", requireAuth, requireAdmin, adminSettingsRouter);
+app.use("/api/demo-status", requireAuth, demoStatusRouter);
 app.use("/api/task-templates", readOnlyGuarded, taskTemplatesRouter);
 // Deliberately not readOnlyGuarded: Viewers can make suggestions too (see
 // routes/toolSuggestions.ts for who can edit what).

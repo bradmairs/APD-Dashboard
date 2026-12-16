@@ -125,6 +125,8 @@ export interface Project {
   createdAt: string;
   updatedAt: string;
   tasks?: Task[];
+  // Demo data (Admin settings): removed when demo data is turned off.
+  isDemo?: boolean;
 }
 
 export type ProjectInput = Omit<

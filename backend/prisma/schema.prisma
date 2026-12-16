@@ -337,6 +337,8 @@ model User {
   lastSeenAt                     DateTime?
   previousSeenAt                 DateTime?
   notificationState              Json?
+  // Demo data (Admin settings): removed when demo data is turned off.
+  isDemo                         Boolean                         @default(false)
 }
 
 model Project {
@@ -440,9 +442,12 @@ model Project {
   landIssues          LandIssue[]
   auditChecks         AuditCheck[]
 
+  // Demo data (Admin settings): removed when demo data is turned off.
+  isDemo       Boolean            @default(false)
+  amendments   ProjectAmendment[]
+  sectionLocks SectionLock[]
+
   @@index([projectManagerId])
-  amendments          ProjectAmendment[]
-  sectionLocks        SectionLock[]
 }
 
 // A reusable set of tasks — e.g. a standard "Design Stage" or
@@ -467,6 +472,8 @@ model TaskTemplate {
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
   items       TaskTemplateItem[]
+  // Demo data (Admin settings): removed when demo data is turned off.
+  isDemo      Boolean            @default(false)
 }
 
 // One task within a TaskTemplate. dueOffsetDays is relative to the
@@ -950,6 +957,9 @@ model LessonLearned {
   periscopeRef String?
   pscReviewed  Boolean   @default(false)
 
+  // Demo data (Admin settings): removed when demo data is turned off.
+  isDemo Boolean @default(false)
+
   @@index([projectId])
 }
 
@@ -1221,30 +1231,30 @@ model InsuranceWarranty {
 // clears if moved back to OPEN. Cascades with its project like the
 // other registers.
 model Rfi {
-  id           String    @id @default(cuid())
-  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id           String       @id @default(cuid())
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId    String
   rfiNumber    String
   subject      String
   question     String
   response     String?
   raisedTo     String?
-  status       RfiStatus @default(OPEN)
+  status       RfiStatus    @default(OPEN)
   dateRaised   DateTime
   dateRequired DateTime?
   dateAnswered DateTime?
-  raisedBy     User?     @relation(fields: [raisedById], references: [id], onDelete: SetNull)
+  raisedBy     User?        @relation(fields: [raisedById], references: [id], onDelete: SetNull)
   raisedById   String?
   raisedByName String
   notes        String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  @@index([projectId])
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
   // TRIM records / links for this RFI (record numbers or URLs), plus any
   // files uploaded against it (Attachment.rfiId).
-  trimLinks   String[]     @default([])
-  attachments Attachment[]
+  trimLinks    String[]     @default([])
+  attachments  Attachment[]
+
+  @@index([projectId])
 }
 
 // A controlled-document register — drawings, specifications, and other
@@ -1370,14 +1380,14 @@ model ContractRecord {
   budgetApprovalRef String?
   variations        Variation[]
 
-  @@index([projectId])
-
   // Contract security held (bank guarantee, cash retention, ...) and the
   // TRIM reference of the Tender Assessment Report / Board paper the award
   // was approved on.
   securityType   String?
   securityValue  Decimal? @db.Decimal(14, 2)
   approvalDocRef String?
+
+  @@index([projectId])
 }
 
 // A record of a project meeting — progress meeting, design review, site
@@ -1696,6 +1706,9 @@ model ToolSuggestion {
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
 
+  // Demo data (Admin settings): removed when demo data is turned off.
+  isDemo Boolean @default(false)
+
   @@index([status])
 }
 
@@ -1717,6 +1730,8 @@ model TrimLink {
   createdByName String
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+  // Demo data (Admin settings): removed when demo data is turned off.
+  isDemo        Boolean      @default(false)
 }
 
 // A user's Microsoft sign-in for SharePoint sync (delegated device-code
@@ -2036,4 +2051,13 @@ model SectionLock {
   updatedAt    DateTime @updatedAt
 
   @@unique([projectId, section])
+}
+
+// App-wide settings an admin changes in the app (Admin settings), such as
+// whether demo data is on. key -> JSON value.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }

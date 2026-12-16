@@ -2,6 +2,7 @@ import { lazy, ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 
 import FormattedText from "../components/FormattedText";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTabParam } from "../useTabParam";
+import { DemoBadge } from "../admin/DemoBanner";
 import { LandIssuesPanel, QualityPlanPanel } from "../governance/Registers";
 import { batched } from "../batch";
 import {
@@ -1667,7 +1668,7 @@ export default function ProjectDetailPage() {
 
   return (
     <AppLayout
-      title={project.name}
+      title={project.isDemo ? <>{project.name} <DemoBadge className="ml-1" /></> : project.name}
       subtitle={
         <span className="flex items-center gap-2 flex-wrap">
           {project.projectNumber && <span>{project.projectNumber}</span>}
