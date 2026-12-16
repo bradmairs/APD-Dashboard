@@ -1171,6 +1171,11 @@ export default function ProjectDetailPage() {
     try {
       // In order, so the checklist reads top to bottom as listed.
       for (const data of items) await createChecklistItem(project.id, data);
+    } catch (err) {
+      // A procurement lock set meanwhile refuses the items (423): pick up
+      // the new lock state so the section hides again.
+      if (items.some((i) => i.phase === "PROCUREMENT")) await procurementLock.reload();
+      throw err;
     } finally {
       await load();
     }
@@ -2134,6 +2139,8 @@ export default function ProjectDetailPage() {
                   onCreate={handleCreateTenderPackage}
                   onUpdate={handleUpdateTenderPackage}
                   onDelete={handleDeleteTenderPackage}
+                  checklistItems={checklistItems}
+                  onAddChecklistItems={handleCreateChecklistItems}
                 />
               </CollapsibleSection>
 
