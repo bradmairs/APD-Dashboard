@@ -5,6 +5,8 @@ import commentsRouter from "./routes/comments";
 import historyRouter from "./routes/history";
 import notesRouter from "./routes/notes";
 import governanceRouter from "./routes/governance";
+import shareLinksRouter from "./routes/shareLinks";
+import publicShareRouter from "./routes/publicShare";
 import adminSettingsRouter, { demoStatusRouter } from "./routes/adminSettings";
 import express, { ErrorRequestHandler } from "express";
 import cors from "cors";
@@ -121,6 +123,8 @@ app.get("/api/config", requireAuth, (_req, res) => {
 const readOnlyGuarded = [requireAuth, blockViewerMutations];
 
 app.use("/api/auth", authRouter);
+// Contractor share links: no sign-in, one record per link (5.3).
+app.use("/api/share", publicShareRouter);
 app.use("/api/projects", readOnlyGuarded, projectsRouter);
 app.use("/api/tasks", readOnlyGuarded, tasksRouter);
 app.use("/api/reports", readOnlyGuarded, reportsRouter);
@@ -165,6 +169,7 @@ app.use("/api/attachments", readOnlyGuarded, attachmentsRouter);
 app.use("/api/users", requireAuth, requireAdmin, usersRouter);
 app.use("/api/admin/settings", requireAuth, requireAdmin, adminSettingsRouter);
 app.use("/api/demo-status", requireAuth, demoStatusRouter);
+app.use("/api/share-links", readOnlyGuarded, shareLinksRouter);
 app.use("/api/task-templates", readOnlyGuarded, taskTemplatesRouter);
 // Deliberately not readOnlyGuarded: Viewers can make suggestions too (see
 // routes/toolSuggestions.ts for who can edit what).

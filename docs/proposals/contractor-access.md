@@ -2,7 +2,8 @@
 
 Tool suggestion, 1 Dec 2026: *"Investigate how contractors could access select
 parts of a project during the implementation stage."* This is the
-investigation; nothing here is built yet.
+investigation. **Option A (share links for RFIs and defects) was built in 5.3.0**;
+options B and C are not built.
 
 ## Where the dashboard is today
 
