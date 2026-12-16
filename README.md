@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.1.0** ([release notes](docs/releases/5.1.0.md), [all releases](docs/releases.md))
+**Version 5.1.1** ([release notes](docs/releases/5.1.1.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -38,9 +38,27 @@ docker compose up --build
 - Dashboard: http://localhost:8080
 - API directly: http://localhost:4000/api/projects
 
-The backend runs Prisma migrations and seeds a handful of example projects
-(and demo user accounts — see **Authentication** below) automatically on
-first startup, so the dashboard isn't empty.
+The backend runs Prisma migrations on every start. On a brand-new install it
+also creates a handful of example projects and four sample accounts (see
+**Authentication** below), so the dashboard isn't empty. The sample accounts
+are only created when there are no users yet: change their passwords or remove
+them once you've added your own.
+
+### Server-specific settings
+
+Keep this server's settings out of `docker-compose.yml`, so `git pull` never
+conflicts with a local edit:
+
+- **Settings** (TRIM_RECORD_URL, SMTP, SharePoint and so on) go in `.env`.
+  `docker-compose.yml` passes them through, and `.env` isn't in git.
+- **Anything else** (a different port, an extra setting) goes in
+  `docker-compose.override.yml`, which Docker Compose reads on top of
+  `docker-compose.yml`. Start from `docker-compose.override.example.yml`.
+  It isn't in git either.
+
+If `git pull` says your local changes to `docker-compose.yml` would be
+overwritten, move them into `.env` or the override file, then run
+`git checkout docker-compose.yml` and pull again.
 
 ## Local development (without Docker)
 
@@ -271,18 +289,21 @@ valid session, enforced by the backend (not just hidden in the UI). Sessions
 are a JWT in an httpOnly cookie, issued on `POST /api/auth/login` and checked
 by `requireAuth` middleware on every protected route.
 
-The seed script creates three demo accounts (matching the seeded projects'
-project managers), all sharing one password:
+On a brand-new install (no users yet) the seed script creates four sample
+accounts, three matching the example projects' managers plus an admin, all
+sharing one password:
 
 | Email | Password |
 |---|---|
+| admin@example.com (Admin) | `ChangeMe123!` |
 | a.nguyen@example.com | `ChangeMe123!` |
 | s.patel@example.com | `ChangeMe123!` |
 | j.wilson@example.com | `ChangeMe123!` |
 
-These are demo credentials for a starter project. Change them once you're
-using the app for real — every user can do this themselves from the account
-menu (top right → **Change Password**), no admin needed.
+These are starter credentials only. Once you've added your own accounts, remove
+the sample ones (Admin → Users) or change their passwords. Before 5.1.1 they
+were re-created on every start whenever they were missing; now a server that
+already has users never gets them back.
 
 `JWT_SECRET` **must** be set to a real random value outside of local dev —
 `docker compose up` will refuse to start the backend without it. Generate one

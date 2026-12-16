@@ -7,3 +7,5 @@ backend/uploads/
 *.tsbuildinfo
 # Docker bind-mounted data (databases, uploads)
 /data/
+# Server-specific Compose changes (see docker-compose.override.example.yml)
+docker-compose.override.yml

@@ -11,27 +11,28 @@ function daysFromNow(days: number): Date {
 
 const DEMO_PASSWORD = "ChangeMe123!";
 
+// The sample accounts (all with the password above) are only for a brand-new
+// install, so there's someone to sign in as. A server that already has users
+// never gets them back: before 5.1.1 they were re-created on every start
+// if missing, so a deleted admin@example.com came back with a known password.
 async function seedUsers(): Promise<Record<string, string>> {
+  const existing = await prisma.user.count();
+  if (existing > 0) {
+    console.log("Users already exist, not adding the sample accounts.");
+    const users = await prisma.user.findMany({ select: { id: true, name: true } });
+    return Object.fromEntries(users.map((u) => [u.name, u.id]));
+  }
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  const users = await Promise.all(
-    [
-      { name: "A. Nguyen", email: "a.nguyen@example.com", passwordHash },
-      { name: "S. Patel", email: "s.patel@example.com", passwordHash },
-      { name: "J. Wilson", email: "j.wilson@example.com", passwordHash },
-      {
-        name: "Admin",
-        email: "admin@example.com",
-        passwordHash,
-        role: "ADMIN" as const,
-      },
-      // Upsert by email rather than skipping wholesale when any user exists —
-      // otherwise a demo user added here later (like Admin was) never gets
-      // created against a database seeded before that addition.
-    ].map((data) =>
-      prisma.user.upsert({ where: { email: data.email }, update: {}, create: data })
-    )
-  );
-  console.log(`Seeded ${users.length} demo users (password: ${DEMO_PASSWORD}).`);
+  const users = [];
+  for (const data of [
+    { name: "A. Nguyen", email: "a.nguyen@example.com", passwordHash },
+    { name: "S. Patel", email: "s.patel@example.com", passwordHash },
+    { name: "J. Wilson", email: "j.wilson@example.com", passwordHash },
+    { name: "Admin", email: "admin@example.com", passwordHash, role: "ADMIN" as const },
+  ]) {
+    users.push(await prisma.user.create({ data }));
+  }
+  console.log(`Created ${users.length} sample accounts for a new install (password: ${DEMO_PASSWORD}). Change or remove them once you've added your own.`);
   return Object.fromEntries(users.map((u) => [u.name, u.id]));
 }
 

@@ -1,0 +1,21 @@
+# Server-specific changes to docker-compose.yml, kept out of git so
+# `git pull` never conflicts with them.
+#
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+#
+# Docker Compose reads docker-compose.override.yml automatically on top of
+# docker-compose.yml. Only put what differs on this server here.
+#
+# Settings like TRIM_RECORD_URL, SMTP_* and MS_* don't need this file: put
+# them in .env (see .env.example) and docker-compose.yml passes them through.
+
+services:
+  frontend:
+    # Example: serve on a different host port.
+    ports: !override
+      - "8080:80"
+
+  # Example: an extra setting not yet listed in docker-compose.yml.
+  # backend:
+  #   environment:
+  #     SOME_NEW_SETTING: value
