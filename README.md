@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.2.0** ([release notes](docs/releases/5.2.0.md), [all releases](docs/releases.md))
+**Version 5.3.0** ([release notes](docs/releases/5.3.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -43,6 +43,17 @@ also creates the demo data (see *Demo data* below) and four sample accounts (see
 **Authentication** below), so the dashboard isn't empty. The sample accounts
 are only created when there are no users yet: change their passwords or remove
 them once you've added your own.
+
+### Contractor share links
+
+On an RFI or defect row, **Share with a contractor** makes a link that opens
+just that record at `/share/<token>`, with no account. The contractor can read
+it, download the RFI's files, reply with files and mark it answered or
+rectified. Their reply arrives as a comment that notifies the project manager.
+Links expire (7 to 60 days) and can be withdrawn; only a hash of each token is
+stored. Contractors must be able to reach the dashboard's address for the link
+to work, so set `PUBLIC_APP_URL` to that address. See
+`docs/proposals/contractor-access.md`.
 
 ### Demo data
 

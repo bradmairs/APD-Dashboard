@@ -16,6 +16,7 @@ import { useSelection } from "../useSelection";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { Icon } from "./icons";
 import CommentsButton from "../comments/CommentsButton";
+import ShareLinkButton from "../share/ShareLinkButton";
 
 interface Props {
   defects: DefectItem[];
@@ -213,6 +214,7 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
                         ))}
                       </select>
                       <CommentsButton projectId={defect.projectId} entityType="defect" entityId={defect.id} label={defect.title} />
+                      <ShareLinkButton entityType="defect" entityId={defect.id} label={defect.title} />
                       <button
                         onClick={() => openEdit(defect)}
                         className="icon-btn"

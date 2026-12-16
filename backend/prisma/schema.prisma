@@ -447,6 +447,8 @@ model Project {
   amendments   ProjectAmendment[]
   sectionLocks SectionLock[]
 
+  shareLinks ShareLink[]
+
   @@index([projectManagerId])
 }
 
@@ -2060,4 +2062,29 @@ model AppSetting {
   value     Json
   updatedBy String?
   updatedAt DateTime @updatedAt
+}
+
+// A link GVW sends a contractor so they can answer one RFI or respond to one
+// defect without an account (5.3). Only a hash of the token is stored; the
+// link expires and can be revoked. See backend/src/routes/publicShare.ts.
+model ShareLink {
+  id             String    @id @default(cuid())
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId      String
+  entityType     String // rfi | defect
+  entityId       String
+  tokenHash      String    @unique
+  recipientName  String
+  recipientEmail String?
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedByName  String?
+  lastUsedAt     DateTime?
+  responseCount  Int       @default(0)
+  createdById    String?
+  createdByName  String
+  createdAt      DateTime  @default(now())
+
+  @@index([projectId])
+  @@index([entityType, entityId])
 }

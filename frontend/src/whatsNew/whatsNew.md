@@ -1,24 +1,26 @@
-<!-- version: 5.2.0 -->
-<!-- label: Demo data on/off -->
+<!-- version: 5.3.0 -->
+<!-- label: Share with a contractor -->
 <!-- date: 2026-12-16 -->
 # What's new in the dashboard
 
-**Example projects for showing the dashboard off, which an admin can switch on and off.**
+**Send a contractor or consultant a link to answer an RFI or respond to a defect, without giving them an account.**
 
-## Demo data, on or off
+## Share an RFI or a defect
 
-Admins have a new **Admin settings** page (left menu, under Admin) with a **Demo data** switch.
+On a project's **RFIs** or **Defects & Punch List**, click the link icon on a row (**Share with a contractor**). Enter who it's for, choose how long the link works (7 to 60 days), and click **Make link**. Then copy the link, or click **Email it** to start an email with the link in it.
 
-![The Demo data switch on the Admin settings page, with the demo sign-ins](admin-demo-data.webp)
+![Making a share link for an RFI, with the link ready to copy and the list of links already sent](share-link-dialog.webp)
 
-- **On** adds nine example projects, one in every status from Planning to Cancelled. Each has records in every part of the dashboard: schedule, budget and cash flow, contracts and variations, risks, monthly reports, gateway and audit checklists, site photos and files.
-- **Off** removes the example projects and everything in them. Your own projects are never touched.
-- **Reset demo data** puts it back as it started, dated from today, which is handy before a presentation.
+The link only shows that one RFI or defect. The contractor can read it, download the RFI's files, write a reply, attach files and tick **This answers the RFI** or **The defect has been rectified**. Nothing else in the dashboard is visible to them, and they don't need to sign in.
 
-The settings page lists the demo sign-ins, so you can show the dashboard as a project manager, a project director with approvals waiting, or a read-only viewer.
+![What the contractor sees: the RFI, and a form to reply and attach files](share-link-contractor.webp)
 
-## Easy to tell apart
+## Their reply comes straight in
 
-While demo data is on, a strip across the top says so, and every example project is marked **Demo**. Click **Hide for now** to tuck the strip away until you next open the dashboard.
+- The reply appears in the record's **comments**, and the project manager and whoever made the link get a notification.
+- Files they attach are added to the RFI's files (or the project's files, for a defect).
+- If they tick the box, the RFI is marked **Answered** with their reply, or the defect is marked **Rectified** for you to check.
 
-![The demo data strip across the top of the dashboard](demo-banner.webp)
+## Stay in control
+
+Each link shows whether it's been opened and replied to. Click **Withdraw** to stop a link working straight away. Links also stop working when they expire.

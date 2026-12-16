@@ -19,6 +19,7 @@ import { useSelection } from "../useSelection";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { Icon } from "./icons";
 import CommentsButton from "../comments/CommentsButton";
+import ShareLinkButton from "../share/ShareLinkButton";
 
 interface Props {
   rfis: Rfi[];
@@ -226,6 +227,7 @@ export default function RfisPanel({
                         ))}
                       </select>
                       <CommentsButton projectId={rfi.projectId} entityType="rfi" entityId={rfi.id} label={`${rfi.rfiNumber}: ${rfi.subject}`} />
+                      <ShareLinkButton entityType="rfi" entityId={rfi.id} label={`${rfi.rfiNumber}: ${rfi.subject}`} />
                       <button
                         onClick={() => openEdit(rfi)}
                         className="icon-btn"
