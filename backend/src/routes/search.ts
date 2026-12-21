@@ -71,6 +71,7 @@ searchRouter.get("/", async (req: Request, res: Response) => {
     environmentalRecords,
     safetyInspections,
     sqeRecords,
+    notes,
   ] = await Promise.all([
     prisma.project.findMany({
       where: {
@@ -320,6 +321,12 @@ searchRouter.get("/", async (req: Request, res: Response) => {
       include: { project: projectSelect },
       take: CANDIDATES_PER_TYPE,
       orderBy: { createdAt: "desc" },
+    }),
+    prisma.projectNote.findMany({
+      where: { OR: [{ title: contains }, { body: contains }, { tags: { has: q.toLowerCase() } }] },
+      include: { project: projectSelect },
+      take: CANDIDATES_PER_TYPE,
+      orderBy: { updatedAt: "desc" },
     }),
   ]);
 
@@ -642,6 +649,16 @@ searchRouter.get("/", async (req: Request, res: Response) => {
       title: s.title,
       subtitle: null,
       date: s.createdAt,
+    })),
+    ...notes.map((n) => ({
+      type: "note",
+      typeLabel: "Idea or Note",
+      id: n.id,
+      projectId: n.project.id,
+      projectName: n.project.name,
+      title: n.title || stripFormatting(n.body).slice(0, 80) || "Untitled note",
+      subtitle: n.createdByName,
+      date: n.updatedAt,
     })),
   ];
 

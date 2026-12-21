@@ -34,6 +34,24 @@ interface NotificationItem {
   detail?: string;
 }
 
+// The part of the project each kind of notification is about.
+const KIND_PLACE: Partial<Record<NotificationItem["kind"], string>> = {
+  Task: "?tab=schedule&section=tasks",
+  Permit: "?tab=budget&section=permits",
+  Insurance: "?tab=budget&section=insurance-warranties",
+  Warranty: "?tab=budget&section=insurance-warranties",
+  RFI: "?tab=quality&section=rfis",
+};
+
+const MENTION_PLACE: Record<string, string> = {
+  action: "?tab=overview&section=actions",
+  variation: "?tab=budget&section=variations",
+  paymentClaim: "?tab=budget&section=payment-claims",
+  risk: "?tab=quality&section=risks",
+  defect: "?tab=quality&section=defects",
+  rfi: "?tab=quality&section=rfis",
+};
+
 // Read and snoozed notifications, saved on the user's account so they
 // follow them across devices: { [key]: "read" | ISO date snoozed until }.
 type NotificationState = Record<string, string>;
@@ -195,6 +213,7 @@ export default function NotificationBell() {
       date: c.createdAt,
       overdue: false,
       project: c.project,
+      href: c.project ? `/projects/${c.project.id}${MENTION_PLACE[c.entityType] ?? ""}` : undefined,
     })),
     ...reportsMissing.map((r) => ({
       key: `report-${currentMonthKey()}-${r.projectId}`,
@@ -280,7 +299,7 @@ export default function NotificationBell() {
               <ul className="max-h-[26rem] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
                 {items.map((item) => {
                   const read = isRead(item);
-                  const href = item.href ?? (item.project ? `/projects/${item.project.id}` : undefined);
+                  const href = item.href ?? (item.project ? `/projects/${item.project.id}${KIND_PLACE[item.kind] ?? ""}` : undefined);
                   return (
                     <li key={item.key} className={`group px-4 py-2.5 text-sm ${read ? "opacity-60" : ""}`}>
                       <div className="flex items-start gap-2">

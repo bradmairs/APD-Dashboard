@@ -58,7 +58,7 @@ export default function OpenSqePanel({ records, limit = 8 }: Props) {
                   </div>
                   {record.project && (
                     <Link
-                      to={`/projects/${record.project.id}`}
+                      to={`/projects/${record.project.id}?tab=quality&section=sqe`}
                       className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                     >
                       {record.project.name}

@@ -50,7 +50,7 @@ export default function OpenRfisPanel({ rfis, limit = 8 }: Props) {
                     </div>
                     {rfi.project && (
                       <Link
-                        to={`/projects/${rfi.project.id}`}
+                        to={`/projects/${rfi.project.id}?tab=quality&section=rfis`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                       >
                         {rfi.project.name}

@@ -372,7 +372,7 @@ function MeetingActions({
           placeholder="Quick-add an action…"
           className="flex-1 min-w-0 rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-2 py-1 text-xs"
         />
-        <button
+        <button data-edit
           type="submit"
           disabled={adding || !quickTitle.trim()}
           className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 shrink-0"
@@ -550,7 +550,7 @@ export default function MeetingMinutesPanel({
             </span>
           )}
         </div>
-        <button
+        <button data-edit
           onClick={openCreate}
           className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
         >

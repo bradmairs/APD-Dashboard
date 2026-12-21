@@ -17,7 +17,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 function hrefFor(a: ApprovalRequest) {
-  return `/projects/${a.projectId}?tab=budget`;
+  return `/projects/${a.projectId}?tab=budget&section=${a.entityType === "paymentClaim" ? "payment-claims" : "variations"}`;
 }
 
 // Approvals: what's waiting on you to approve or reject, and the requests

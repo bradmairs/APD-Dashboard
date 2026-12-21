@@ -107,8 +107,8 @@ router.put("/:id", async (req, res) => {
     if (parsedItems.length === 0) {
       return res.status(400).json({ error: "At least one task item is required" });
     }
-    await prisma.taskTemplateItem.deleteMany({ where: { templateId: req.params.id } });
-    data.items = { create: parsedItems.map((item, index) => ({ ...item, sortOrder: index })) };
+    // In one write with the rest, so a failed save can't lose the old items.
+    data.items = { deleteMany: {}, create: parsedItems.map((item, index) => ({ ...item, sortOrder: index })) };
   }
 
   const template = await prisma.taskTemplate.update({

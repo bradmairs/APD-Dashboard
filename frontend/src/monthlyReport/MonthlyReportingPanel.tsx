@@ -609,12 +609,11 @@ export default function MonthlyReportingPanel({ project, reports, currentUser, o
 
       {/* The report itself */}
       {content && reportingMonth ? (
-        // Wider than the page column: the workbook's grid needs the room.
-        // Centred on the column, capped to the window.
+        // As wide as the workbook's grid needs when there's room; otherwise the
+        // sheet scrolls sideways inside its own frame, never the whole page.
         <div
           id="monthly-report-sheet"
-          className="relative left-1/2 -translate-x-1/2 print:static print:translate-x-0"
-          style={{ width: "min(1180px, calc(100vw - 2rem))" }}
+          className="mx-auto max-w-[1180px]"
         >
           <MonthlyReportSheet
             content={content}

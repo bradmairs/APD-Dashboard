@@ -1,6 +1,8 @@
 import { recordChanges } from "../fieldHistory";
 import fs from "fs";
 import path from "path";
+import { describeError } from "../asyncErrors";
+import { PROJECT_FIELDS, ProjectData, hasText, pickFields } from "../requestBody";
 import { ActionImportPreview, previewMinutesActions } from "../minutesActionImport";
 import { Router } from "express";
 import { prisma } from "../prisma";
@@ -168,10 +170,22 @@ router.post(
       return res.status(400).json({ error: "No file uploaded" });
     }
 
-    const meetingMinutesId =
-      typeof req.body.meetingMinutesId === "string" && req.body.meetingMinutesId
-        ? req.body.meetingMinutesId
-        : null;
+    // The file is already on disk by now, so a refusal has to remove it.
+    const uploadedPath = req.file.path;
+    const refuse = (error: string) => {
+      fs.unlink(uploadedPath, () => {});
+      return res.status(400).json({ error });
+    };
+
+    let meetingMinutesId: string | null = null;
+    if (typeof req.body.meetingMinutesId === "string" && req.body.meetingMinutesId) {
+      const meeting = await prisma.meetingMinutes.findFirst({
+        where: { id: req.body.meetingMinutesId, projectId: req.params.id },
+        select: { id: true },
+      });
+      if (!meeting) return refuse("Meeting not found on this project");
+      meetingMinutesId = meeting.id;
+    }
 
     // A file uploaded against one of this project's RFIs.
     let rfiId: string | null = null;
@@ -180,7 +194,7 @@ router.post(
         where: { id: req.body.rfiId, projectId: req.params.id },
         select: { id: true },
       });
-      if (!rfi) return res.status(400).json({ error: "RFI not found on this project" });
+      if (!rfi) return refuse("RFI not found on this project");
       rfiId = rfi.id;
     }
 
@@ -191,9 +205,9 @@ router.post(
         where: { id: req.body.taskId, projectId: req.params.id },
         select: { id: true },
       });
-      if (!task) return res.status(400).json({ error: "Task not found on this project" });
+      if (!task) return refuse("Task not found on this project");
       if (!req.file.mimetype.startsWith("image/")) {
-        return res.status(400).json({ error: "Only images can be attached to a task" });
+        return refuse("Only images can be attached to a task");
       }
       taskId = task.id;
     }
@@ -247,13 +261,14 @@ router.post("/", async (req, res) => {
   try {
     // createdById is server-assigned, never taken from the request body —
     // otherwise a client could claim a project was created by someone else.
-    const { createdById, ...data } = req.body;
+    const data = pickFields(req.body, PROJECT_FIELDS);
+    if (!hasText(data.name)) return res.status(400).json({ error: "Give the project a name" });
     const dlpError = normaliseDlpMonths(data);
     if (dlpError) return res.status(400).json({ error: dlpError });
     const managerError = await resolveProjectManager(data);
     if (managerError) return res.status(400).json({ error: managerError });
     const project = await prisma.project.create({
-      data: { ...data, createdById: req.user!.sub },
+      data: { ...(data as ProjectData), createdById: req.user!.sub },
     });
     await logActivity({
       projectId: project.id,
@@ -264,7 +279,7 @@ router.post("/", async (req, res) => {
     });
     res.status(201).json(project);
   } catch (err) {
-    res.status(400).json({ error: "Invalid project data" });
+    res.status(400).json({ error: describeError(err)?.message ?? "Invalid project data" });
   }
 });
 
@@ -296,7 +311,8 @@ router.put("/:id", async (req, res) => {
 
   try {
     // createdById can't be reassigned through an edit.
-    const { createdById, ...data } = req.body;
+    const data = pickFields(req.body, PROJECT_FIELDS);
+    if ("name" in data && !hasText(data.name)) return res.status(400).json({ error: "Give the project a name" });
     const dlpError = normaliseDlpMonths(data);
     if (dlpError) return res.status(400).json({ error: dlpError });
     const managerError = await resolveProjectManager(data);
@@ -324,7 +340,7 @@ router.put("/:id", async (req, res) => {
     });
     res.json(project);
   } catch (err) {
-    res.status(400).json({ error: "Unable to update project" });
+    res.status(400).json({ error: describeError(err)?.message ?? "Unable to update project" });
   }
 });
 

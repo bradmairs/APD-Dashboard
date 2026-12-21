@@ -40,7 +40,7 @@ export function TaskImageButton({ onAttach }: { onAttach: (file: File) => Promis
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />
-      <button
+      <button data-edit
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={busy}

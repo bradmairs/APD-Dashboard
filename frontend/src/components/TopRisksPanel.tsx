@@ -60,7 +60,7 @@ export default function TopRisksPanel({ risks, limit = 8 }: Props) {
                     </div>
                     {risk.project && (
                       <Link
-                        to={`/projects/${risk.project.id}`}
+                        to={`/projects/${risk.project.id}?tab=quality&section=risks`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                       >
                         {risk.project.name}

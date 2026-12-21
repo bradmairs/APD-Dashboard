@@ -114,7 +114,7 @@ export default function PermitsPanel({ permits, onCreate, onUpdate, onDelete }: 
             Permits &amp; Approvals
           </h2>
           {permits.length > 0 && (
-            <button
+            <button data-edit
               onClick={() => selection.toggleAll(permits.map((p) => p.id))}
               className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
             >
@@ -155,7 +155,7 @@ export default function PermitsPanel({ permits, onCreate, onUpdate, onDelete }: 
             onImportRow={onCreate}
             onImported={async () => {}}
           />
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >

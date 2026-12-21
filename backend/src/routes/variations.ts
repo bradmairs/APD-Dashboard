@@ -220,6 +220,11 @@ variationsRouter.delete("/:id", async (req, res) => {
     action: `deleted variation "${variation.title}"`,
   });
   await prisma.variation.delete({ where: { id: req.params.id } });
+  // Nothing left to decide: take it out of the approver's queue.
+  await prisma.approvalRequest.updateMany({
+    where: { entityType: "variation", entityId: req.params.id, status: "PENDING" },
+    data: { status: "CANCELLED", decidedAt: new Date() },
+  });
   res.status(204).send();
 });
 

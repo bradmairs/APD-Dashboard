@@ -57,7 +57,7 @@ export default function TenderSubmissionsPanel({
           Tender Submissions &amp; Assessment
         </h2>
         {tenderPackages.length > 0 && (
-          <select
+          <select data-edit
             value=""
             onChange={(e) => {
               const pkg = tenderPackages.find((p) => p.id === e.target.value);
@@ -104,7 +104,7 @@ export default function TenderSubmissionsPanel({
                       Estimate {formatCurrency(pkg.estimatedValue)}
                     </span>
                   )}
-                  <button
+                  <button data-edit
                     onClick={() => setEditing({ pkg, submission: null })}
                     className="text-xs text-blue-600 dark:text-blue-400 hover:underline ml-auto"
                   >
@@ -257,7 +257,7 @@ function SubmissionFormModal({
 
   return (
     <div className="fixed inset-0 bg-navy-800/40 backdrop-blur-[2px] flex items-center justify-center p-4 z-50 animate-fade-in">
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">

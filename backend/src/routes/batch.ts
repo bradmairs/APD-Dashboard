@@ -40,24 +40,31 @@ export function batchRouter(port: number | string) {
       return res.status(400).json({ error: "Only this app's own /api paths can be batched." });
     }
 
-    const headers: Record<string, string> = { accept: "application/json" };
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      // Over the loopback, compressing each answer only to unpack it again
+      // here cost more than the queries. The combined answer is compressed.
+      "accept-encoding": "identity",
+    };
     if (req.headers.cookie) headers.cookie = req.headers.cookie;
     // Keep the caller's IP for anything that logs or rate-limits by it.
     headers["x-forwarded-for"] = req.ip ?? "";
 
     const results = await Promise.all(
-      (paths as string[]).map(async (path) => {
+      Array.from(new Set(paths as string[])).map(async (path) => {
         try {
           const r = await fetch(`http://127.0.0.1:${port}${path}`, { headers });
-          const body = r.status === 204 ? null : await r.json().catch(() => null);
-          return [path, { status: r.status, body }] as const;
+          // Kept as the JSON text it already is, not parsed and written again.
+          const text = r.status === 204 ? "" : await r.text();
+          const isJson = (r.headers.get("content-type") ?? "").includes("json");
+          return `${JSON.stringify(path)}:{"status":${r.status},"body":${isJson && text ? text : "null"}}`;
         } catch {
-          return [path, { status: 502, body: { error: "Request failed" } }] as const;
+          return `${JSON.stringify(path)}:{"status":502,"body":{"error":"Request failed"}}`;
         }
       })
     );
     res.set("Cache-Control", "no-store");
-    res.json(Object.fromEntries(results));
+    res.type("json").send(`{${results.join(",")}}`);
   });
 
   return router;

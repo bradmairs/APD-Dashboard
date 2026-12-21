@@ -53,7 +53,7 @@ export default function OpenDefectsPanel({ defects, limit = 8 }: Props) {
                   </div>
                   {defect.project && (
                     <Link
-                      to={`/projects/${defect.project.id}`}
+                      to={`/projects/${defect.project.id}?tab=quality&section=defects`}
                       className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                     >
                       {defect.project.name}

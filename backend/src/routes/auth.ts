@@ -325,7 +325,7 @@ router.put("/preferences", requireAuth, async (req, res) => {
   res.json(user);
 });
 
-router.post("/change-password", requireAuth, async (req, res) => {
+router.post("/change-password", requireAuth, loginRateLimiter, async (req, res) => {
   const { currentPassword, newPassword } = req.body as {
     currentPassword?: string;
     newPassword?: string;

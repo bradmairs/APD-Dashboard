@@ -46,7 +46,7 @@ export default function ExpiringPermitsPanel({ permits, limit = 8 }: Props) {
                     </span>
                     {permit.project && (
                       <Link
-                        to={`/projects/${permit.project.id}`}
+                        to={`/projects/${permit.project.id}?tab=budget&section=permits`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 block"
                       >
                         {permit.project.name}

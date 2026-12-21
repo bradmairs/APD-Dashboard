@@ -21,6 +21,7 @@ export default function EmptyState({
       <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm">{text}</p>
       {onAdd && addLabel && (
         <button
+          data-edit
           type="button"
           onClick={onAdd}
           className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 dark:text-blue-300 hover:underline"

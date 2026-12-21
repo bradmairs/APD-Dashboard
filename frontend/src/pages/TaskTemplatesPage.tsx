@@ -68,7 +68,7 @@ export default function TaskTemplatesPage() {
       subtitle="Reusable task sets you can apply to any project's Schedule tab"
       actions={
         <>
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >

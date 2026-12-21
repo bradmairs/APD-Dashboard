@@ -484,15 +484,26 @@ export default function ProjectDetailPage() {
       if (!isViewer) setShowModal(true);
       return;
     }
-    let tries = 0;
+    // Sections above it may still be loading and push it down, so for a few
+    // seconds bring it back, unless the person has started doing something.
+    let ticks = 0;
+    let lastTop: number | null = null;
+    const stop = () => {
+      window.clearInterval(timer);
+      for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) window.removeEventListener(e, stop);
+    };
     const timer = window.setInterval(() => {
+      if (++ticks > 40) return stop();
       const el = document.getElementById(jumpTo);
-      if (el || ++tries > 40) {
-        window.clearInterval(timer);
-        el?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      if (!el) return;
+      // Its place on the page, whatever the scroll position.
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      if (lastTop !== null && Math.abs(top - lastTop) < 4) return;
+      lastTop = top;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 100);
-    return () => window.clearInterval(timer);
+    for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(e, stop, { passive: true });
+    return stop;
   }, [jumpTo, loading, activeTab, isViewer]);
 
   // "Hide empty sections" on this project (remembered per user, per project).

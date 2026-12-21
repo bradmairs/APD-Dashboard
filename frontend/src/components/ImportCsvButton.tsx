@@ -83,7 +83,7 @@ export default function ImportCsvButton<T>({
   return (
     <>
       <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} />
-      <button
+      <button data-edit
         onClick={() => inputRef.current?.click()}
         className="px-3 py-1.5 text-sm rounded border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
       >
@@ -92,7 +92,7 @@ export default function ImportCsvButton<T>({
 
       {parseError && !pending && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-md p-5 space-y-4">
+          <div role="dialog" aria-modal="true" className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-md p-5 space-y-4">
             <p className="text-sm text-red-600 dark:text-red-400">{parseError}</p>
             <div className="flex justify-end">
               <button
@@ -108,7 +108,7 @@ export default function ImportCsvButton<T>({
 
       {pending && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
+          <div role="dialog" aria-modal="true" className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               Import {pending.length} {entityLabel}
               {pending.length === 1 ? "" : "s"}
@@ -150,7 +150,7 @@ export default function ImportCsvButton<T>({
 
       {results && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
+          <div role="dialog" aria-modal="true" className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Import results</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {results.length - failedCount} imported, {failedCount} failed.

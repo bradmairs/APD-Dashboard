@@ -18,6 +18,8 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   isViewer: boolean;
+  // They pressed Log out (rather than arriving signed out).
+  loggedOut: boolean;
   // Resolves with the challenge token when the account has two-factor auth on;
   // the caller then collects a code and calls completeTwoFactor.
   login: (email: string, password: string) => Promise<{ challengeToken: string } | null>;
@@ -33,6 +35,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [loggedOut, setLoggedOut] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -62,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // fine
     }
+    setLoggedOut(true);
     setUser(null);
   }
 
@@ -80,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         loading,
         isViewer,
+        loggedOut,
         login,
         completeTwoFactor,
         logout,

@@ -34,7 +34,7 @@ export default function ProjectGateways({
           <SizingCard projectId={projectId} data={data} meta={meta} readOnly={readOnly} />
           <AssessmentsCard projectId={projectId} data={data} meta={meta} readOnly={readOnly} />
           <DocumentsCard projectId={projectId} data={data} meta={meta} readOnly={readOnly} />
-          <div id="benefits" className="space-y-2 scroll-mt-28">
+          <div id="benefits" className="space-y-2">
             <BenefitsPanel projectId={projectId} readOnly={readOnly} />
             <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
               Lessons learnt are kept in the project's{" "}

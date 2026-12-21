@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs";
 import multer from "multer";
 import path from "path";
+import { UploadRejectedError } from "./asyncErrors";
 
 export const UPLOAD_DIR = process.env.UPLOAD_DIR
   ? path.resolve(process.env.UPLOAD_DIR)
@@ -24,6 +25,7 @@ const ALLOWED_EXTENSIONS = new Set([
   ".jpg",
   ".jpeg",
   ".gif",
+  ".webp",
   ".txt",
   ".csv",
   ".dwg",
@@ -54,11 +56,14 @@ const storage = multer.diskStorage({
 
 export const upload = multer({
   storage,
+  // Browsers send file names as UTF-8; multer assumes Latin-1 unless told,
+  // which garbled names with accents or long dashes.
+  defParamCharset: "utf8",
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(ext)) {
-      cb(new Error(`File type "${ext || "unknown"}" is not allowed`));
+      cb(new UploadRejectedError(`File type "${ext || "unknown"}" is not allowed`));
       return;
     }
     cb(null, true);
@@ -115,11 +120,14 @@ const photoStorage = multer.diskStorage({
 
 export const photoUpload = multer({
   storage: photoStorage,
+  // Browsers send file names as UTF-8; multer assumes Latin-1 unless told,
+  // which garbled names with accents or long dashes.
+  defParamCharset: "utf8",
   limits: { fileSize: MAX_PHOTO_SIZE },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!PHOTO_EXTENSIONS.has(ext)) {
-      cb(new Error(`Photo type "${ext || "unknown"}" is not allowed`));
+      cb(new UploadRejectedError(`Photo type "${ext || "unknown"}" is not allowed`));
       return;
     }
     cb(null, true);
@@ -134,11 +142,14 @@ const MAX_TRANSCRIPT_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
 export const transcriptUpload = multer({
   storage: multer.memoryStorage(),
+  // Browsers send file names as UTF-8; multer assumes Latin-1 unless told,
+  // which garbled names with accents or long dashes.
+  defParamCharset: "utf8",
   limits: { fileSize: MAX_TRANSCRIPT_FILE_SIZE },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!TRANSCRIPT_EXTENSIONS.has(ext)) {
-      cb(new Error(`File type "${ext || "unknown"}" is not supported for transcripts`));
+      cb(new UploadRejectedError(`File type "${ext || "unknown"}" is not supported for transcripts`));
       return;
     }
     cb(null, true);

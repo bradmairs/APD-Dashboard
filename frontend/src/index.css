@@ -120,6 +120,27 @@ html.density-compact li.py-3 {
   padding-bottom: 0.375rem;
 }
 
+/* Jumping to a section stops just below the pinned top bar, not behind it. */
+html {
+  scroll-padding-top: calc(var(--app-header-h, 4rem) + 1rem);
+}
+
+/* Viewers (AppLayout sets data-view-only): no add, edit, delete or save
+   controls. Rows still open, so everything can be read. */
+[data-view-only] [data-edit],
+[data-view-only] button[aria-label="Edit"],
+[data-view-only] button[aria-label="Delete"],
+[data-view-only] button[aria-label="Duplicate"],
+[data-view-only] input[aria-label="Select this row"],
+[data-view-only] [role="dialog"] button[type="submit"] {
+  display: none;
+}
+[data-view-only] select[aria-label^="Status"] {
+  pointer-events: none;
+  appearance: none;
+  background-image: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

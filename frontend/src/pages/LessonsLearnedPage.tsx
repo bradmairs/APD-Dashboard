@@ -181,7 +181,7 @@ export default function LessonsLearnedPage() {
                 className="w-full sm:w-72 rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 px-3 py-2 text-sm"
               />
               {canEdit && (
-                <button
+                <button data-edit
                   onClick={() => {
                     setEditing(null);
                     setShowForm(true);
@@ -305,7 +305,7 @@ export default function LessonsLearnedPage() {
 
                   <div className="text-xs mt-1 text-slate-500 dark:text-slate-400">
                     {lesson.project ? (
-                      <Link to={`/projects/${lesson.project.id}?tab=site`} className="text-blue-600 dark:text-blue-400 hover:underline">
+                      <Link to={`/projects/${lesson.project.id}?tab=site&section=lessons-learned`} className="text-blue-600 dark:text-blue-400 hover:underline">
                         {lesson.project.name}
                       </Link>
                     ) : (

@@ -689,7 +689,7 @@ export default function DashboardPage() {
             </div>
           )}
           {!isViewer && (
-            <button
+            <button data-edit
               onClick={openNewProject}
               className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700"
             >

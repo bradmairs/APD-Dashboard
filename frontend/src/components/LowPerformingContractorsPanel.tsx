@@ -42,7 +42,7 @@ export default function LowPerformingContractorsPanel({ reviews, limit = 8 }: Pr
                     </div>
                     {review.project && (
                       <Link
-                        to={`/projects/${review.project.id}`}
+                        to={`/projects/${review.project.id}?tab=budget&section=performance-reviews`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 block truncate"
                       >
                         {review.project.name}

@@ -48,7 +48,7 @@ export default function RegisterPanel<T extends { id: string }>(props: Props<T>)
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
         {!readOnly && (
-          <button onClick={() => setEditing("new")} className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700">
+          <button data-edit onClick={() => setEditing("new")} className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700">
             + New {noun[0].toUpperCase() + noun.slice(1)}
           </button>
         )}

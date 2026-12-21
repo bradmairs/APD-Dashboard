@@ -55,7 +55,7 @@ export default function OpenPaymentClaimsPanel({ claims, limit = 8 }: Props) {
                   </div>
                   {claim.project && (
                     <Link
-                      to={`/projects/${claim.project.id}`}
+                      to={`/projects/${claim.project.id}?tab=budget&section=payment-claims`}
                       className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                     >
                       {claim.project.name}

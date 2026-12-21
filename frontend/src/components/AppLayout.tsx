@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
+import { useAuth } from "../auth/AuthContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import Sidebar, { Icon } from "./Sidebar";
 import UserMenu, { SHOW_SHORTCUTS_EVENT } from "./UserMenu";
@@ -58,6 +59,9 @@ function isTyping(target: EventTarget | null) {
 export default function AppLayout({ title, subtitle, actions, secondaryNav, children }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
+  // Hides the add and edit controls for Viewers (see index.css); the server
+  // refuses their changes anyway. Viewers can still send tool suggestions.
+  const viewOnly = useAuth().isViewer && location.pathname !== "/tool-suggestions";
   const [collapsed, setCollapsed] = useState(loadSidebarCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -184,7 +188,7 @@ export default function AppLayout({ title, subtitle, actions, secondaryNav, chil
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 px-4 sm:px-6 lg:px-8 py-6 focus:outline-none">{children}</main>
+        <main id="main-content" data-view-only={viewOnly || undefined} tabIndex={-1} className="flex-1 px-4 sm:px-6 lg:px-8 py-6 focus:outline-none">{children}</main>
       </div>
 
       {showShortcuts && (

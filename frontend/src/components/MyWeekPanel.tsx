@@ -134,7 +134,7 @@ export default function MyWeekPanel({
                       {item.title}
                     </div>
                     {item.projectId && (
-                      <Link to={`/projects/${item.projectId}`} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                      <Link to={`/projects/${item.projectId}?${item.kind === "Task" ? "tab=schedule&section=tasks" : "tab=overview&section=actions"}`} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
                         {projectName.get(item.projectId) ?? "Project"}
                       </Link>
                     )}
@@ -166,7 +166,7 @@ export default function MyWeekPanel({
                         <span className="text-xs text-slate-500 dark:text-slate-400 mr-2">{x.kind}</span>
                         {x.title}
                       </div>
-                      <Link to={`/projects/${x.projectId}?tab=budget`} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                      <Link to={`/projects/${x.projectId}?tab=budget&section=${x.kind === "Permit" ? "permits" : "insurance-warranties"}`} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
                         {projectName.get(x.projectId) ?? "Project"}
                       </Link>
                     </div>
@@ -193,7 +193,7 @@ export default function MyWeekPanel({
                     <div className="text-sm text-slate-900 dark:text-slate-100">
                       Claim {c.claimNumber} · {formatCurrency(c.claimedAmount)}
                     </div>
-                    <Link to={`/projects/${c.projectId}?tab=budget`} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <Link to={`/projects/${c.projectId}?tab=budget&section=payment-claims`} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
                       {projectName.get(c.projectId) ?? "Project"}
                     </Link>
                   </div>

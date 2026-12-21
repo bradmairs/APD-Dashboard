@@ -52,7 +52,7 @@ export default function ExpiringSubcontractorInsurancePanel({
                     </span>
                     {subcontractor.project && (
                       <Link
-                        to={`/projects/${subcontractor.project.id}`}
+                        to={`/projects/${subcontractor.project.id}?tab=budget&section=subcontractors`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 block"
                       >
                         {subcontractor.project.name}

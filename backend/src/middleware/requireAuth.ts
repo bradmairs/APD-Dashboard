@@ -22,17 +22,18 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return res.status(401).json({ error: "Invalid or expired session" });
   }
 
-  // Checked on every request (not baked into the JWT) so deactivating a user
-  // takes effect immediately, instead of waiting out their up-to-7-day session.
+  // Checked on every request (not taken from the JWT) so deactivating a user
+  // or changing their role takes effect immediately, instead of waiting out
+  // their up-to-7-day session.
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },
-    select: { active: true },
+    select: { active: true, role: true, name: true },
   });
   if (!user || !user.active) {
     res.clearCookie(COOKIE_NAME);
     return res.status(403).json({ error: "This account has been deactivated." });
   }
 
-  req.user = payload;
+  req.user = { ...payload, role: user.role, name: user.name };
   next();
 }

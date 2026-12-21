@@ -51,7 +51,7 @@ export default function OpenSafetyInspectionsPanel({ inspections, limit = 8 }: P
                 </div>
                 {inspection.project && (
                   <Link
-                    to={`/projects/${inspection.project.id}`}
+                    to={`/projects/${inspection.project.id}?tab=quality&section=safety-inspections`}
                     className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block truncate"
                   >
                     {inspection.project.name}
