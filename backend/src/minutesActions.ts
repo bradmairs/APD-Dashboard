@@ -170,6 +170,13 @@ export function ownerMatches(owner: string, managerNames: string[], allOwners: s
     }
     for (const part of parts) {
       if (forms.has(part)) return true;
+      // An initial on either side: "A. Nguyen" (the manager) is "Alex
+      // Nguyen" in the minutes, and "B Mairs" is "Brad Mairs".
+      const pt = part.split(" ");
+      if (tokens.length > 1 && pt.length > 1 && pt[pt.length - 1] === last) {
+        const a = pt[0];
+        if ((a.length === 1 || first.length === 1) && a[0] === first[0]) return true;
+      }
       if (part === first) {
         // First name alone: only if no other owner has this first name
         // with a different surname.

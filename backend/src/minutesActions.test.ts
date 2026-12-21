@@ -60,6 +60,11 @@ describe("ownerMatches", () => {
       expect(ownerMatches(owner, pm, all), owner).toBe(false);
     }
   });
+  it("matches a manager recorded by initial against the full name", () => {
+    expect(ownerMatches("Alex Nguyen", ["A. Nguyen"])).toBe(true);
+    expect(ownerMatches("Alex Nguyen / Jo Wilson", ["A. Nguyen"])).toBe(true);
+    expect(ownerMatches("Sam Nguyen", ["A. Nguyen"])).toBe(false);
+  });
   it("won't match a bare first name shared with another owner", () => {
     expect(ownerMatches("Alex", pm, ["Alex Turner", "Alex Brown"])).toBe(false);
   });

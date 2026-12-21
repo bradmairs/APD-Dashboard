@@ -24,7 +24,7 @@ export default function CashFlowEntryFormModal({
 }: Props) {
   const [month, setMonth] = useState(toMonthInputValue(entry?.month ?? null));
   const [type, setType] = useState<CashFlowType>(
-    entry?.type ?? "ACTUAL"
+    entry?.type ?? "FORECAST"
   );
   const [amount, setAmount] = useState(entry?.amount ?? "");
   const [saving, setSaving] = useState(false);

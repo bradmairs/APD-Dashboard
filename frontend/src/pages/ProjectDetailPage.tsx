@@ -753,6 +753,12 @@ export default function ProjectDetailPage() {
     await load();
   }
 
+  async function handleAttachTaskImage(task: Task, file: File) {
+    if (!project) return;
+    await uploadAttachment(project.id, file, undefined, { taskId: task.id });
+    await load();
+  }
+
   async function handleDeleteAttachment(attachment: Attachment) {
     if (!await confirm(`Delete "${attachment.originalName}"? This cannot be undone.`)) return;
     await deleteAttachment(attachment.id);
@@ -1912,6 +1918,7 @@ export default function ProjectDetailPage() {
               <CollapsibleSection {...section("meeting-minutes")}>
                 <MeetingMinutesPanel
                   projectName={project.name}
+                  projectManager={project.projectManager}
                   meetings={meetingMinutes}
                   attachments={attachments}
                   actionItems={actionItems}
@@ -1992,6 +1999,9 @@ export default function ProjectDetailPage() {
                   onAdd={handleAddTask}
                   onUpdate={handleUpdateTask}
                   onDelete={handleDeleteTask}
+                  attachments={attachments}
+                  onAttachImage={handleAttachTaskImage}
+                  onDeleteImage={handleDeleteAttachment}
                 />
               </CollapsibleSection>
 

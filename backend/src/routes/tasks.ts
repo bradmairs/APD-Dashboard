@@ -1,3 +1,5 @@
+import fs from "fs";
+import { attachmentFilePath } from "../upload";
 import { Request, Response, Router } from "express";
 import { Task, TaskRecurrence } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -177,7 +179,14 @@ tasksRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted task "${task.title}"`,
   });
+  // The task's images go with it (the rows cascade; the files are removed
+  // here).
+  const images = await prisma.attachment.findMany({
+    where: { taskId: task.id },
+    select: { projectId: true, storedFilename: true },
+  });
   await prisma.task.delete({ where: { id: req.params.id } });
+  for (const img of images) fs.unlink(attachmentFilePath(img.projectId, img.storedFilename), () => {});
   res.status(204).send();
 });
 

@@ -120,6 +120,8 @@ export interface Project {
   startDate: string | null;
   targetCompletionDate: string | null;
   actualCompletionDate: string | null;
+  // Months of defects liability after actual completion; null = 12.
+  defectsLiabilityMonths?: number | null;
   createdById: string | null;
   createdBy: { id: string; name: string } | null;
   createdAt: string;
@@ -152,6 +154,7 @@ export interface Attachment {
   size: number;
   meetingMinutesId: string | null;
   rfiId?: string | null;
+  taskId?: string | null;
   uploadedById: string | null;
   uploadedByName: string;
   createdAt: string;
@@ -1330,6 +1333,8 @@ export interface ActionCandidate {
   ownerInMinutes: string;
   dueText: string;
   dueDate: string | null;
+  // The project manager's own actions go to Tasks; others' to Actions & Decisions.
+  destination?: "task" | "action";
   state: "new" | "duplicate" | "closed";
 }
 

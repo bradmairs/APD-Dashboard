@@ -1,26 +1,44 @@
-<!-- version: 5.3.0 -->
-<!-- label: Share with a contractor -->
-<!-- date: 2026-12-16 -->
+<!-- version: 5.4.0 -->
+<!-- label: Defects liability, task photos -->
+<!-- date: 2026-12-21 -->
 # What's new in the dashboard
 
-**Send a contractor or consultant a link to answer an RFI or respond to a defect, without giving them an account.**
+**Projects no longer look late once the works are finished, you can record the defects liability period, and tasks can now have photos.**
 
-## Share an RFI or a defect
+## Actual completion and defects liability
 
-On a project's **RFIs** or **Defects & Punch List**, click the link icon on a row (**Share with a contractor**). Enter who it's for, choose how long the link works (7 to 60 days), and click **Make link**. Then copy the link, or click **Email it** to start an email with the link in it.
+Click **Edit** on a project to find two new fields:
 
-![Making a share link for an RFI, with the link ready to copy and the list of links already sent](share-link-dialog.webp)
+- **Actual Completion**: the date the works were finished.
+- **Defects Liability (months)**: leave it blank for the usual 12 months, or enter the period in the contract.
 
-The link only shows that one RFI or defect. The contractor can read it, download the RFI's files, write a reply, attach files and tick **This answers the RFI** or **The defect has been rectified**. Nothing else in the dashboard is visible to them, and they don't need to sign in.
+Once a project is finished (or in Project Completion, Defects Liability, Complete or Cancelled), **At a glance** stops counting time against the target: it shows 100% and whether it finished on time, never "overdue". A new **Defects liability** bar shows how far through the period the project is and when it ends.
 
-![What the contractor sees: the RFI, and a form to reply and attach files](share-link-contractor.webp)
+![At a glance for a finished project: time elapsed at 100% on time, and the defects liability period with its end date](defects-liability-glance.webp)
 
-## Their reply comes straight in
+## Hide Defects Liability and Closed projects
 
-- The reply appears in the record's **comments**, and the project manager and whoever made the link get a notification.
-- Files they attach are added to the RFI's files (or the project's files, for a defect).
-- If they tick the box, the RFI is marked **Answered** with their reply, or the defect is marked **Rectified** for you to check.
+On the main dashboard, click **Hide Defects Liability** or **Hide Closed** (Complete and Cancelled) to tidy the project list. Click again to show them. The dashboard remembers your choice.
 
-## Stay in control
+![The two hide buttons beside the health and manager filters](hide-dlp-closed.webp)
 
-Each link shows whether it's been opened and replied to. Click **Withdraw** to stop a link working straight away. Links also stop working when they expire.
+## Photos on tasks
+
+On a project's **Tasks**, click the camera icon on a task to attach one or more images, such as a site photo or a marked-up screenshot. They show as small pictures under the task: click one to see it full size, download it or delete it.
+
+![A task with two site photos attached](task-images.webp)
+
+## Meeting actions go to the right place
+
+When you attach Word minutes to a meeting, the dashboard now offers **every** action in the minutes' action table:
+
+- the **project manager's own** actions are added to the project's **Tasks**;
+- **everyone else's** are added to **Actions & Decisions**, with the person named in the minutes as the owner.
+
+You still tick which ones to add. The AI suggestions from meeting notes work the same way.
+
+![Confirming actions from the minutes, split into the project manager's tasks and actions for others](minutes-actions-routing.webp)
+
+## Cash flow entries start as Forecast
+
+When you add a cash flow entry, the type now starts as **Forecast**. Change it to **Actual** when you're recording money spent.

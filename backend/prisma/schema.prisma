@@ -380,6 +380,9 @@ model Project {
   startDate                      DateTime?
   targetCompletionDate           DateTime?
   actualCompletionDate           DateTime?
+  // The defects liability period in months, counted from actual completion.
+  // Blank means the default of 12 months.
+  defectsLiabilityMonths         Int?
   // The project's monthly report workbook (.xlsm). Either a SharePoint
   // file (drive + item id) synced through Microsoft Graph, or a copy
   // uploaded to the dashboard (stored under uploads/<projectId>/ as
@@ -514,6 +517,7 @@ model Task {
   // same reasoning as ActionItem.meetingMinutes.
   meetingMinutes   MeetingMinutes? @relation(fields: [meetingMinutesId], references: [id], onDelete: SetNull)
   meetingMinutesId String?
+  attachments      Attachment[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -541,6 +545,10 @@ model Attachment {
   meetingMinutesId String?
   rfi              Rfi?            @relation(fields: [rfiId], references: [id], onDelete: Cascade)
   rfiId            String?
+  // Optional: an image attached to one of the project's tasks (a site
+  // photo, a marked-up screenshot). Goes with its task.
+  task             Task?           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId           String?
   uploadedBy       User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedById     String?
   uploadedByName   String
@@ -549,6 +557,7 @@ model Attachment {
   @@index([projectId])
   @@index([meetingMinutesId])
   @@index([rfiId])
+  @@index([taskId])
 }
 
 // A major project deliverable from the WBS schedule table in the monthly

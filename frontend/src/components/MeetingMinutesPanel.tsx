@@ -26,6 +26,7 @@ import {
 } from "../meetingActionRouting";
 import MeetingMinutesFormModal from "./MeetingMinutesFormModal";
 import { ActionCandidate, ActionImportPreview } from "../types";
+import type { MeetingActionImportResult } from "../api";
 import ActionImportReviewModal from "./ActionImportReviewModal";
 import SuggestedActionList from "./SuggestedActionList";
 import { useConfirm } from "../confirm/ConfirmContext";
@@ -34,6 +35,9 @@ import { Icon } from "./icons";
 
 interface Props {
   projectName: string;
+  // The project's manager: their actions go to Tasks, everyone else's to
+  // Actions & Decisions. Falls back to the signed-in user when not set.
+  projectManager?: string | null;
   meetings: MeetingMinutes[];
   attachments: Attachment[];
   actionItems: ActionItem[];
@@ -55,7 +59,7 @@ interface Props {
     meetingId: string,
     fileName: string,
     actions: { action: string; ownerInMinutes: string; dueText: string }[]
-  ) => Promise<{ added: string[]; skippedDuplicates: number }>;
+  ) => Promise<MeetingActionImportResult>;
   onDeleteAttachment: (attachment: Attachment) => Promise<void>;
   onCreateAction: (data: Partial<ActionItemInput>) => Promise<void>;
   onExtractActions: (meetingId: string) => Promise<SuggestedAction[]>;
@@ -64,6 +68,22 @@ interface Props {
     file?: File;
     onProgress?: (message: string) => void;
   }) => Promise<MeetingMinutesDraft>;
+}
+
+// "Added 2 tasks for Brad to Tasks and 3 actions for others to Actions & Decisions."
+function importSummary(
+  tasks: string[] | undefined,
+  actions: string[] | undefined,
+  added: string[],
+  manager: string | null
+): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (!tasks && !actions) return `Added ${plural(added.length, "action")}.`;
+  const parts = [
+    tasks?.length ? `${plural(tasks.length, "task")} for ${manager} to Tasks` : null,
+    actions?.length ? `${plural(actions.length, "action")} for others to Actions & Decisions` : null,
+  ].filter(Boolean);
+  return `Added ${parts.join(" and ")}.`;
 }
 
 // The attachments/actions sub-sections below are the "attach the record,
@@ -162,8 +182,10 @@ function MeetingActions({
   onCreateAction,
   onCreateTask,
   onExtractActions,
+  projectManager,
 }: {
   meeting: MeetingMinutes;
+  projectManager?: string | null;
   actionItems: ActionItem[];
   tasks: Task[];
   onCreateAction: (data: Partial<ActionItemInput>) => Promise<void>;
@@ -209,7 +231,7 @@ function MeetingActions({
       const result = await onExtractActions(meeting.id);
       setSuggestions(result);
       setSelected(new Set(result.map((_, i) => i)));
-      setDestinations(defaultDestinations(result, user?.name));
+      setDestinations(defaultDestinations(result, projectManager || user?.name));
     } catch (err) {
       setAiError(err instanceof Error ? err.message : "Failed to extract actions");
     } finally {
@@ -312,7 +334,7 @@ function MeetingActions({
           {linkedTasks.map((t) => (
             <li key={t.id} className="flex items-center gap-2 text-xs">
               <span className="px-1.5 py-0.5 rounded-full shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                My task
+                PM task
               </span>
               <span
                 className={`truncate ${
@@ -364,6 +386,7 @@ function MeetingActions({
 
 export default function MeetingMinutesPanel({
   projectName,
+  projectManager,
   meetings,
   attachments,
   actionItems,
@@ -415,7 +438,7 @@ export default function MeetingMinutesPanel({
     } else if (result.candidates.length === 0) {
       setImportNotice({
         tone: "info",
-        message: `None of the ${result.found} actions in ${file.name} are assigned to ${result.manager}.`,
+        message: `No actions to add from ${file.name}.`,
       });
     } else {
       setReview({ meetingId, preview: result });
@@ -424,7 +447,7 @@ export default function MeetingMinutesPanel({
 
   async function confirmImport(actions: ActionCandidate[]) {
     if (!review) return;
-    const { added, skippedDuplicates } = await onImportActions(
+    const { added, addedTasks, addedActions, skippedDuplicates } = await onImportActions(
       review.meetingId,
       review.preview.fileName,
       actions.map(({ action, ownerInMinutes, dueText }) => ({ action, ownerInMinutes, dueText }))
@@ -433,7 +456,7 @@ export default function MeetingMinutesPanel({
       added.length > 0
         ? {
             tone: "success",
-            message: `Added ${added.length} action${added.length === 1 ? "" : "s"} for ${review.preview.manager} to Actions & Decisions.`,
+            message: importSummary(addedTasks, addedActions, added, review.preview.manager),
             items: added,
           }
         : {
@@ -667,6 +690,7 @@ export default function MeetingMinutesPanel({
                         onCreateAction={onCreateAction}
                         onCreateTask={onCreateTask}
                         onExtractActions={onExtractActions}
+                        projectManager={projectManager}
                       />
 
                       <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -687,6 +711,7 @@ export default function MeetingMinutesPanel({
       {showModal && (
         <MeetingMinutesFormModal
           projectName={projectName}
+          projectManager={projectManager}
           meeting={editing}
           onClose={() => {
             setShowModal(false);

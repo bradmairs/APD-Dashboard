@@ -50,6 +50,9 @@ export const STATUSES_EXEMPT_FROM_OVERDUE: ProjectStatus[] = [
 
 export function isProjectOverdue(project: Project): boolean {
   if (!project.targetCompletionDate) return false;
+  // Finished (an actual completion date is recorded): not overdue, whatever
+  // the status says.
+  if (project.actualCompletionDate) return false;
   if (STATUSES_EXEMPT_FROM_OVERDUE.includes(project.status)) return false;
   return new Date(project.targetCompletionDate) < new Date();
 }

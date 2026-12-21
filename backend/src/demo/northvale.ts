@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { DemoContext, activity, at, cashFlow, day, endorsedGateway, milestones, monthlyReports, pdfAttachment, siteVisit, sizing, trackerDocs } from "./builders";
+import { demoPhotoPng, writeDemoFile } from "./files";
 
 // The flagship demo project: in construction, with something in every
 // register so every tab and widget has a story to tell.
@@ -34,6 +35,16 @@ export async function buildNorthvale(c: DemoContext) {
       { ...P, title: "Issue revised traffic management plan to Council", status: "IN_PROGRESS", dueDate: day(now, 1) },
     ],
   });
+  // A task with photos attached (5.4.0).
+  const photoTask = await prisma.task.create({
+    data: { ...P, title: "Check blower plinth set-out against drawings", description: "Photos from the site walk show the plinth hold-down bolts.", status: "IN_PROGRESS", dueDate: day(now, 6) },
+  });
+  for (const [i, name] of ["Blower plinth - north.png", "Hold-down bolts.png"].entries()) {
+    const file = writeDemoFile(p.id, ".png", demoPhotoPng(40 + i));
+    await prisma.attachment.create({
+      data: { ...P, ...file, originalName: name, mimeType: "image/png", taskId: photoTask.id, uploadedById: pm.id, uploadedByName: pm.name },
+    });
+  }
 
   // --- Contracts, variations, claims
   const consultant = await prisma.contractRecord.create({
