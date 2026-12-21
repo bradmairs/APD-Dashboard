@@ -405,23 +405,31 @@ export function uploadAttachment(
   projectId: string,
   file: File,
   meetingMinutesId?: string,
-  link: { rfiId?: string } = {}
+  link: { rfiId?: string; taskId?: string } = {}
 ): Promise<AttachmentUploadResult> {
   const formData = new FormData();
   formData.append("file", file);
   if (meetingMinutesId) formData.append("meetingMinutesId", meetingMinutesId);
   if (link.rfiId) formData.append("rfiId", link.rfiId);
+  if (link.taskId) formData.append("taskId", link.taskId);
   return fetch(`${API_BASE}/projects/${projectId}/attachments`, {
     method: "POST",
     body: formData,
   }).then((res) => handle(res));
 }
 
+export interface MeetingActionImportResult {
+  added: string[];
+  addedTasks?: string[];
+  addedActions?: string[];
+  skippedDuplicates: number;
+}
+
 export function importMeetingActions(
   meetingId: string,
   fileName: string,
   actions: { action: string; ownerInMinutes: string; dueText: string }[]
-): Promise<{ added: string[]; skippedDuplicates: number }> {
+): Promise<MeetingActionImportResult> {
   return fetch(`${API_BASE}/meeting-minutes/${meetingId}/import-actions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

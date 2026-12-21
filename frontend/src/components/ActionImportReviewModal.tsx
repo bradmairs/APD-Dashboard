@@ -52,6 +52,13 @@ export default function ActionImportReviewModal({ preview, onConfirm, onClose }:
     }
   }
 
+  // Older servers don't send a destination: those were all the PM's actions.
+  const indexed = preview.candidates.map((c, i) => ({ c, i }));
+  const groups = {
+    task: indexed.filter(({ c }) => (c.destination ?? "task") === "task"),
+    action: indexed.filter(({ c }) => c.destination === "action"),
+  };
+
   const counts = {
     new: preview.candidates.filter((c) => c.state === "new").length,
     duplicate: preview.candidates.filter((c) => c.state === "duplicate").length,
@@ -67,24 +74,22 @@ export default function ActionImportReviewModal({ preview, onConfirm, onClose }:
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
             <span className="font-medium">{preview.fileName}</span> has {preview.found} action
-            {preview.found === 1 ? "" : "s"} in its action table.{" "}
+            {preview.found === 1 ? "" : "s"} in its action table:{" "}
             <span className="font-medium">
-              {preview.candidates.length} {preview.candidates.length === 1 ? "is" : "are"} assigned
-              to {preview.manager}
-            </span>
-            {preview.skippedOthers > 0 &&
-              ` and ${preview.skippedOthers} to others (not shown, won't be added)`}
-            .
+              {groups.task.length} for {preview.manager}
+            </span>{" "}
+            and <span className="font-medium">{groups.action.length} for others</span>.
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Tick the actions to add to Actions &amp; Decisions — they'll be owned by{" "}
-            {preview.manager} and linked to this meeting.
+            {preview.manager}'s actions go to <span className="font-medium">Tasks</span>; everyone
+            else's go to <span className="font-medium">Actions &amp; Decisions</span>, owned by the
+            person named in the minutes. All are linked to this meeting.
             {counts.duplicate > 0 && ` ${counts.duplicate} already on the project.`}
             {counts.closed > 0 && ` ${counts.closed} marked closed in the minutes.`}
           </p>
           {!isManager && (
             <p className="text-xs text-amber-700 dark:text-amber-400">
-              These are {preview.manager}'s actions — check with them if you're not sure which to add.
+              {preview.manager} is this project's manager — check with them if you're not sure which to add.
             </p>
           )}
           {error && (
@@ -107,41 +112,56 @@ export default function ActionImportReviewModal({ preview, onConfirm, onClose }:
             />
             Tick all
           </label>
-          <ul className="divide-y divide-slate-100 dark:divide-slate-700">
-            {preview.candidates.map((c, i) => {
-              const disabled = c.state === "duplicate";
-              const shared = c.ownerInMinutes && c.ownerInMinutes !== preview.manager;
-              return (
-                <li key={i}>
-                  <label
-                    className={`flex items-start gap-3 py-2.5 text-sm ${
-                      disabled ? "opacity-60" : "cursor-pointer"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected.has(i)}
-                      disabled={disabled}
-                      onChange={() => toggle(i)}
-                      className="h-4 w-4 mt-0.5 shrink-0"
-                    />
-                    <span className="min-w-0">
-                      <span className="text-slate-900 dark:text-slate-100">{c.action}</span>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {c.dueDate
-                          ? `Due ${formatDate(c.dueDate)}`
-                          : c.dueText
-                            ? `Due: ${c.dueText}`
-                            : "No due date"}
-                        {shared && ` · Owner in minutes: ${c.ownerInMinutes}`}
-                        {STATE_NOTES[c.state] && ` · ${STATE_NOTES[c.state]}`}
-                      </span>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          {(
+            [
+              ["task", `Tasks for ${preview.manager}`],
+              ["action", "Actions & Decisions for others"],
+            ] as const
+          ).map(([key, heading]) =>
+            groups[key].length === 0 ? null : (
+              <section key={key} className="pt-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {heading} <span className="tabular-nums">({groups[key].length})</span>
+                </h3>
+                <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+                  {groups[key].map(({ c, i }) => {
+                    const disabled = c.state === "duplicate";
+                    const showOwner =
+                      key === "action" ? true : !!c.ownerInMinutes && c.ownerInMinutes !== preview.manager;
+                    return (
+                      <li key={i}>
+                        <label
+                          className={`flex items-start gap-3 py-2.5 text-sm ${
+                            disabled ? "opacity-60" : "cursor-pointer"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selected.has(i)}
+                            disabled={disabled}
+                            onChange={() => toggle(i)}
+                            className="h-4 w-4 mt-0.5 shrink-0"
+                          />
+                          <span className="min-w-0">
+                            <span className="text-slate-900 dark:text-slate-100">{c.action}</span>
+                            <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              {c.dueDate
+                                ? `Due ${formatDate(c.dueDate)}`
+                                : c.dueText
+                                  ? `Due: ${c.dueText}`
+                                  : "No due date"}
+                              {showOwner && ` · Owner: ${c.ownerInMinutes || "not named"}`}
+                              {STATE_NOTES[c.state] && ` · ${STATE_NOTES[c.state]}`}
+                            </span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )
+          )}
         </div>
 
         <div className="p-6 pt-4 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-700">
@@ -161,7 +181,7 @@ export default function ActionImportReviewModal({ preview, onConfirm, onClose }:
           >
             {saving
               ? "Adding…"
-              : `Add ${selected.size} action${selected.size === 1 ? "" : "s"}`}
+              : `Add ${selected.size} item${selected.size === 1 ? "" : "s"}`}
           </button>
         </div>
       </div>

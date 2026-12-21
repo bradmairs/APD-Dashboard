@@ -19,8 +19,9 @@ export default function SuggestedActionList({
   return (
     <>
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Items assigned to you go to your project <strong>Tasks</strong>; everyone else's go to
-        the <strong>Actions &amp; Decisions</strong> register. Change any before adding.
+        Items for the Project Manager go to the project's <strong>Tasks</strong>; everyone
+        else's go to the <strong>Actions &amp; Decisions</strong> register. Change any before
+        adding.
       </p>
       {suggestions.map((s, i) => (
         <div key={i} className="flex items-start gap-2 text-xs">
@@ -46,7 +47,7 @@ export default function SuggestedActionList({
             aria-label={`Destination for "${s.title}"`}
             className="shrink-0 rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-1 py-0.5 text-xs"
           >
-            <option value="TASK">My task</option>
+            <option value="TASK">PM task</option>
             <option value="ACTION">Action</option>
           </select>
         </div>

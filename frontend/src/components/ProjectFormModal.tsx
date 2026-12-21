@@ -79,6 +79,12 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
   const [targetCompletionDate, setTargetCompletionDate] = useState(
     toDateInputValue(project?.targetCompletionDate ?? null)
   );
+  const [actualCompletionDate, setActualCompletionDate] = useState(
+    toDateInputValue(project?.actualCompletionDate ?? null)
+  );
+  const [defectsLiabilityMonths, setDefectsLiabilityMonths] = useState(
+    project?.defectsLiabilityMonths != null ? String(project.defectsLiabilityMonths) : ""
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,6 +134,10 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
         targetCompletionDate: targetCompletionDate
           ? new Date(targetCompletionDate).toISOString()
           : null,
+        actualCompletionDate: actualCompletionDate
+          ? new Date(actualCompletionDate).toISOString()
+          : null,
+        defectsLiabilityMonths: defectsLiabilityMonths.trim() === "" ? null : Number(defectsLiabilityMonths),
       }, templateId ? { templateId } : undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save project");
@@ -420,6 +430,45 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
                 onChange={(e) => setTargetCompletionDate(e.target.value)}
                 className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Actual Completion
+              </label>
+              <DateInput
+                value={actualCompletionDate}
+                onChange={(e) => setActualCompletionDate(e.target.value)}
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                When the works reached completion. Defects liability starts from here.
+              </p>
+            </div>
+            <div>
+              <label
+                htmlFor="dlp-months"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Defects Liability (months)
+              </label>
+              <input
+                id="dlp-months"
+                type="number"
+                min={0}
+                max={120}
+                step={1}
+                inputMode="numeric"
+                value={defectsLiabilityMonths}
+                onChange={(e) => setDefectsLiabilityMonths(e.target.value)}
+                placeholder="12"
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Leave blank for the standard 12 months.
+              </p>
             </div>
           </div>
 

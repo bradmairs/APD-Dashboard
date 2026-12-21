@@ -21,6 +21,7 @@ import DateInput from "./DateInput";
 
 interface Props {
   projectName: string;
+  projectManager?: string | null;
   meeting: MeetingMinutes | null;
   onClose: () => void;
   onSave: (data: Partial<MeetingMinutesInput>) => Promise<MeetingMinutes>;
@@ -69,6 +70,7 @@ function toDateInputValue(value: string | null): string {
 
 export default function MeetingMinutesFormModal({
   projectName,
+  projectManager,
   meeting,
   onClose,
   onSave,
@@ -135,7 +137,7 @@ export default function MeetingMinutesFormModal({
       if (draft.notes) setNotes(draft.notes);
       setDraftActions(draft.actions);
       setSelectedActions(new Set(draft.actions.map((_, i) => i)));
-      setActionDestinations(defaultDestinations(draft.actions, user?.name));
+      setActionDestinations(defaultDestinations(draft.actions, projectManager || user?.name));
       setWasGenerated(true);
     } catch (err) {
       setGenerateError(err instanceof Error ? err.message : "Failed to generate from transcript");

@@ -152,7 +152,12 @@ interface DashboardViewState {
   overdueOnly: boolean;
   projectManager: string;
   search: string;
+  hideDefectsLiability?: boolean;
+  hideClosed?: boolean;
 }
+
+// "Closed" projects: finished or cancelled.
+const CLOSED_STATUSES: ProjectStatus[] = ["COMPLETE", "CANCELLED"];
 
 const RAG_FILTERS: (RagStatus | "ALL")[] = ["ALL", "GREEN", "AMBER", "RED"];
 
@@ -172,6 +177,8 @@ function parseDashboardView(raw: unknown): Partial<DashboardViewState> | null {
   if (typeof v.overdueOnly === "boolean") view.overdueOnly = v.overdueOnly;
   if (typeof v.projectManager === "string") view.projectManager = v.projectManager;
   if (typeof v.search === "string") view.search = v.search;
+  if (typeof v.hideDefectsLiability === "boolean") view.hideDefectsLiability = v.hideDefectsLiability;
+  if (typeof v.hideClosed === "boolean") view.hideClosed = v.hideClosed;
   return view;
 }
 
@@ -216,6 +223,8 @@ export default function DashboardPage() {
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [pmFilter, setPmFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [hideDefectsLiability, setHideDefectsLiability] = useState(false);
+  const [hideClosed, setHideClosed] = useState(false);
   const [modalProject, setModalProject] = useState<Project | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [activeTab, setActiveTab] = useTabParam(DASHBOARD_TABS, "projects");
@@ -235,6 +244,8 @@ export default function DashboardPage() {
     if (view.overdueOnly !== undefined) setOverdueOnly(view.overdueOnly);
     if (view.projectManager !== undefined) setPmFilter(view.projectManager);
     if (view.search !== undefined) setSearch(view.search);
+    if (view.hideDefectsLiability !== undefined) setHideDefectsLiability(view.hideDefectsLiability);
+    if (view.hideClosed !== undefined) setHideClosed(view.hideClosed);
     if (view.tab && !searchParams.has("tab")) setActiveTab(view.tab);
     // Only on first arrival — later user changes are saved below.
   }, [user]);
@@ -251,6 +262,8 @@ export default function DashboardPage() {
       overdueOnly,
       projectManager: pmFilter,
       search,
+      hideDefectsLiability,
+      hideClosed,
     };
     const json = JSON.stringify(view);
     if (json === lastSavedViewRef.current) return;
@@ -265,7 +278,7 @@ export default function DashboardPage() {
         });
     }, 800);
     return () => clearTimeout(timer);
-  }, [activeTab, statusFilter, healthFilter, overdueOnly, pmFilter, search]);
+  }, [activeTab, statusFilter, healthFilter, overdueOnly, pmFilter, search, hideDefectsLiability, hideClosed]);
 
   useEffect(() => {
     setSavedViews(loadSavedViews());
@@ -463,9 +476,21 @@ export default function DashboardPage() {
     return Array.from(names).sort();
   }, [projects]);
 
+  const hiddenCounts = useMemo(
+    () => ({
+      dlp: projects.filter((p) => p.status === "DEFECTS_LIABILITY").length,
+      closed: projects.filter((p) => CLOSED_STATUSES.includes(p.status)).length,
+    }),
+    [projects]
+  );
+
   const filteredProjects = useMemo(() => {
     return projects.filter((p) => {
       if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+      // The hide buttons apply to "All" and the other chips; picking the
+      // hidden status's own chip still shows it.
+      if (hideDefectsLiability && p.status === "DEFECTS_LIABILITY" && statusFilter !== "DEFECTS_LIABILITY") return false;
+      if (hideClosed && CLOSED_STATUSES.includes(p.status) && statusFilter !== p.status) return false;
       if (healthFilter !== "ALL" && healthByProjectId[p.id]?.overall !== healthFilter) return false;
       if (pmFilter && p.projectManager !== pmFilter) return false;
       if (overdueOnly && !isProjectOverdue(p)) return false;
@@ -478,7 +503,7 @@ export default function DashboardPage() {
       }
       return true;
     });
-  }, [projects, statusFilter, healthFilter, pmFilter, overdueOnly, search, healthByProjectId]);
+  }, [projects, statusFilter, healthFilter, pmFilter, overdueOnly, search, healthByProjectId, hideDefectsLiability, hideClosed]);
 
   function applyView(viewId: string) {
     setSelectedViewId(viewId);
@@ -772,6 +797,38 @@ export default function DashboardPage() {
                     Overdue only ✕
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setHideDefectsLiability((v) => !v)}
+                  aria-pressed={hideDefectsLiability}
+                  title="Hide projects in their defects liability period"
+                  className={`text-sm rounded-full border px-3 py-1 transition-colors ${
+                    hideDefectsLiability
+                      ? "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-800"
+                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500"
+                  }`}
+                >
+                  {hideDefectsLiability ? "Defects Liability hidden" : "Hide Defects Liability"}
+                  {hideDefectsLiability && hiddenCounts.dlp > 0 && (
+                    <span className="ml-1.5 text-xs opacity-70 tabular-nums">{hiddenCounts.dlp}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHideClosed((v) => !v)}
+                  aria-pressed={hideClosed}
+                  title="Hide Complete and Cancelled projects"
+                  className={`text-sm rounded-full border px-3 py-1 transition-colors ${
+                    hideClosed
+                      ? "bg-green-100 text-green-800 border-green-300 dark:bg-green-900/40 dark:text-green-300 dark:border-green-800"
+                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500"
+                  }`}
+                >
+                  {hideClosed ? "Closed hidden" : "Hide Closed"}
+                  {hideClosed && hiddenCounts.closed > 0 && (
+                    <span className="ml-1.5 text-xs opacity-70 tabular-nums">{hiddenCounts.closed}</span>
+                  )}
+                </button>
                 <select
                   aria-label="Project manager"
                   value={pmFilter}

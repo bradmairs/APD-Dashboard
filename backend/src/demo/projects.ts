@@ -169,7 +169,7 @@ export function demoProjects(now: Date): DemoProjectSpec[] {
         name: "Southridge Reservoir Roof Replacement", description: "Replace a corroded reservoir roof structure (demo data).",
         assetType: "Reservoir", status: "DEFECTS_LIABILITY", projectNumber: "BP-29811", bpRefNo: "BP-29811", projectDirector: "R. Thompson",
         projectSponsor: "General Manager Operations", location: "Southridge", contractor: "Sample Constructions Pty Ltd", budget: 1200000,
-        latestApprovedBudget: 1260000, contingency: 100000, contractValue: 1145000, startDate: d(-520), targetCompletionDate: d(-120), actualCompletionDate: d(-130),
+        latestApprovedBudget: 1260000, contingency: 100000, contractValue: 1145000, startDate: d(-520), targetCompletionDate: d(-120), actualCompletionDate: d(-130), defectsLiabilityMonths: 24,
       },
       build: async (c) => {
         const { prisma, project: p, users: u, now } = c;

@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
-import { Task, TaskInput, TaskRecurrence, TaskStatus } from "../types";
+import { Attachment, Task, TaskInput, TaskRecurrence, TaskStatus } from "../types";
+import { TaskImageButton, TaskImageStrip } from "./TaskImages";
 import { ALL_TASK_RECURRENCES, TASK_RECURRENCE_LABELS, isTaskOverdue } from "../taskMeta";
 import { Icon } from "./icons";
 import DateInput from "./DateInput";
@@ -50,6 +51,11 @@ interface Props {
   ) => Promise<void>;
   onUpdate: (task: Task, changes: Partial<TaskInput>) => Promise<void>;
   onDelete: (task: Task) => Promise<void>;
+  // Project tasks only: the project's attachments (the ones with this
+  // task's id are shown as its images), and adding or removing an image.
+  attachments?: Attachment[];
+  onAttachImage?: (task: Task, file: File) => Promise<void>;
+  onDeleteImage?: (image: Attachment) => Promise<void>;
 }
 
 export default function TaskList({
@@ -59,7 +65,15 @@ export default function TaskList({
   onAdd,
   onUpdate,
   onDelete,
+  attachments,
+  onAttachImage,
+  onDeleteImage,
 }: Props) {
+  const imagesByTask = new Map<string, Attachment[]>();
+  for (const a of attachments ?? []) {
+    if (!a.taskId) continue;
+    imagesByTask.set(a.taskId, [...(imagesByTask.get(a.taskId) ?? []), a]);
+  }
   const [view, setView] = useState<BoardView>(() => loadView("tasks"));
   function changeView(v: BoardView) {
     setView(v);
@@ -181,6 +195,11 @@ export default function TaskList({
               <div>
                 <div className="font-medium text-slate-900 dark:text-slate-100">{t.title}</div>
                 {t.dueDate && <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Due {formatDisplayDate(t.dueDate)}</div>}
+                {(imagesByTask.get(t.id)?.length ?? 0) > 0 && (
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 inline-flex items-center gap-1">
+                    <Icon name="camera" className="w-3 h-3" /> {imagesByTask.get(t.id)!.length}
+                  </div>
+                )}
               </div>
             )}
           />
@@ -240,6 +259,7 @@ export default function TaskList({
                       </div>
                     </div>
                   ) : (
+                    <>
                     <div className="flex items-center gap-3">
                       <input
                         type="checkbox"
@@ -303,6 +323,7 @@ export default function TaskList({
                             : "border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
                         }`}
                       />
+                      {onAttachImage && <TaskImageButton onAttach={(file) => onAttachImage(task, file)} />}
                       <button
                         onClick={() => startEdit(task)}
                         className="icon-btn"
@@ -320,6 +341,10 @@ export default function TaskList({
                         <Icon name="trash" className="w-4 h-4" />
                       </button>
                     </div>
+                    <div className="pl-7">
+                      <TaskImageStrip images={imagesByTask.get(task.id) ?? []} onDelete={onDeleteImage} />
+                    </div>
+                    </>
                   )}
                 </li>
               );

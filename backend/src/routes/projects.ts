@@ -184,6 +184,20 @@ router.post(
       rfiId = rfi.id;
     }
 
+    // An image attached to one of this project's tasks.
+    let taskId: string | null = null;
+    if (typeof req.body.taskId === "string" && req.body.taskId) {
+      const task = await prisma.task.findFirst({
+        where: { id: req.body.taskId, projectId: req.params.id },
+        select: { id: true },
+      });
+      if (!task) return res.status(400).json({ error: "Task not found on this project" });
+      if (!req.file.mimetype.startsWith("image/")) {
+        return res.status(400).json({ error: "Only images can be attached to a task" });
+      }
+      taskId = task.id;
+    }
+
     const attachment = await prisma.attachment.create({
       data: {
         projectId: req.params.id,
@@ -193,6 +207,7 @@ router.post(
         size: req.file.size,
         meetingMinutesId,
         rfiId,
+        taskId,
         uploadedById: req.user!.sub,
         uploadedByName: req.user!.name,
       },
@@ -233,6 +248,8 @@ router.post("/", async (req, res) => {
     // createdById is server-assigned, never taken from the request body —
     // otherwise a client could claim a project was created by someone else.
     const { createdById, ...data } = req.body;
+    const dlpError = normaliseDlpMonths(data);
+    if (dlpError) return res.status(400).json({ error: dlpError });
     const managerError = await resolveProjectManager(data);
     if (managerError) return res.status(400).json({ error: managerError });
     const project = await prisma.project.create({
@@ -251,6 +268,23 @@ router.post("/", async (req, res) => {
   }
 });
 
+// Defects liability months: a whole number from 0 to 120, or blank (the
+// default of 12). Returns an error message, or null when it's fine.
+function normaliseDlpMonths(data: Record<string, unknown>): string | null {
+  if (!("defectsLiabilityMonths" in data)) return null;
+  const v = data.defectsLiabilityMonths;
+  if (v === null || v === undefined || v === "") {
+    data.defectsLiabilityMonths = null;
+    return null;
+  }
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > 120) {
+    return "Defects liability period must be a whole number of months from 0 to 120";
+  }
+  data.defectsLiabilityMonths = n;
+  return null;
+}
+
 router.put("/:id", async (req, res) => {
   const before = await prisma.project.findUnique({ where: { id: req.params.id } });
   if (!before) return res.status(404).json({ error: "Project not found" });
@@ -263,6 +297,8 @@ router.put("/:id", async (req, res) => {
   try {
     // createdById can't be reassigned through an edit.
     const { createdById, ...data } = req.body;
+    const dlpError = normaliseDlpMonths(data);
+    if (dlpError) return res.status(400).json({ error: dlpError });
     const managerError = await resolveProjectManager(data);
     if (managerError) return res.status(400).json({ error: managerError });
     const project = await prisma.project.update({
@@ -283,7 +319,7 @@ router.put("/:id", async (req, res) => {
       entityLabel: before.name,
       before: before as unknown as Record<string, unknown>,
       after: data as Record<string, unknown>,
-      fields: ["name","status","projectNumber","bpRefNo","assetType","projectManager","projectDirector","projectSponsor","location","contractor","consultant","trimFolder","budget","latestApprovedBudget","contingency","contractValue","startDate","targetCompletionDate","actualCompletionDate"],
+      fields: ["name","status","projectNumber","bpRefNo","assetType","projectManager","projectDirector","projectSponsor","location","contractor","consultant","trimFolder","budget","latestApprovedBudget","contingency","contractValue","startDate","targetCompletionDate","actualCompletionDate","defectsLiabilityMonths"],
       user: req.user!,
     });
     res.json(project);

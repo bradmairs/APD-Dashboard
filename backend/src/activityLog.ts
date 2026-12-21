@@ -49,6 +49,7 @@ const STATUS_LABELS: Record<string, string> = {
   DESIGN: "Design",
   TENDER: "Tender",
   CONSTRUCTION: "Construction",
+  PROJECT_COMPLETION: "Project Completion",
   DEFECTS_LIABILITY: "Defects Liability",
   COMPLETE: "Complete",
   ON_HOLD: "On Hold",
@@ -78,9 +79,10 @@ const PROJECT_FIELD_LABELS: Record<string, string> = {
   startDate: "start date",
   targetCompletionDate: "approved completion target",
   actualCompletionDate: "actual completion date",
+  defectsLiabilityMonths: "defects liability period (months)",
 };
 
-const NUMERIC_FIELDS = new Set(["budget", "latestApprovedBudget", "contractValue"]);
+const NUMERIC_FIELDS = new Set(["budget", "latestApprovedBudget", "contractValue", "defectsLiabilityMonths"]);
 const DATE_FIELDS = new Set([
   "startDate",
   "targetCompletionDate",

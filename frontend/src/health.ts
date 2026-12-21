@@ -72,6 +72,12 @@ function scheduleHealth(project: Project, eotClaims: EotClaim[]): RagResult {
   if (!effectiveTarget || !project.startDate) {
     return { status: "GREEN", reason: "No approved completion target set." };
   }
+  if (project.actualCompletionDate) {
+    return {
+      status: "GREEN",
+      reason: `Completed ${formatDate(project.actualCompletionDate)}, so the schedule is no longer tracked against the target.`,
+    };
+  }
   if (STATUSES_EXEMPT_FROM_OVERDUE.includes(project.status)) {
     return {
       status: "GREEN",
