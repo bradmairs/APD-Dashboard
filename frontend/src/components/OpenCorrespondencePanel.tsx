@@ -53,7 +53,7 @@ export default function OpenCorrespondencePanel({ items, limit = 8 }: Props) {
                     </div>
                     {item.project && (
                       <Link
-                        to={`/projects/${item.project.id}`}
+                        to={`/projects/${item.project.id}?tab=quality&section=correspondence`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                       >
                         {item.project.name}

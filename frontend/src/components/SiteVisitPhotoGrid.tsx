@@ -142,7 +142,7 @@ export default function SiteVisitPhotoGrid({ photos, onUpload, onDelete, onSyncT
                   {syncingId === photo.id ? "…" : "!"}
                 </button>
               )}
-              <button
+              <button data-edit
                 type="button"
                 onClick={() => handleDelete(photo)}
                 className="absolute -top-1.5 -right-1.5 w-5 h-5 flex items-center justify-center rounded-full bg-red-600 text-white text-xs opacity-0 group-hover:opacity-100 focus:opacity-100"

@@ -45,7 +45,7 @@ export default function LinkedFiles({
         <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</div>
         {onUpload && (
           <>
-            <button
+            <button data-edit
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}

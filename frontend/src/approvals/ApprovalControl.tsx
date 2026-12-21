@@ -57,7 +57,7 @@ export default function ApprovalControl({
         </span>
       )}
       {!isViewer && (!latest || latest.status !== "PENDING") && (
-        <button type="button" onClick={() => setOpen(true)} className="text-[11px] text-blue-700 dark:text-blue-300 hover:underline">
+        <button data-edit type="button" onClick={() => setOpen(true)} className="text-[11px] text-blue-700 dark:text-blue-300 hover:underline">
           {latest ? "Ask again" : "Request approval"}
         </button>
       )}

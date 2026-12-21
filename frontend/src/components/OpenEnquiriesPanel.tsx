@@ -53,7 +53,7 @@ export default function OpenEnquiriesPanel({ enquiries, limit = 8 }: Props) {
                   </div>
                   {enquiry.project && (
                     <Link
-                      to={`/projects/${enquiry.project.id}`}
+                      to={`/projects/${enquiry.project.id}?tab=site&section=enquiries`}
                       className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                     >
                       {enquiry.project.name}

@@ -55,7 +55,7 @@ export default function ExpiringInsuranceWarrantiesPanel({ items, limit = 8 }: P
                     </div>
                     {item.project && (
                       <Link
-                        to={`/projects/${item.project.id}`}
+                        to={`/projects/${item.project.id}?tab=budget&section=insurance-warranties`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 block"
                       >
                         {item.project.name}

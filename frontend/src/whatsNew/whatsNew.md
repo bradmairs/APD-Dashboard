@@ -1,44 +1,28 @@
-<!-- version: 5.4.0 -->
-<!-- label: Defects liability, task photos -->
+<!-- version: 5.4.1 -->
+<!-- label: Faster to find, safer to edit -->
 <!-- date: 2026-12-21 -->
 # What's new in the dashboard
 
-**Projects no longer look late once the works are finished, you can record the defects liability period, and tasks can now have photos.**
+**Search and links now take you straight to the right section, and you won't lose your typing if you get signed out.**
 
-## Actual completion and defects liability
+## Straight to the right place
 
-Click **Edit** on a project to find two new fields:
+- Pick a result in **Search** (Ctrl+K, or ⌘K on a Mac) and the project opens at that section, such as its RFIs or variations.
+- **Search** now finds **Ideas & Notes** too, by title, text or tag.
+- Clicking an item in the dashboard lists, **My week** or your notifications does the same.
+- Open a link while signed out and you'll go to that page once you've signed in.
 
-- **Actual Completion**: the date the works were finished.
-- **Defects Liability (months)**: leave it blank for the usual 12 months, or enter the period in the contract.
+## Signed out while filling in a form?
 
-Once a project is finished (or in Project Completion, Defects Liability, Complete or Cancelled), **At a glance** stops counting time against the target: it shows 100% and whether it finished on time, never "overdue". A new **Defects liability** bar shows how far through the period the project is and when it ends.
+A message now appears at the top of the page. Click **Sign in**, which opens in a new tab, then come back and press **Save** again. What you typed is still there.
 
-![At a glance for a finished project: time elapsed at 100% on time, and the defects liability period with its end date](defects-liability-glance.webp)
+![The signed-out message above a half-filled risk form, with a Sign in button](signed-out-message.webp)
 
-## Hide Defects Liability and Closed projects
+## Clearer messages
 
-On the main dashboard, click **Hide Defects Liability** or **Hide Closed** (Complete and Cancelled) to tidy the project list. Click again to show them. The dashboard remembers your choice.
+- If a date or amount can't be right, such as the year 202 instead of 2026, the form tells you what to check.
+- If a page can't load, you'll see what to do next instead of a blank screen.
 
-![The two hide buttons beside the health and manager filters](hide-dlp-closed.webp)
+## View-only accounts
 
-## Photos on tasks
-
-On a project's **Tasks**, click the camera icon on a task to attach one or more images, such as a site photo or a marked-up screenshot. They show as small pictures under the task: click one to see it full size, download it or delete it.
-
-![A task with two site photos attached](task-images.webp)
-
-## Meeting actions go to the right place
-
-When you attach Word minutes to a meeting, the dashboard now offers **every** action in the minutes' action table:
-
-- the **project manager's own** actions are added to the project's **Tasks**;
-- **everyone else's** are added to **Actions & Decisions**, with the person named in the minutes as the owner.
-
-You still tick which ones to add. The AI suggestions from meeting notes work the same way.
-
-![Confirming actions from the minutes, split into the project manager's tasks and actions for others](minutes-actions-routing.webp)
-
-## Cash flow entries start as Forecast
-
-When you add a cash flow entry, the type now starts as **Forecast**. Change it to **Actual** when you're recording money spent.
+If you have a view-only account, you no longer see the add, edit and delete buttons. You can still open and read everything.

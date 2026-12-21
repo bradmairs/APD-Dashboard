@@ -49,7 +49,7 @@ export default function ExpiringTrainingPanel({ records, limit = 8 }: Props) {
                     </div>
                     {record.project && (
                       <Link
-                        to={`/projects/${record.project.id}`}
+                        to={`/projects/${record.project.id}?tab=site&section=training-records`}
                         className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 block truncate"
                       >
                         {record.project.name}

@@ -77,7 +77,7 @@ export default function PerformanceReviewsPanel({ items, onCreate, onUpdate, onD
         </h2>
         <div className="flex items-center gap-2">
           <AutoExportCsvButton filename="performance-reviews" rows={items} />
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >

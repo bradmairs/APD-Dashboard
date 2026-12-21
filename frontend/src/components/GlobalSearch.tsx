@@ -20,46 +20,48 @@ const DEBOUNCE_MS = 250;
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const SHORTCUT_LABEL = IS_MAC ? "⌘K" : "Ctrl+K";
 
-// Which project tab each result type lives on, so a result opens that tab.
-// A type left out defaults to "overview" (stakeholders, actions, meeting
-// minutes all live there).
-const RESULT_TAB: Record<string, string> = {
-  risk: "quality",
-  action: "overview",
-  rfi: "quality",
-  defect: "quality",
-  variation: "budget",
-  document: "quality",
-  correspondence: "quality",
-  subcontractor: "budget",
-  tender: "procurement",
-  task: "schedule",
-  milestone: "schedule",
-  eot: "schedule",
-  delay: "schedule",
-  checklist: "schedule",
-  procurementChecklist: "procurement",
-  contract: "budget",
-  paymentClaim: "budget",
-  insurance: "budget",
-  permit: "budget",
-  performanceReview: "budget",
-  environmentalMonitoring: "quality",
-  safetyInspection: "quality",
-  sqe: "quality",
-  siteVisit: "site",
-  enquiry: "site",
-  archiveLink: "site",
-  lessonLearned: "site",
-  trainingRecord: "site",
-  toolboxTalk: "site",
+// The project tab and section each result type lives in, so a result opens
+// right at its register.
+const RESULT_PLACE: Record<string, [tab: string, section: string]> = {
+  action: ["overview", "actions"],
+  stakeholder: ["overview", "stakeholders"],
+  meetingMinutes: ["overview", "meeting-minutes"],
+  note: ["overview", "notes"],
+  task: ["schedule", "tasks"],
+  milestone: ["schedule", "milestones"],
+  eot: ["schedule", "eot-claims"],
+  delay: ["schedule", "delays"],
+  checklist: ["schedule", "checklist"],
+  procurementChecklist: ["procurement", "procurement-checklist"],
+  tender: ["procurement", "tender-packages"],
+  contract: ["budget", "contracts"],
+  variation: ["budget", "variations"],
+  paymentClaim: ["budget", "payment-claims"],
+  insurance: ["budget", "insurance-warranties"],
+  permit: ["budget", "permits"],
+  subcontractor: ["budget", "subcontractors"],
+  performanceReview: ["budget", "performance-reviews"],
+  risk: ["quality", "risks"],
+  sqe: ["quality", "sqe"],
+  environmentalMonitoring: ["quality", "environmental-monitoring"],
+  safetyInspection: ["quality", "safety-inspections"],
+  defect: ["quality", "defects"],
+  rfi: ["quality", "rfis"],
+  document: ["quality", "documents"],
+  correspondence: ["quality", "correspondence"],
+  siteVisit: ["site", "site-visits"],
+  enquiry: ["site", "enquiries"],
+  archiveLink: ["site", "archive-links"],
+  lessonLearned: ["site", "lessons-learned"],
+  trainingRecord: ["site", "training-records"],
+  toolboxTalk: ["site", "toolbox-talks"],
 };
 
 function resultHref(item: SearchResult): string {
   if (!item.projectId && item.type === "lessonLearned") return "/lessons-learned";
-  const tab = RESULT_TAB[item.type];
-  return tab && tab !== "overview"
-    ? `/projects/${item.projectId}?tab=${tab}`
+  const place = RESULT_PLACE[item.type];
+  return place
+    ? `/projects/${item.projectId}?tab=${place[0]}&section=${place[1]}`
     : `/projects/${item.projectId}`;
 }
 

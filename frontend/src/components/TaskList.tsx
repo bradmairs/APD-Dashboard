@@ -262,6 +262,7 @@ export default function TaskList({
                     <>
                     <div className="flex items-center gap-3">
                       <input
+                        data-edit
                         type="checkbox"
                         checked={task.status === "DONE"}
                         onChange={(e) =>
@@ -354,7 +355,7 @@ export default function TaskList({
         </>
       )}
 
-      <form onSubmit={handleAdd} className="flex flex-wrap gap-2">
+      <form data-edit onSubmit={handleAdd} className="flex flex-wrap gap-2">
         <input
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}

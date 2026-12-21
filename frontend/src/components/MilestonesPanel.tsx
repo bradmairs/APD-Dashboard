@@ -83,7 +83,7 @@ export default function MilestonesPanel({
         </div>
         <div className="flex items-center gap-2">
           <AutoExportCsvButton filename="milestones" rows={milestones} />
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >
@@ -102,7 +102,7 @@ export default function MilestonesPanel({
                 <li key={milestone.id} className="py-3">
                   <div className="flex items-start gap-3">
                     <div className="flex flex-col shrink-0 pt-0.5">
-                      <button
+                      <button data-edit
                         onClick={() => onReorder(milestone, "up")}
                         disabled={index === 0}
                         className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed leading-none text-xs"
@@ -110,7 +110,7 @@ export default function MilestonesPanel({
                       >
                         ▲
                       </button>
-                      <button
+                      <button data-edit
                         onClick={() => onReorder(milestone, "down")}
                         disabled={index === milestones.length - 1}
                         className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed leading-none text-xs"

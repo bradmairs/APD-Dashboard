@@ -114,7 +114,7 @@ export default function TrimLinksPanel({ projects }: Props) {
             <p className="text-xs text-slate-500 dark:text-slate-400">{meta.subtitle}</p>
           </div>
           {!isViewer && (
-            <button
+            <button data-edit
               onClick={() => setEditing({ kind, link: null })}
               className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 shrink-0"
             >

@@ -13,7 +13,7 @@ export default function ShareLinkButton({ entityType, entityId, label }: { entit
   if (isViewer) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="icon-btn" title="Share with a contractor" aria-label={`Share ${label} with a contractor`}>
+      <button data-edit type="button" onClick={() => setOpen(true)} className="icon-btn" title="Share with a contractor" aria-label={`Share ${label} with a contractor`}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
           <path d="M10 14a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 5.43" />
           <path d="M14 10a5 5 0 0 0-7.07 0L4.1 12.83a5 5 0 0 0 7.07 7.07l1.33-1.33" />

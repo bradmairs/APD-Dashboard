@@ -109,7 +109,7 @@ export default function VariationsPanel({ contracts,
             </span>
           )}
           {variations.length > 0 && (
-            <button
+            <button data-edit
               onClick={() => selection.toggleAll(variations.map((v) => v.id))}
               className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
             >
@@ -147,7 +147,7 @@ export default function VariationsPanel({ contracts,
               notes: variation.notes ?? "",
             }))}
           />
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >

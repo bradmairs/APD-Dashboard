@@ -136,7 +136,7 @@ export default function ProjectProgressStrip({ project, cashFlowEntries, revised
       </div>
       {marks.length > 0 && (
         <div className="pt-1">
-          <div className={`relative mx-3 ${lowered.some(Boolean) ? "h-20" : "h-14"}`}>
+          <div className={`relative mx-8 ${lowered.some(Boolean) ? "h-20" : "h-14"}`}>
             <div className="absolute left-0 right-0 top-[22px] h-0.5 rounded bg-slate-200 dark:bg-slate-700" />
             {marks.map((m, i) => (
               <div

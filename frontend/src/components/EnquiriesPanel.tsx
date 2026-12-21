@@ -85,7 +85,7 @@ export default function EnquiriesPanel({ enquiries, onCreate, onUpdate, onDelete
         </div>
         <div className="flex items-center gap-2">
           <AutoExportCsvButton filename="community-enquiries" rows={enquiries} />
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >

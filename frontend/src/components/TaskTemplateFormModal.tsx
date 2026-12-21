@@ -150,7 +150,7 @@ export default function TaskTemplateFormModal({ template, onClose, onSave }: Pro
               <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
                 Task items
               </label>
-              <button
+              <button data-edit
                 type="button"
                 onClick={() => setItems((prev) => [...prev, newDraftItem()])}
                 className="text-xs text-blue-600 dark:text-blue-400 hover:underline"

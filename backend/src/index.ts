@@ -1,3 +1,5 @@
+// First: it must patch Express before any router below is created.
+import { errorHandler } from "./asyncErrors";
 import compression from "compression";
 import { batchRouter } from "./routes/batch";
 import approvalsRouter from "./routes/approvals";
@@ -8,11 +10,10 @@ import governanceRouter from "./routes/governance";
 import shareLinksRouter from "./routes/shareLinks";
 import publicShareRouter from "./routes/publicShare";
 import adminSettingsRouter, { demoStatusRouter } from "./routes/adminSettings";
-import express, { ErrorRequestHandler } from "express";
+import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import multer from "multer";
 import cron from "node-cron";
 import { sendDigestEmails } from "./digest";
 import authRouter from "./routes/auth";
@@ -61,6 +62,8 @@ import trimLinksRouter from "./routes/trimLinks";
 import { tenderSubmissionsRouter } from "./routes/tenderSubmissions";
 import { amendmentsRouter } from "./routes/projectHistory";
 import sharePointRouter from "./routes/sharepoint";
+import { prisma } from "./prisma";
+import { rejectImpossibleDates } from "./requestBody";
 import { requireAuth } from "./middleware/requireAuth";
 import { requireAdmin } from "./middleware/requireAdmin";
 import { blockViewerMutations } from "./middleware/blockViewerMutations";
@@ -100,9 +103,16 @@ app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(compression());
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
+app.use(rejectImpossibleDates);
 
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
+// Also checks the database, so Docker's healthcheck notices when it's gone.
+app.get("/api/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "database unavailable" });
+  }
 });
 
 // Deployment settings the frontend needs. TRIM_RECORD_URL turns TRIM
@@ -183,26 +193,28 @@ app.use("/api/history", requireAuth, historyRouter);
 app.use("/api/notes", readOnlyGuarded, notesRouter);
 app.use("/api/governance", readOnlyGuarded, governanceRouter);
 
-// Catches multer's file-size/file-type rejections (thrown before any route
-// handler runs) and reports them as clean JSON instead of Express's default
-// HTML error page. Also the app-wide fallback for anything else thrown or
-// passed to next(err) — those messages (Prisma errors, programming bugs,
-// ...) are never safe to hand straight to the client, so only multer's own
-// deliberately user-facing messages are ever echoed back; everything else
-// is logged here and reported generically.
-const handleUploadErrors: ErrorRequestHandler = (err, _req, res, next) => {
-  if (res.headersSent) return next(err);
-  if (err instanceof multer.MulterError) {
-    return res.status(400).json({ error: err.message });
-  }
-  console.error(err);
-  res.status(500).json({ error: "Something went wrong. Please try again." });
-};
-app.use(handleUploadErrors);
+// Turns anything thrown by a route (upload rejections, invalid values,
+// unexpected errors) into clean JSON — see asyncErrors.ts.
+app.use(errorHandler);
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`APD dashboard API listening on port ${port}`);
 });
+
+// Last line of defence for errors outside a request (a background job, a
+// fire-and-forget call): log it and keep serving, rather than ending the
+// process and signing everyone's work out from under them.
+process.on("unhandledRejection", (err) => console.error("Unhandled rejection:", err));
+
+// `docker compose up -d` stops the old container with SIGTERM: finish the
+// requests in progress before exiting, so nobody's save is cut off.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    server.close(() => process.exit(0));
+    server.closeIdleConnections();
+    setTimeout(() => process.exit(0), 8000).unref();
+  });
+}
 
 // Fires every day at the configured time (server-local time zone, default
 // 7am) and no-ops unless SMTP_HOST is set — see digest.ts. A bad

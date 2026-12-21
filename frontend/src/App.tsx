@@ -5,6 +5,8 @@ import { AuthProvider } from "./auth/AuthContext";
 import { ThemeProvider } from "./theme/ThemeContext";
 import { UndoToastProvider } from "./undo/UndoToastContext";
 import { ConfirmProvider } from "./confirm/ConfirmContext";
+import ErrorBoundary from "./components/ErrorBoundary";
+import SessionEndedBar from "./components/SessionEndedBar";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import AdminRoute from "./auth/AdminRoute";
 import LoginPage from "./pages/LoginPage";
@@ -26,6 +28,7 @@ const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const LessonsLearnedPage = lazy(() => import("./pages/LessonsLearnedPage"));
 const ToolSuggestionsPage = lazy(() => import("./pages/ToolSuggestionsPage"));
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const TaskTemplatesPage = lazy(() => import("./pages/TaskTemplatesPage"));
 
 // Only the path, not ?tab= changes, so switching tabs doesn't jump the page.
@@ -45,6 +48,11 @@ function PageFallback() {
   );
 }
 
+function PageErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+}
+
 function Protected({ children }: { children: ReactNode }) {
   return <ProtectedRoute>{children}</ProtectedRoute>;
 }
@@ -56,6 +64,8 @@ export default function App() {
         <UndoToastProvider>
           <ConfirmProvider>
             <ScrollToTop />
+            <SessionEndedBar />
+            <PageErrorBoundary>
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
@@ -122,8 +132,10 @@ export default function App() {
                     </AdminRoute>
                   }
                 />
+                <Route path="*" element={<Protected><NotFoundPage /></Protected>} />
               </Routes>
             </Suspense>
+            </PageErrorBoundary>
           </ConfirmProvider>
         </UndoToastProvider>
       </AuthProvider>

@@ -124,7 +124,7 @@ export default function ProjectHistory({ projectId, readOnly }: { projectId: str
             </p>
           </div>
           {!readOnly && (
-            <button
+            <button data-edit
               onClick={() => setEditing("new")}
               className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
             >

@@ -345,8 +345,8 @@ export default function TodayAndUpcomingPanel({
                         <Link
                           to={
                             item.kind === "TASK"
-                              ? `/projects/${item.project.id}?tab=schedule`
-                              : `/projects/${item.project.id}`
+                              ? `/projects/${item.project.id}?tab=schedule&section=tasks`
+                              : `/projects/${item.project.id}?tab=overview&section=actions`
                           }
                           className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block"
                         >

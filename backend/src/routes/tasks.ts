@@ -1,8 +1,8 @@
-import fs from "fs";
-import { attachmentFilePath } from "../upload";
+import { deleteWithFiles } from "../attachmentFiles";
 import { Request, Response, Router } from "express";
 import { Task, TaskRecurrence } from "@prisma/client";
 import { prisma } from "../prisma";
+import { TASK_FIELDS, TaskData, hasText, pickFields } from "../requestBody";
 import { describeTaskUpdate, logActivity } from "../activityLog";
 
 const projectTasksRouter = Router({ mergeParams: true });
@@ -23,9 +23,10 @@ projectTasksRouter.get(
 projectTasksRouter.post(
   "/",
   async (req: Request<ProjectParams>, res: Response) => {
+    if (!hasText(req.body?.title)) return res.status(400).json({ error: "Give the task a title" });
     try {
       const task = await prisma.task.create({
-        data: { ...req.body, projectId: req.params.projectId },
+        data: { ...(pickFields(req.body, TASK_FIELDS) as TaskData), projectId: req.params.projectId },
         include: { project: { select: { id: true, name: true } } },
       });
       await logActivity({
@@ -56,9 +57,10 @@ tasksRouter.get("/portfolio", async (_req, res) => {
 });
 
 tasksRouter.post("/portfolio", async (req, res) => {
+  if (!hasText(req.body?.title)) return res.status(400).json({ error: "Give the task a title" });
   try {
     const task = await prisma.task.create({
-      data: { ...req.body, projectId: null },
+      data: { ...(pickFields(req.body, TASK_FIELDS) as TaskData), projectId: null },
     });
     await logActivity({
       projectId: null,
@@ -84,21 +86,25 @@ tasksRouter.get("/upcoming", async (_req, res) => {
 });
 
 // Advances a due date by one recurrence interval, from the task's current
-// due date if it has one or from now otherwise. Month-end due dates (e.g.
-// the 31st) roll over correctly since JS Date normalizes an out-of-range
-// day-of-month by carrying into the following month.
-function nextDueDate(from: Date | null, recurrence: TaskRecurrence): Date {
+// due date if it has one or from now otherwise. A day the next month doesn't
+// have becomes its last day (31 January → 28 February, not 3 March).
+export function nextDueDate(from: Date | null, recurrence: TaskRecurrence): Date {
   const next = from ? new Date(from) : new Date();
   switch (recurrence) {
     case "DAILY":
-      next.setDate(next.getDate() + 1);
+      next.setUTCDate(next.getUTCDate() + 1);
       break;
     case "WEEKLY":
-      next.setDate(next.getDate() + 7);
+      next.setUTCDate(next.getUTCDate() + 7);
       break;
-    case "MONTHLY":
-      next.setMonth(next.getMonth() + 1);
+    case "MONTHLY": {
+      const day = next.getUTCDate();
+      next.setUTCDate(1);
+      next.setUTCMonth(next.getUTCMonth() + 1);
+      const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+      next.setUTCDate(Math.min(day, lastDay));
       break;
+    }
   }
   return next;
 }
@@ -134,6 +140,9 @@ tasksRouter.put("/:id", async (req, res) => {
     include: { project: { select: { id: true, name: true } } },
   });
   if (!before) return res.status(404).json({ error: "Task not found" });
+  if (req.body?.title !== undefined && !hasText(req.body.title)) {
+    return res.status(400).json({ error: "Give the task a title" });
+  }
 
   const projectId = before.project?.id ?? null;
   const projectName = before.project?.name ?? "Portfolio";
@@ -141,7 +150,7 @@ tasksRouter.put("/:id", async (req, res) => {
   try {
     const task = await prisma.task.update({
       where: { id: req.params.id },
-      data: req.body,
+      data: pickFields(req.body, TASK_FIELDS),
     });
     await logActivity({
       projectId,
@@ -179,14 +188,7 @@ tasksRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted task "${task.title}"`,
   });
-  // The task's images go with it (the rows cascade; the files are removed
-  // here).
-  const images = await prisma.attachment.findMany({
-    where: { taskId: task.id },
-    select: { projectId: true, storedFilename: true },
-  });
-  await prisma.task.delete({ where: { id: req.params.id } });
-  for (const img of images) fs.unlink(attachmentFilePath(img.projectId, img.storedFilename), () => {});
+  await deleteWithFiles({ taskId: task.id }, () => prisma.task.delete({ where: { id: task.id } }));
   res.status(204).send();
 });
 

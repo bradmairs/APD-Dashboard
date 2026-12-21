@@ -156,7 +156,7 @@ export default function RisksPanel({ risks, onCreate, onUpdate, onDelete }: Prop
             </span>
           )}
           {risks.length > 0 && (
-            <button
+            <button data-edit
               onClick={() => selection.toggleAll(sorted.map((r) => r.id))}
               className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
             >
@@ -204,7 +204,7 @@ export default function RisksPanel({ risks, onCreate, onUpdate, onDelete }: Prop
             onImportRow={onCreate}
             onImported={async () => {}}
           />
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >

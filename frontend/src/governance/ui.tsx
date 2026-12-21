@@ -14,7 +14,7 @@ export function projectLink(projectId: string, tab: string, section?: string) {
 
 export function Card({ id, title, subtitle, actions, children }: { id?: string; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} className="card p-4 sm:p-5 scroll-mt-28">
+    <section id={id} className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h2>

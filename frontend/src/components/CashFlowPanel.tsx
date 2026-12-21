@@ -113,7 +113,7 @@ export default function CashFlowPanel({
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           Cash Flow
         </h2>
-        <button
+        <button data-edit
           onClick={openCreate}
           className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
         >
@@ -188,7 +188,7 @@ export default function CashFlowPanel({
                   <span className="text-slate-900 dark:text-slate-100">
                     {formatCurrency(entry.amount)}
                   </span>
-                  <button
+                  <button data-edit
                     onClick={() => handleToggleType(entry)}
                     className={`text-xs hover:underline ${
                       entry.type === "FORECAST"

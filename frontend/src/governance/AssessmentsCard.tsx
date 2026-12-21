@@ -308,7 +308,7 @@ export default function AssessmentsCard({
 
 function Section({ id, n, title, sub, children }: { id?: string; n: number; title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div id={id} className="scroll-mt-28">
+    <div id={id}>
       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
         <span className="inline-flex items-center justify-center w-5 h-5 mr-1.5 rounded-full bg-navy-700 text-white text-[11px] dark:bg-blue-600">{n}</span>
         {title}

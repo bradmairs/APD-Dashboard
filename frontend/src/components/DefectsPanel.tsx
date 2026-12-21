@@ -97,7 +97,7 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
             </span>
           )}
           {defects.length > 0 && (
-            <button
+            <button data-edit
               onClick={() => selection.toggleAll(sorted.map((d) => d.id))}
               className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
             >
@@ -137,7 +137,7 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
               notes: defect.notes ?? "",
             }))}
           />
-          <button
+          <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
           >

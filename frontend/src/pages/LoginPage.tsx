@@ -15,8 +15,9 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const from = (location.state as { from?: string } | null)?.from || "/";
+
   if (!loading && user) {
-    const from = (location.state as { from?: string })?.from || "/";
     return <Navigate to={from} replace />;
   }
 
@@ -27,14 +28,14 @@ export default function LoginPage() {
     try {
       if (challengeToken) {
         await completeTwoFactor(challengeToken, code);
-        navigate("/", { replace: true });
+        navigate(from, { replace: true });
       } else {
         const challenge = await login(email, password);
         if (challenge) {
           setChallengeToken(challenge.challengeToken);
           setCode("");
         } else {
-          navigate("/", { replace: true });
+          navigate(from, { replace: true });
         }
       }
     } catch (err) {

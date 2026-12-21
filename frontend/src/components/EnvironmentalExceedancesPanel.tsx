@@ -50,7 +50,7 @@ export default function EnvironmentalExceedancesPanel({ records, limit = 8 }: Pr
                 </div>
                 {record.project && (
                   <Link
-                    to={`/projects/${record.project.id}`}
+                    to={`/projects/${record.project.id}?tab=quality&section=environmental-monitoring`}
                     className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-0.5 inline-block truncate"
                   >
                     {record.project.name}

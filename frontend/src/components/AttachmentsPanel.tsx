@@ -40,7 +40,7 @@ export default function AttachmentsPanel({ attachments, onUpload, onDelete }: Pr
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           Attachments
         </h2>
-        <button
+        <button data-edit
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
           className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"

@@ -146,7 +146,7 @@ export default function TwoFactorModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 bg-navy-800/40 backdrop-blur-[2px] flex items-center justify-center p-4 z-50 animate-fade-in">
-      <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto">
         {step === "intro" && (
           <form onSubmit={handleStart} className="p-6 space-y-4">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">

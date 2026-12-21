@@ -234,6 +234,11 @@ paymentClaimsRouter.delete("/:id", async (req, res) => {
     action: `deleted payment claim "${claim.claimNumber}"`,
   });
   await prisma.paymentClaim.delete({ where: { id: req.params.id } });
+  // Nothing left to decide: take it out of the approver's queue.
+  await prisma.approvalRequest.updateMany({
+    where: { entityType: "paymentClaim", entityId: req.params.id, status: "PENDING" },
+    data: { status: "CANCELLED", decidedAt: new Date() },
+  });
   res.status(204).send();
 });
 

@@ -120,7 +120,7 @@ export default function RiskHeatMap({ risks, showProject = false }: { risks: Ris
           {pickedRisks.map((r) => (
             <li key={r.id} className="text-sm">
               {showProject && r.project ? (
-                <Link to={`/projects/${r.project.id}?tab=quality`} className="text-blue-700 dark:text-blue-300 hover:underline">
+                <Link to={`/projects/${r.project.id}?tab=quality&section=risks`} className="text-blue-700 dark:text-blue-300 hover:underline">
                   {r.title}
                 </Link>
               ) : (
