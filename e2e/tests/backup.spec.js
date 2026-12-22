@@ -5,7 +5,12 @@ import { API, as, check } from "./helpers.js";
 
 const restoreTool = (...args) =>
   execFileSync("node", ["dist/restoreBackup.js", ...args], { cwd: "../backend", env: { ...process.env, ...env }, encoding: "utf8" });
-const healthy = () => expect.poll(() => fetch(`${API}/api/health`).then((r) => r.ok, () => false)).toBe(true);
+// The server is still running here (the restore script stops it), so wait for
+// it to replace every connection the swap cut off, not just the first.
+const healthy = () =>
+  expect
+    .poll(async () => (await Promise.all(Array.from({ length: 30 }, () => fetch(`${API}/api/health`).then((r) => r.ok, () => false)))).every(Boolean), { timeout: 30_000 })
+    .toBe(true);
 
 test("back up, restore, and undo the restore", async () => {
   const admin = await as("admin");
