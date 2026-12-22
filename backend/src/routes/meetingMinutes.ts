@@ -1,7 +1,8 @@
 import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { ImportItem, addMinutesActions, parseImportItem, previewMinutesActions } from "../minutesActionImport";
-import { canReadMinutes, minutesHtml, readMinutes, typedHtml } from "../minutesReader";
+import { Reading, findReading, startReading, waitForReading } from "../minutesFiles";
+import { canReadMinutes, readMinutes, typedHtml } from "../minutesReader";
 import { prisma } from "../prisma";
 import { describeMeetingMinutesUpdate, logActivity } from "../activityLog";
 import { attachmentFilePath, minutesUpload } from "../upload";
@@ -70,14 +71,31 @@ projectMeetingMinutesRouter.post("/", async (req: Request<ProjectParams>, res: R
   res.status(201).json(meeting);
 });
 
+// A scan can take a while: 202 says how far it is, and the form asks again below.
+async function sendDocument(res: Response, reading: Reading, fileName: string) {
+  const result = await waitForReading(reading);
+  if (!("html" in result)) return void res.status(202).json(result);
+  const { details, actions, decisions } = readMinutes(result.html, fileName);
+  res.json({ details, actions: actions.length, decisions: decisions.length });
+}
+
 // What can be read from a minutes document (Word or PDF) before it's saved,
 // to fill in the New Meeting form. Nothing is stored.
 projectMeetingMinutesRouter.post("/read-document", minutesUpload.single("file"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Choose a Word (.docx) or PDF file" });
+
+projectMeetingMinutesRouter.get("/read-document/:key", async (req: Request<ProjectParams & { key: string }>, res: Response) => {
+  const reading = findReading(req.params.key);
+  if (!reading) return res.status(404).json({ error: "Couldn't finish reading this document. Choose it again to have another go." });
   try {
-    const html = await minutesHtml({ buffer: req.file.buffer }, req.file.originalname);
-    const { details, actions, decisions } = readMinutes(html, req.file.originalname);
-    res.json({ details, actions: actions.length, decisions: decisions.length });
+    await sendDocument(res, reading, typeof req.query.name === "string" ? req.query.name : "");
+  } catch (err) {
+    console.error("Reading a minutes document failed:", err);
+    res.status(422).json({ error: "Couldn't read this document. You can still attach it and fill in the details yourself." });
+  }
+});
+  try {
+    await sendDocument(res, await startReading({ buffer: req.file.buffer }, req.file.originalname), req.file.originalname);
   } catch (err) {
     console.error("Reading a minutes document failed:", err);
     res.status(422).json({ error: "Couldn't read this document. You can still attach it and fill in the details yourself." });
@@ -99,13 +117,9 @@ meetingMinutesRouter.post("/:id/read-actions", async (req, res) => {
       if (!canReadMinutes(file.originalName)) {
         return res.status(400).json({ error: "Actions can be read from Word (.docx) and PDF files" });
       }
-      return res.json(
-        await previewMinutesActions({
-          meetingId: meeting.id,
-          fileName: file.originalName,
-          html: await minutesHtml({ path: attachmentFilePath(file.projectId, file.storedFilename) }, file.originalName),
-        })
-      );
+      const result = await waitForReading(await startReading({ path: attachmentFilePath(file.projectId, file.storedFilename) }, file.originalName));
+      if (!("html" in result)) return res.status(202).json(result);
+      return res.json(await previewMinutesActions({ meetingId: meeting.id, fileName: file.originalName, html: result.html }));
     }
     const text = [meeting.summary, meeting.notes].filter(Boolean).join("\n\n");
     if (!text.trim()) return res.status(400).json({ error: "This meeting has no summary or notes yet" });

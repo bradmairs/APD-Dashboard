@@ -1,5 +1,6 @@
 import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { describeMilestoneUpdate, logActivity } from "../activityLog";
 
@@ -91,6 +92,62 @@ projectMilestonesRouter.post(
     }
   }
 );
+
+// Adds and updates milestones from a programme (a Microsoft Project file the
+// page has read, and the person has checked). Only the fields sent are
+// changed, and nothing is ever deleted.
+projectMilestonesRouter.post("/import", async (req: Request<ProjectParams>, res: Response) => {
+  const project = await prisma.project.findUnique({ where: { id: req.params.id } });
+  if (!project) return res.status(404).json({ error: "Project not found" });
+  const { rows, fileName } = req.body as { rows?: unknown; fileName?: unknown };
+  if (!Array.isArray(rows) || rows.length === 0) return res.status(400).json({ error: "Tick at least one milestone" });
+  if (rows.length > 1000) return res.status(400).json({ error: "That's more than 1,000 milestones. Tick fewer and try again." });
+
+  const known = new Set((await prisma.milestone.findMany({ where: { projectId: project.id }, select: { id: true } })).map((m) => m.id));
+  const create: Prisma.MilestoneCreateManyInput[] = [];
+  const update: { id: string; data: Prisma.MilestoneUncheckedUpdateInput }[] = [];
+  for (const row of rows as Record<string, unknown>[]) {
+    const data: Record<string, unknown> = {};
+    for (const field of ["taskActivity", "wbsItem", "programmeUid"]) {
+      if (typeof row?.[field] === "string" && row[field].trim()) data[field] = row[field].trim().slice(0, 500);
+    }
+    for (const field of ["startDate", "originalCompletion", "forecastedCompletion", "actualCompletion"]) {
+      if (row?.[field] === undefined || row[field] === null) continue;
+      const date = new Date(String(row[field]));
+      const year = date.getUTCFullYear();
+      if (!(year >= 1900 && year <= 2200)) return res.status(400).json({ error: `Check the dates of "${String(data.taskActivity ?? "a milestone")}"` });
+      data[field] = date;
+    }
+    if (row?.percentComplete !== undefined) {
+      const pct = parsePercent(row.percentComplete);
+      if (pct === null) return res.status(400).json({ error: "Percentage completed must be between 0 and 100" });
+      data.percentComplete = Math.round(pct);
+    }
+    if (typeof row?.id === "string") {
+      if (!known.has(row.id)) return res.status(409).json({ error: "A milestone has been deleted since this file was read. Choose the file again." });
+      update.push({ id: row.id, data });
+    } else {
+      if (!data.taskActivity) return res.status(400).json({ error: "Task/Activity is required" });
+      create.push({ ...(data as { taskActivity: string }), projectId: project.id });
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const last = await tx.milestone.findFirst({ where: { projectId: project.id }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+    const base = (last?.sortOrder ?? -1) + 1;
+    await tx.milestone.createMany({ data: create.map((m, i) => ({ ...m, sortOrder: base + i })) });
+    for (const { id, data } of update) await tx.milestone.update({ where: { id }, data });
+  }, { timeout: 30_000 });
+
+  await logActivity({
+    projectId: project.id,
+    projectName: project.name,
+    userId: req.user!.sub,
+    userName: req.user!.name,
+    action: `imported milestones${typeof fileName === "string" && fileName ? ` from "${fileName.slice(0, 200)}"` : ""} (${create.length} added, ${update.length} updated)`,
+  });
+  res.status(201).json({ added: create.length, updated: update.length });
+});
 
 export const milestonesRouter = Router();
 

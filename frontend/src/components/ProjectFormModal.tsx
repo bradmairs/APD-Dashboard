@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useState } from "react";
 import RichTextArea from "./RichTextArea";
-import { Project, ProjectInput, ProjectStatus, TaskTemplate, UserOption } from "../types";
+import { CopyPart, Project, ProjectInput, ProjectStart, ProjectStatus, TaskTemplate, UserOption } from "../types";
 import { ALL_STATUSES, STATUS_LABELS } from "../statusMeta";
-import { getUserOptions } from "../api";
+import { getProjects, getUserOptions } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import { templateContents } from "../templateContents";
 import DateInput from "./DateInput";
 import { getTaskTemplates } from "../api";
 
@@ -15,8 +16,8 @@ const UNLINKED_MANAGER = "__unlinked__";
 interface Props {
   project: Project | null;
   onClose: () => void;
-  // extras.templateId: a task template to set a new project up with.
-  onSave: (data: Partial<ProjectInput>, extras?: { templateId?: string }) => Promise<void>;
+  // start: the template or project a new one is filled in from.
+  onSave: (data: Partial<ProjectInput>, start?: ProjectStart) => Promise<void>;
 }
 
 function toDateInputValue(value: string | null): string {
@@ -53,14 +54,19 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
   const [trimFolder, setTrimFolder] = useState(project?.trimFolder ?? "");
   const [budget, setBudget] = useState(project?.budget ?? "");
   const [contingency, setContingency] = useState(project?.contingency ?? "");
-  // New projects can start from a template (tasks + milestones), offered
-  // first where the template's asset type matches.
+  // New projects can start from a template, picked by itself where the asset
+  // type matches, or from a copy of another project's plan.
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
-  const [templateId, setTemplateId] = useState("");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [startFrom, setStartFrom] = useState(""); // "template:<id>" or "project:<id>"
+  const [copyParts, setCopyParts] = useState<CopyPart[]>(["milestones", "tasks", "checklists"]);
   const [templateTouched, setTemplateTouched] = useState(false);
   useEffect(() => {
     if (project) return;
     getTaskTemplates().then(setTemplates).catch(() => setTemplates([]));
+    getProjects()
+      .then((all) => setProjects([...all].sort((a, b) => a.name.localeCompare(b.name))))
+      .catch(() => setProjects([]));
   }, [project]);
   const matchingTemplates = templates.filter(
     (t) => !t.assetType || !assetType || t.assetType.toLowerCase() === assetType.trim().toLowerCase()
@@ -68,7 +74,7 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
   useEffect(() => {
     if (project || templateTouched) return;
     const match = templates.find((t) => t.assetType && assetType && t.assetType.toLowerCase() === assetType.trim().toLowerCase());
-    setTemplateId(match?.id ?? "");
+    setStartFrom(match ? `template:${match.id}` : "");
   }, [assetType, templates, project, templateTouched]);
   const [latestApprovedBudget, setLatestApprovedBudget] = useState(
     project?.latestApprovedBudget ?? ""
@@ -101,6 +107,13 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
     !!project?.projectManagerId &&
     projectManagerId === project.projectManagerId &&
     !userOptions.some((u) => u.id === project.projectManagerId);
+
+  const copied = projects.find((p) => startFrom === `project:${p.id}`);
+
+  function start(): ProjectStart | undefined {
+    if (project || !startFrom) return undefined;
+    return copied ? { copyFrom: { projectId: copied.id, parts: copyParts } } : { templateId: startFrom.replace("template:", "") };
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -138,7 +151,7 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
           ? new Date(actualCompletionDate).toISOString()
           : null,
         defectsLiabilityMonths: defectsLiabilityMonths.trim() === "" ? null : Number(defectsLiabilityMonths),
-      }, templateId ? { templateId } : undefined);
+      }, start());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save project");
     } finally {
@@ -171,6 +184,70 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
               className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
             />
           </div>
+
+          {!project && (
+            <div>
+              <label htmlFor="start-from" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Start from
+              </label>
+              <select
+                id="start-from"
+                value={startFrom}
+                onChange={(e) => {
+                  setStartFrom(e.target.value);
+                  setTemplateTouched(true);
+                }}
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              >
+                <option value="">A blank project</option>
+                {matchingTemplates.length > 0 && (
+                  <optgroup label="A template">
+                    {matchingTemplates.map((t) => (
+                      <option key={t.id} value={`template:${t.id}`}>
+                        {t.name}
+                        {t.assetType ? ` (${t.assetType})` : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {projects.length > 0 && (
+                  <optgroup label="A copy of another project">
+                    {projects.map((p) => (
+                      <option key={p.id} value={`project:${p.id}`}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+              {copied ? (
+                <>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-slate-700 dark:text-slate-300">
+                    {(["milestones", "tasks", "checklists"] as const).map((part) => (
+                      <label key={part} className="flex items-center gap-2 capitalize">
+                        <input
+                          type="checkbox"
+                          checked={copyParts.includes(part)}
+                          onChange={(e) => setCopyParts((prev) => (e.target.checked ? [...prev, part] : prev.filter((x) => x !== part)))}
+                        />
+                        {part}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Everything starts as not done.{" "}
+                    {!copied.startDate
+                      ? "That project has no start date, so dates are left blank."
+                      : startDate
+                        ? "Dates move to suit this project's start date."
+                        : "Enter a start date below to bring the dates across too."}
+                  </p>
+                </>
+              ) : (
+                startFrom && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{templateContents(templates.find((t) => startFrom === `template:${t.id}`))}</p>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -384,30 +461,6 @@ export default function ProjectFormModal({ project, onClose, onSave }: Props) {
                 className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
               />
             </div>
-            {!project && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Start from a template
-                </label>
-                <select
-                  value={templateId}
-                  onChange={(e) => {
-                    setTemplateId(e.target.value);
-                    setTemplateTouched(true);
-                  }}
-                  className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
-                >
-                  <option value="">No template</option>
-                  {matchingTemplates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                      {t.assetType ? ` (${t.assetType})` : ""} — {t.items.length} tasks
-                      {t.milestones?.length ? `, ${t.milestones.length} milestones` : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">

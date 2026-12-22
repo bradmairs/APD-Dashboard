@@ -1,6 +1,6 @@
 {
   "name": "apd-project-dashboard-backend",
-  "version": "5.10.0",
+  "version": "5.11.0",
   "private": true,
   "type": "commonjs",
   "scripts": {
@@ -17,7 +17,9 @@
     "seed": "ts-node prisma/seed.ts"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.80",
     "@prisma/client": "^6.19.3",
+    "@tesseract.js-data/eng": "^1.0.0",
     "bcryptjs": "^2.4.3",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.6",
@@ -34,7 +36,8 @@
     "nodemailer": "^10.0.10",
     "pdfjs-dist": "5.4.296",
     "qrcode": "^1.5.4",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

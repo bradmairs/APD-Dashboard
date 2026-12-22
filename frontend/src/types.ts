@@ -69,6 +69,7 @@ export interface TaskTemplate {
   // 3.0: the asset type it sets new projects up for, and milestones it adds.
   assetType?: string | null;
   milestones?: string[];
+  checklist?: TemplateChecklistItem[];
   createdById: string | null;
   createdAt: string;
   updatedAt: string;
@@ -87,7 +88,21 @@ export interface TaskTemplateInput {
   items: TaskTemplateItemInput[];
   assetType?: string | null;
   milestones?: string[];
+  checklist?: TemplateChecklistItem[];
 }
+
+export interface TemplateChecklistItem {
+  phase: ChecklistPhase;
+  title: string;
+}
+
+// What a new project starts from.
+export interface ProjectStart {
+  templateId?: string;
+  copyFrom?: { projectId: string; parts: CopyPart[] };
+}
+
+export type CopyPart = "milestones" | "tasks" | "checklists";
 
 export type TaskInput = Omit<
   Task,
@@ -256,14 +271,18 @@ export interface Milestone {
   forecastedCompletion: string | null;
   actualCompletion: string | null;
   notes: string | null;
+  programmeUid: string | null;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
 }
 
+// A milestone read from a programme: with an id it updates that one.
+export type MilestoneImportRow = { id?: string; programmeUid: string } & Partial<Omit<MilestoneInput, "notes">>;
+
 export type MilestoneInput = Omit<
   Milestone,
-  "id" | "projectId" | "sortOrder" | "createdAt" | "updatedAt"
+  "id" | "projectId" | "programmeUid" | "sortOrder" | "createdAt" | "updatedAt"
 >;
 
 export type CashFlowType = "ACTUAL" | "FORECAST";
@@ -1332,6 +1351,13 @@ export interface ActionCandidate {
   changes?: { status?: "IN_PROGRESS" | "DONE"; dueDate?: string };
 }
 
+// A scanned document that's still being read.
+export interface StillReading {
+  reading: string;
+  page: number;
+  pages: number;
+}
+
 export interface ActionImportPreview {
   manager: string | null;
   fileName: string;
@@ -1367,7 +1393,7 @@ export interface MinutesDocumentRead {
 }
 
 export type AttachmentUploadResult = Attachment & {
-  actionImport?: ActionImportPreview | { error: string };
+  actionImport?: ActionImportPreview | StillReading | { error: string };
 };
 
 // ---- 3.0: approvals, change history, comments ----------------------------------

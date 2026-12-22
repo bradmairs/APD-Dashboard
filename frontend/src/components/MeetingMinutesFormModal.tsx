@@ -8,7 +8,7 @@ interface Props {
   onClose: () => void;
   onSave: (data: Partial<MeetingMinutesInput>) => Promise<MeetingMinutes>;
   // Reads a Word or PDF minutes document, to fill in the form from it.
-  onReadDocument: (file: File) => Promise<MinutesDocumentRead>;
+  onReadDocument: (file: File, onPage?: (page: number, pages: number) => void) => Promise<MinutesDocumentRead>;
   onUploadAttachment: (meetingId: string, file: File) => Promise<unknown>;
 }
 
@@ -79,6 +79,7 @@ export default function MeetingMinutesFormModal({
   // one, swapped) replaces that but never something typed.
   const filled = useRef<Partial<Record<keyof typeof now.current, string>>>({});
   const [reading, setReading] = useState(false);
+  const [scan, setScan] = useState<{ page: number; pages: number } | null>(null);
   const [readNote, setReadNote] = useState<{ ok: boolean; text: string } | null>(null);
   const latestFile = useRef<File | null>(null);
 
@@ -88,9 +89,12 @@ export default function MeetingMinutesFormModal({
     latestFile.current = file;
     setReadNote(null);
     if (!file || !/\.(docx|pdf)$/i.test(file.name)) return;
+    setScan(null);
     setReading(true);
     try {
-      const { details, actions, decisions } = await onReadDocument(file);
+      const { details, actions, decisions } = await onReadDocument(file, (page, pages) => {
+        if (latestFile.current === file && pages) setScan({ page, pages });
+      });
       if (latestFile.current !== file) return;
       const names: string[] = [];
       const fill = (name: string, field: keyof typeof now.current, found: string | null, set: (v: string) => void, blank = "") => {
@@ -199,7 +203,11 @@ export default function MeetingMinutesFormModal({
                       : "bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300"
                 }`}
               >
-                {reading ? "Reading the document…" : readNote!.text}
+                {reading
+                  ? scan
+                    ? `This is a scan, so its words are being recognised. That takes a few seconds a page: ${scan.page} of ${scan.pages} done…`
+                    : "Reading the document…"
+                  : readNote!.text}
               </p>
             ) : (
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">

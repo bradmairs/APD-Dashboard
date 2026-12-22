@@ -6,6 +6,7 @@ import {
   updateTaskTemplate,
 } from "../api";
 import { TaskTemplate, TaskTemplateInput } from "../types";
+import { templateContents } from "../templateContents";
 import TaskTemplateFormModal from "../components/TaskTemplateFormModal";
 import AppLayout from "../components/AppLayout";
 import { useConfirm } from "../confirm/ConfirmContext";
@@ -65,7 +66,7 @@ export default function TaskTemplatesPage() {
   return (
     <AppLayout
       title="Task Templates"
-      subtitle="Reusable task sets you can apply to any project's Schedule tab"
+      subtitle="Standard tasks, milestones and checklists to start a new project from, or add to one you have"
       actions={
         <>
           <button data-edit
@@ -88,7 +89,7 @@ export default function TaskTemplatesPage() {
           <div className="text-center text-slate-500 dark:text-slate-400 py-12">Loading…</div>
         ) : templates.length === 0 ? (
           <div className="text-center text-slate-500 dark:text-slate-400 py-12 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-            No task templates yet. Create one to reuse a standard set of tasks across projects.
+            No task templates yet. Create one to reuse a standard set of tasks, milestones and checklists across projects.
           </div>
         ) : (
           <div className="space-y-3">
@@ -108,8 +109,8 @@ export default function TaskTemplatesPage() {
                       </p>
                     )}
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-                      {template.items.length} task{template.items.length === 1 ? "" : "s"}:{" "}
-                      {template.items.map((i) => i.title).join(", ")}
+                      {templateContents(template)}
+                      {template.items.length > 0 && ` Tasks: ${template.items.map((i) => i.title).join(", ")}`}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">

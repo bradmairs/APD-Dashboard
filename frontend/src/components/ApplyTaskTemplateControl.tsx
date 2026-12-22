@@ -56,7 +56,7 @@ export default function ApplyTaskTemplateControl({ onApply }: Props) {
         <option value="">Apply a task template…</option>
         {templates.map((t) => (
           <option key={t.id} value={t.id}>
-            {t.name} ({t.items.length})
+            {t.name}
           </option>
         ))}
       </select>

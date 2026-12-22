@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.10.0** ([release notes](docs/releases/5.10.0.md), [all releases](docs/releases.md))
+**Version 5.11.0** ([release notes](docs/releases/5.11.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -743,6 +743,16 @@ complete; tasks render as small diamond markers colored by status, on their
 own row beneath the milestone bars. A milestone with no completion date at
 all simply lists as "No dates set" rather than drawing a meaningless bar.
 
+**Import programme** reads a programme saved from Microsoft Project as XML
+(`frontend/src/programmeImport.ts`), compares it with the milestones already
+there and lists what's new or different to be ticked. A milestone remembers
+its task in the programme (`programmeUid`), so the next import updates it.
+The original completion date is only filled in when blank, and nothing is
+removed.
+
+A new project can start with its milestones, tasks and checklists filled in,
+from a template or a copy of another project (`backend/src/projectSetup.ts`).
+
 ## Variations
 
 Each project has a **Variations** panel for tracking contract variations
@@ -1149,7 +1159,9 @@ It's rule-based and not tied to one template:
 - `backend/src/minutesReader.ts` turns the document into headings, lines,
   bullets and tables (`mammoth` for Word; `minutesPdf.ts` rebuilds a PDF's
   tables from its ruled lines) and recognises them by the words minutes
-  normally use. A scanned PDF has no text to read.
+  normally use. A scanned PDF is read with text
+  recognition on the server (`backend/src/minutesScan.ts`), in the background
+  when it is long (`minutesFiles.ts`).
 - **Actions** come from any table with an action column and an owner, due
   or status column (many wordings, any order, merged cells, "Who / When" in
   one column, or a discussion table whose Action column only has initials);

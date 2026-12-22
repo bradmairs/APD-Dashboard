@@ -44,6 +44,7 @@ import {
   Correspondence,
   CorrespondenceInput,
   Milestone,
+  MilestoneImportRow,
   MilestoneInput,
   MonthlyReport,
   MonthlyReportDraft,
@@ -71,6 +72,7 @@ import {
   ProjectNote,
   ProjectNoteInput,
   ProjectInput,
+  ProjectStart,
   Rfi,
   RfiInput,
   Risk,
@@ -97,6 +99,7 @@ import {
   TenderPackage,
   TenderPackageInput,
   ToolboxTalk,
+  StillReading,
   ToolboxTalkInput,
   TrainingRecord,
   TrainingRecordInput,
@@ -285,11 +288,11 @@ export function getProject(id: string): Promise<Project> {
   return fetch(`${API_BASE}/projects/${id}`).then((res) => handle(res));
 }
 
-export function createProject(data: Partial<ProjectInput>): Promise<Project> {
+export function createProject(data: Partial<ProjectInput>, start?: ProjectStart): Promise<Project> {
   return fetch(`${API_BASE}/projects`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, ...start }),
   }).then((res) => handle(res));
 }
 
@@ -433,22 +436,38 @@ export function importMeetingActions(
   }).then((res) => handle(res));
 }
 
-// The actions in a file already on the meeting, or in its typed notes.
-export function readMeetingActions(meetingId: string, attachmentId?: string): Promise<ActionImportPreview> {
-  return fetch(`${API_BASE}/meeting-minutes/${meetingId}/read-actions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ attachmentId }),
-  }).then((res) => handle(res));
+// A long scan isn't read in one go: ask again until it is. The server holds
+// each request for a few seconds, so there's no need to wait in between.
+async function untilRead<T>(first: Promise<Response>, again: (key: string) => Promise<Response>, onPage?: (page: number, pages: number) => void): Promise<T> {
+  let res = await first;
+  while (res.status === 202) {
+    const { reading, page, pages }: StillReading = await res.json();
+    onPage?.(page, pages);
+    res = await again(reading);
+  }
+  return handle(res);
 }
 
-export function readMinutesDocument(projectId: string, file: File): Promise<MinutesDocumentRead> {
+// The actions in a file already on the meeting, or in its typed notes.
+export function readMeetingActions(meetingId: string, attachmentId?: string): Promise<ActionImportPreview> {
+  const ask = () =>
+    fetch(`${API_BASE}/meeting-minutes/${meetingId}/read-actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ attachmentId }),
+    });
+  return untilRead(ask(), ask);
+}
+
+export function readMinutesDocument(projectId: string, file: File, onPage?: (page: number, pages: number) => void): Promise<MinutesDocumentRead> {
   const formData = new FormData();
   formData.append("file", file);
-  return fetch(`${API_BASE}/projects/${projectId}/meeting-minutes/read-document`, {
-    method: "POST",
-    body: formData,
-  }).then((res) => handle(res));
+  const url = `${API_BASE}/projects/${projectId}/meeting-minutes/read-document`;
+  return untilRead(
+    fetch(url, { method: "POST", body: formData }),
+    (key) => fetch(`${url}/${key}?name=${encodeURIComponent(file.name)}`),
+    onPage
+  );
 }
 
 export function deleteAttachment(id: string): Promise<void> {
@@ -683,6 +702,14 @@ export function createMilestone(
 
 export function updateMilestone(id: string, data: Partial<MilestoneInput>, was?: object): Promise<Milestone> {
   return saveEdit(`${API_BASE}/milestones/${id}`, data, was);
+}
+
+export function importMilestones(projectId: string, fileName: string, rows: MilestoneImportRow[]): Promise<{ added: number; updated: number }> {
+  return fetch(`${API_BASE}/projects/${projectId}/milestones/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fileName, rows }),
+  }).then((res) => handle(res));
 }
 
 export function deleteMilestone(id: string): Promise<void> {

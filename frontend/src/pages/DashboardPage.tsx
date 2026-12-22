@@ -17,6 +17,7 @@ import {
   Permit,
   Project,
   ProjectInput,
+  ProjectStart,
   ProjectStatus,
   Rfi,
   Risk,
@@ -61,7 +62,6 @@ import {
   updateTask,
   updateDashboardView,
   getHealthHistory,
-  applyTaskTemplate,
   HealthHistoryPoint,
 } from "../api";
 import StatCards from "../components/StatCards";
@@ -559,17 +559,11 @@ export default function DashboardPage() {
     setShowModal(true);
   }
 
-  async function handleSave(data: Partial<ProjectInput>, extras?: { templateId?: string }) {
+  async function handleSave(data: Partial<ProjectInput>, start?: ProjectStart) {
     if (modalProject) {
       await updateProject(modalProject.id, data, modalProject);
     } else {
-      const created = await createProject(data);
-      // Set the new project up from its template (tasks and milestones).
-      if (extras?.templateId) {
-        await applyTaskTemplate(extras.templateId, created.id).catch((err) =>
-          console.error("Couldn't apply the template", err)
-        );
-      }
+      await createProject(data, start);
     }
     setShowModal(false);
     await loadData();

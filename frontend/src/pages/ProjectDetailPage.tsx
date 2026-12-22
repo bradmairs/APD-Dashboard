@@ -1472,7 +1472,9 @@ export default function ProjectDetailPage() {
     if (!project) return;
     const result = await uploadAttachment(project.id, file, meetingId);
     await load();
-    return result.actionImport;
+    const found = result.actionImport;
+    if (!found || !("reading" in found)) return found;
+    return readMeetingActions(meetingId, result.id).catch((err: Error) => ({ error: err.message }));
   }
 
   async function handleImportMeetingActions(
@@ -1877,7 +1879,7 @@ export default function ProjectDetailPage() {
                   onUpdateTask={handleUpdateTask}
                   onUpdateAction={handleUpdateActionItem}
                   onReadActions={readMeetingActions}
-                  onReadDocument={(file) => readMinutesDocument(project.id, file)}
+                  onReadDocument={(file, onPage) => readMinutesDocument(project.id, file, onPage)}
                 />
               </CollapsibleSection>
 
@@ -1928,6 +1930,8 @@ export default function ProjectDetailPage() {
 
               <CollapsibleSection {...section("milestones")}>
                 <MilestonesPanel
+                  projectId={project.id}
+                  onImported={load}
                   milestones={milestones}
                   onCreate={handleCreateMilestone}
                   onUpdate={handleUpdateMilestone}
