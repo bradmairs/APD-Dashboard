@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import FormattedText from "../components/FormattedText";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import {
   createGeneralLessonLearned,
   createLessonLearned,

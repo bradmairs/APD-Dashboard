@@ -2,6 +2,7 @@ import { recordChanges } from "../fieldHistory";
 import { Request, Response, Router } from "express";
 import { PaymentClaimStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describePaymentClaimUpdate, logActivity } from "../activityLog";
 
 const STATUSES = ["SUBMITTED", "CERTIFIED", "DISPUTED", "PAID"];
@@ -125,6 +126,9 @@ export const paymentClaimsRouter = Router();
 // dashboard panel — avoids one request per project.
 paymentClaimsRouter.get("/", async (_req, res) => {
   const claims = await prisma.paymentClaim.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "PAID" } },
+    omit: slim("PaymentClaim"),
     orderBy: { dateSubmitted: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

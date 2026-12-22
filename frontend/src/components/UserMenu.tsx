@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import { updateDigestPreference } from "../api";
 import { useTheme } from "../theme/ThemeContext";

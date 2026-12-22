@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { LimitType } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeEnvironmentalMonitoringUpdate, logActivity } from "../activityLog";
 
 const LIMIT_TYPES = ["MAX", "MIN"];
@@ -117,6 +118,7 @@ export const environmentalMonitoringRouter = Router();
 // Exceedances panel on the dashboard — avoids one request per project.
 environmentalMonitoringRouter.get("/", async (_req, res) => {
   const records = await prisma.environmentalMonitoringRecord.findMany({
+    omit: slim("EnvironmentalMonitoringRecord"),
     orderBy: { monitoringDate: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

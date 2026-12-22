@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ActionItem, Project, Task } from "../types";
+import { Link } from "react-router";
+import { ActionItem, Project, Task, Slim } from "../types";
 import { updateUpcomingManagerFilter } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { ACTION_TYPE_COLORS, ACTION_TYPE_LABELS } from "../actionItemMeta";
@@ -27,22 +27,22 @@ interface UnifiedItem {
   ownerName?: string | null;
   onComplete: () => void;
   task?: Task;
-  action?: ActionItem;
+  action?: Slim<ActionItem>;
 }
 
 interface Props {
   // Used to work out each item's project manager for the filter.
   projects: Project[];
   tasks: Task[];
-  actionItems: ActionItem[];
+  actionItems: Slim<ActionItem>[];
   onCompleteTask: (task: Task) => void;
-  onCompleteAction: (actionItem: ActionItem) => void;
+  onCompleteAction: (actionItem: Slim<ActionItem>) => void;
   onUpdateTaskDueDate: (task: Task, dueDate: string | null) => void;
-  onUpdateActionDueDate: (actionItem: ActionItem, dueDate: string | null) => void;
+  onUpdateActionDueDate: (actionItem: Slim<ActionItem>, dueDate: string | null) => void;
   // Select mode: complete or re-date several items at once.
   onBulkUpdate?: (
     tasks: Task[],
-    actions: ActionItem[],
+    actions: Slim<ActionItem>[],
     change: { complete?: boolean; dueDate?: string | null }
   ) => Promise<void>;
 }

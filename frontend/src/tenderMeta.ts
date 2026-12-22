@@ -1,4 +1,4 @@
-import { TenderPackage, TenderMethod, TenderStatus } from "./types";
+import { TenderPackage, TenderMethod, TenderStatus, Slim } from "./types";
 
 export const TENDER_METHOD_LABELS: Record<TenderMethod, string> = {
   OPEN: "Open Tender",
@@ -51,6 +51,6 @@ const RANK: Record<TenderStatus, number> = {
   CANCELLED: 2,
 };
 
-export function tenderPackageRank(tenderPackage: TenderPackage): number {
+export function tenderPackageRank(tenderPackage: Slim<TenderPackage>): number {
   return RANK[tenderPackage.status];
 }

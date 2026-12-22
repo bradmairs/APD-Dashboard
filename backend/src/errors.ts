@@ -1,34 +1,6 @@
-import type { ErrorRequestHandler, NextFunction, Request, Response } from "express";
+import type { ErrorRequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import multer from "multer";
-
-// Express 4 ignores the promise an async handler returns, so an error thrown
-// after its first await became an unhandled rejection, and Node ends the
-// process on those: one bad value (a dollar amount too big for its column)
-// took the dashboard down for everyone. This makes Express pass such errors
-// to the error handler below instead. Import it before any router is made.
-//
-// It wraps Layer.handle_request, the one place Express 4 calls handlers.
-// (Express 5 does this itself: remove this if the app moves to it.)
-type Handler = (req: Request, res: Response, next: NextFunction) => unknown;
-interface LayerPrototype {
-  handle_request: (this: { handle: Handler }, req: Request, res: Response, next: NextFunction) => void;
-}
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const Layer = require("express/lib/router/layer") as { prototype: LayerPrototype };
-
-Layer.prototype.handle_request = function handle(req, res, next) {
-  const fn = this.handle;
-  if (fn.length > 3) return next(); // an error handler, not for this request
-  try {
-    const result = fn(req, res, next) as { catch?: (cb: (err: unknown) => void) => void } | undefined;
-    if (result && typeof result.catch === "function") {
-      result.catch((err) => next(err ?? new Error("Request failed")));
-    }
-  } catch (err) {
-    next(err);
-  }
-};
 
 // Thrown by the upload filters: the message is written for the user.
 export class UploadRejectedError extends Error {}

@@ -1,7 +1,7 @@
 import { recordChanges } from "../fieldHistory";
 import fs from "fs";
 import path from "path";
-import { describeError } from "../asyncErrors";
+import { describeError } from "../errors";
 import { PROJECT_FIELDS, ProjectData, hasText, pickFields } from "../requestBody";
 import { ActionImportPreview, previewMinutesActions } from "../minutesActionImport";
 import { Router } from "express";
@@ -159,7 +159,7 @@ router.get("/:id/attachments", async (req, res) => {
 router.post(
   "/:id/attachments",
   async (req, res, next) => {
-    const project = await prisma.project.findUnique({ where: { id: req.params.id } });
+    const project = await prisma.project.findUnique({ where: { id: String(req.params.id) } });
     if (!project) return res.status(404).json({ error: "Project not found" });
     res.locals.projectName = project.name;
     next();
@@ -180,7 +180,7 @@ router.post(
     let meetingMinutesId: string | null = null;
     if (typeof req.body.meetingMinutesId === "string" && req.body.meetingMinutesId) {
       const meeting = await prisma.meetingMinutes.findFirst({
-        where: { id: req.body.meetingMinutesId, projectId: req.params.id },
+        where: { id: req.body.meetingMinutesId, projectId: String(req.params.id) },
         select: { id: true },
       });
       if (!meeting) return refuse("Meeting not found on this project");
@@ -191,7 +191,7 @@ router.post(
     let rfiId: string | null = null;
     if (typeof req.body.rfiId === "string" && req.body.rfiId) {
       const rfi = await prisma.rfi.findFirst({
-        where: { id: req.body.rfiId, projectId: req.params.id },
+        where: { id: req.body.rfiId, projectId: String(req.params.id) },
         select: { id: true },
       });
       if (!rfi) return refuse("RFI not found on this project");
@@ -202,7 +202,7 @@ router.post(
     let taskId: string | null = null;
     if (typeof req.body.taskId === "string" && req.body.taskId) {
       const task = await prisma.task.findFirst({
-        where: { id: req.body.taskId, projectId: req.params.id },
+        where: { id: req.body.taskId, projectId: String(req.params.id) },
         select: { id: true },
       });
       if (!task) return refuse("Task not found on this project");
@@ -214,7 +214,7 @@ router.post(
 
     const attachment = await prisma.attachment.create({
       data: {
-        projectId: req.params.id,
+        projectId: String(req.params.id),
         storedFilename: req.file.filename,
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
@@ -228,7 +228,7 @@ router.post(
     });
 
     await logActivity({
-      projectId: req.params.id,
+      projectId: String(req.params.id),
       projectName: res.locals.projectName,
       userId: req.user!.sub,
       userName: req.user!.name,
@@ -243,7 +243,7 @@ router.post(
     if (meetingMinutesId && path.extname(attachment.originalName).toLowerCase() === ".docx") {
       try {
         actionImport = await previewMinutesActions({
-          projectId: req.params.id,
+          projectId: String(req.params.id),
           filePath: req.file.path,
           fileName: attachment.originalName,
         });

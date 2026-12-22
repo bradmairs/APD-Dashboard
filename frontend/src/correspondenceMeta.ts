@@ -1,4 +1,4 @@
-import { Correspondence, CorrespondenceDirection, CorrespondenceStatus } from "./types";
+import { Correspondence, CorrespondenceDirection, CorrespondenceStatus, Slim } from "./types";
 
 export const CORRESPONDENCE_DIRECTION_LABELS: Record<CorrespondenceDirection, string> = {
   INCOMING: "Incoming",
@@ -33,12 +33,12 @@ export function correspondenceStatusRank(status: CorrespondenceStatus): number {
 // responseDueDate is the contractually meaningful deadline — the same role
 // Rfi.dateRequired plays for RFIs. Only an Open item can be overdue or due
 // soon; once closed, the deadline no longer matters.
-export function isCorrespondenceOverdue(item: Correspondence): boolean {
+export function isCorrespondenceOverdue(item: Slim<Correspondence>): boolean {
   if (!item.responseDueDate || item.status !== "OPEN") return false;
   return new Date(item.responseDueDate) < new Date();
 }
 
-export function isCorrespondenceDueSoon(item: Correspondence, withinDays = 7): boolean {
+export function isCorrespondenceDueSoon(item: Slim<Correspondence>, withinDays = 7): boolean {
   if (!item.responseDueDate || item.status !== "OPEN" || isCorrespondenceOverdue(item)) {
     return false;
   }

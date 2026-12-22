@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useTheme } from "../theme/ThemeContext";
 import { TASK_STATUS_COLORS, CHART_TEXT_SECONDARY, chartColor } from "./palette";
 

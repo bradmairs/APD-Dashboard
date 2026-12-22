@@ -1,5 +1,4 @@
-// First: it must patch Express before any router below is created.
-import { errorHandler } from "./asyncErrors";
+import { errorHandler } from "./errors";
 import compression from "compression";
 import { batchRouter } from "./routes/batch";
 import approvalsRouter from "./routes/approvals";
@@ -103,6 +102,12 @@ app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(compression());
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
+// Express 5 leaves req.body undefined when a request has none; the routes
+// expect an empty object.
+app.use((req, _res, next) => {
+  req.body ??= {};
+  next();
+});
 app.use(rejectImpossibleDates);
 
 // Also checks the database, so Docker's healthcheck notices when it's gone.
@@ -194,7 +199,7 @@ app.use("/api/notes", readOnlyGuarded, notesRouter);
 app.use("/api/governance", readOnlyGuarded, governanceRouter);
 
 // Turns anything thrown by a route (upload rejections, invalid values,
-// unexpected errors) into clean JSON — see asyncErrors.ts.
+// unexpected errors) into clean JSON — see errors.ts.
 app.use(errorHandler);
 
 const server = app.listen(port, () => {

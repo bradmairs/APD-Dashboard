@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getTaskTemplates } from "../api";
 import { TaskTemplate } from "../types";
 

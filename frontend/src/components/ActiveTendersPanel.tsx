@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { TenderPackage } from "../types";
+import { Link } from "react-router";
+import { TenderPackage, Slim } from "../types";
 import { formatDate } from "../format";
 import { TENDER_STATUS_COLORS, TENDER_STATUS_LABELS } from "../tenderMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  tenderPackages: TenderPackage[];
+  tenderPackages: Slim<TenderPackage>[];
   limit?: number;
 }
 

@@ -1429,3 +1429,54 @@ export interface ProjectNote {
 }
 
 export type ProjectNoteInput = Pick<ProjectNote, "title" | "body" | "tags" | "color" | "pinned">;
+
+// What the all-projects lists leave out (backend/src/portfolioLists.ts):
+// long text and bookkeeping only a project's own page shows. With this
+// type, using one of them on the dashboard is a build error.
+export type SlimOmitted =
+  | "notes"
+  | "updatedAt"
+  | "createdById"
+  | "raisedById"
+  | "reportedById"
+  | "loggedById"
+  | "addedById"
+  | "recordedById"
+  | "reviewedById"
+  | "monitoredById"
+  | "managedById"
+  | "impact"
+  | "existingControls"
+  | "targetLevel"
+  | "treatmentStrategy"
+  | "treatmentOwner"
+  | "reviewFrequency"
+  | "reportingRequired"
+  | "movement"
+  | "lastReviewedAt"
+  | "mitigation"
+  | "correctiveAction"
+  | "cause"
+  | "coverageDetails"
+  | "question"
+  | "response"
+  | "trimLinks"
+  | "trimLink"
+  | "resolution"
+  | "contactDetails"
+  | "summary"
+  | "findings"
+  | "comments"
+  | "description"
+  | "createdByName"
+  | "raisedByName"
+  | "reportedByName"
+  | "loggedByName"
+  | "addedByName"
+  | "recordedByName"
+  | "reviewedByName"
+  | "monitoredByName"
+  | "managedByName";
+export type Slim<T> = Omit<T, SlimOmitted>;
+// The enquiries list shows each description, so it's kept.
+export type SlimEnquiry = Slim<CommunityEnquiry> & Pick<CommunityEnquiry, "description">;

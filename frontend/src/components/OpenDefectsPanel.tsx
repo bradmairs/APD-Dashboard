@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { DefectItem } from "../types";
+import { Link } from "react-router";
+import { DefectItem, Slim } from "../types";
 import { DEFECT_STATUS_COLORS, DEFECT_STATUS_LABELS, defectStatusRank } from "../defectMeta";
 import { formatDate } from "../format";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  defects: DefectItem[];
+  defects: Slim<DefectItem>[];
   limit?: number;
 }
 

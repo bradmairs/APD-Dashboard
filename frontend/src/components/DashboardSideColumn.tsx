@@ -1,7 +1,7 @@
 import { Fragment, ReactNode, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getTrimLinks } from "../api";
-import { ActionItem, Project, Task, TrimLink } from "../types";
+import { ActionItem, Project, Task, TrimLink, Slim } from "../types";
 import { isTaskDueSoon, isTaskOverdue } from "../taskMeta";
 import { formatDate } from "../format";
 import { trimHref, useTrimRecordUrl } from "../trim";
@@ -14,7 +14,7 @@ import { ReportStatus } from "../types";
 interface Props {
   projects: Project[];
   tasks: Task[];
-  actionItems: ActionItem[];
+  actionItems: Slim<ActionItem>[];
   // When set, only this project manager's items are listed ("My projects").
   projectManager: string;
   healthByProjectId?: Record<string, ProjectHealth>;
@@ -32,7 +32,7 @@ interface DueRow {
 const MAX_DUE = 6;
 const MAX_LINKS = 6;
 
-function isActionOpen(a: ActionItem) {
+function isActionOpen(a: Slim<ActionItem>) {
   return a.status !== "DONE";
 }
 

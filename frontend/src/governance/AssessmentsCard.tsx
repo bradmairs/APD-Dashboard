@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { refreshGovernance, saveAssessment } from "./api";
 import { ANSWER_TONES, Card, CONFIDENCE_TONES, Field, GATEWAY_STATE_LABEL, GATEWAY_STATE_TONE, inputCls, Pill, projectLink, Segmented, Select } from "./ui";
 import { GatewayAssessment, GovernanceMeta, ProjectGovernance } from "./types";

@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { SubcontractorStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeSubcontractorUpdate, logActivity } from "../activityLog";
 
 const STATUSES = ["ENGAGED", "ACTIVE", "COMPLETED", "TERMINATED"];
@@ -89,6 +90,7 @@ export const subcontractorsRouter = Router();
 // project.
 subcontractorsRouter.get("/", async (_req, res) => {
   const subcontractors = await prisma.subcontractor.findMany({
+    omit: slim("Subcontractor"),
     orderBy: { createdAt: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

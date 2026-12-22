@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { refreshGovernance, saveAuditCheck } from "./api";
 import { Card, Meter, Pill, projectLink } from "./ui";
 import { AuditCheck, GovernanceMeta, ProjectGovernance } from "./types";

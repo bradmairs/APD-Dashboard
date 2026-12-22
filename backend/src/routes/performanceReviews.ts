@@ -1,5 +1,6 @@
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describePerformanceReviewUpdate, logActivity } from "../activityLog";
 
 const RATING_FIELDS = [
@@ -90,6 +91,7 @@ export const performanceReviewsRouter = Router();
 // project.
 performanceReviewsRouter.get("/", async (_req, res) => {
   const reviews = await prisma.performanceReview.findMany({
+    omit: slim("PerformanceReview"),
     orderBy: { reviewDate: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

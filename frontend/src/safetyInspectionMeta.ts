@@ -1,4 +1,4 @@
-import { SafetyInspection, SafetyInspectionStatus } from "./types";
+import { SafetyInspection, SafetyInspectionStatus, Slim } from "./types";
 
 // Suggestions only — inspectionType is freeform text, the same
 // suggest-but-don't-constrain pattern DocumentRecord uses for category.
@@ -31,6 +31,6 @@ export const ALL_SAFETY_INSPECTION_STATUSES: SafetyInspectionStatus[] = [
 // Sorts open/in-progress inspections first, then lowest score first within
 // each group — the same status-then-severity pattern SqeRecord uses,
 // adapted for a register that scores rather than rates severity directly.
-export function safetyInspectionRank(inspection: SafetyInspection): number {
+export function safetyInspectionRank(inspection: Slim<SafetyInspection>): number {
   return inspection.status === "CLOSED" ? 1 : 0;
 }

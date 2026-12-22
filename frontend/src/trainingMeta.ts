@@ -1,4 +1,4 @@
-import { TrainingRecord } from "./types";
+import { TrainingRecord, Slim } from "./types";
 
 // Suggestions only — trainingType is freeform text, the same
 // suggest-but-don't-constrain pattern DocumentRecord uses for category.
@@ -19,13 +19,13 @@ const EXPIRING_SOON_DAYS = 60;
 // reasoning as isInsuranceWarrantyExpired/isInsuranceWarrantyExpiringSoon.
 // expiryDate is optional — a one-off record like a site induction may never
 // expire, in which case it's never flagged.
-export function isTrainingExpired(record: TrainingRecord): boolean {
+export function isTrainingExpired(record: Slim<TrainingRecord>): boolean {
   if (!record.expiryDate) return false;
   return new Date(record.expiryDate) < new Date();
 }
 
 export function isTrainingExpiringSoon(
-  record: TrainingRecord,
+  record: Slim<TrainingRecord>,
   withinDays = EXPIRING_SOON_DAYS
 ): boolean {
   if (!record.expiryDate || isTrainingExpired(record)) return false;
@@ -37,7 +37,7 @@ export function isTrainingExpiringSoon(
 // Sorts expired records first, then expiring soon, then everything else —
 // the same status-rank pattern every other register uses, adapted for a
 // register with no status field.
-export function trainingExpiryRank(record: TrainingRecord): number {
+export function trainingExpiryRank(record: Slim<TrainingRecord>): number {
   if (isTrainingExpired(record)) return 0;
   if (isTrainingExpiringSoon(record)) return 1;
   return 2;

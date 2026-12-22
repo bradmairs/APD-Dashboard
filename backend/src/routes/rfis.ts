@@ -2,6 +2,7 @@ import { deleteWithFiles } from "../attachmentFiles";
 import { Request, Response, Router } from "express";
 import { RfiStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeRfiUpdate, logActivity } from "../activityLog";
 
 const STATUSES = ["OPEN", "ANSWERED", "CLOSED"];
@@ -115,6 +116,9 @@ export const rfisRouter = Router();
 // panel on the dashboard — avoids one request per project.
 rfisRouter.get("/", async (_req, res) => {
   const rfis = await prisma.rfi.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "CLOSED" } },
+    omit: slim("Rfi"),
     orderBy: { dateRaised: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

@@ -1,4 +1,4 @@
-import { Permit, PermitStatus } from "./types";
+import { Permit, PermitStatus, Slim } from "./types";
 
 export const PERMIT_STATUS_LABELS: Record<PermitStatus, string> = {
   PENDING: "Pending",
@@ -20,12 +20,12 @@ const EXPIRING_SOON_DAYS = 60;
 // date against the current time rather than stored — the same reasoning
 // as isProjectOverdue — so it never drifts stale. Only an Approved permit
 // can meaningfully expire; a Pending or Rejected one was never in force.
-export function isPermitExpired(permit: Permit): boolean {
+export function isPermitExpired(permit: Slim<Permit>): boolean {
   if (!permit.expiryDate || permit.status !== "APPROVED") return false;
   return new Date(permit.expiryDate) < new Date();
 }
 
-export function isPermitExpiringSoon(permit: Permit, withinDays = EXPIRING_SOON_DAYS): boolean {
+export function isPermitExpiringSoon(permit: Slim<Permit>, withinDays = EXPIRING_SOON_DAYS): boolean {
   if (!permit.expiryDate || permit.status !== "APPROVED" || isPermitExpired(permit)) {
     return false;
   }

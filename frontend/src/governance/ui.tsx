@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Option } from "./types";
 
 // Small shared pieces for the gateway and audit screens.

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { CashFlowEntry, Project, Variation } from "../types";
+import { CashFlowEntry, Project, Variation, Slim } from "../types";
 import { isProjectOverdue } from "../statusMeta";
 import { formatCurrency } from "../format";
 import { effectiveBudget } from "../variations";
@@ -49,7 +49,7 @@ export default function StatCards({
   // Shown above the tiles when they cover only some projects.
   scopeLabel?: string;
   projects: Project[];
-  variations: Variation[];
+  variations: Slim<Variation>[];
   cashFlowEntries?: CashFlowEntry[];
   onSelect?: Partial<Record<Tile["key"], () => void>>;
 }) {
@@ -62,7 +62,7 @@ export default function StatCards({
   const inConstruction = projects.filter((p) => p.status === "CONSTRUCTION").length;
   const overdue = projects.filter(isProjectOverdue).length;
 
-  const variationsByProject = new Map<string, Variation[]>();
+  const variationsByProject = new Map<string, Slim<Variation>[]>();
   for (const v of variations) {
     const list = variationsByProject.get(v.projectId);
     if (list) list.push(v);

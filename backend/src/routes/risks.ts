@@ -3,6 +3,7 @@ import { recordChanges } from "../fieldHistory";
 import { Request, Response, Router } from "express";
 import { RiskConsequence, RiskLikelihood, RiskStatus, RiskType } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeRiskUpdate, logActivity } from "../activityLog";
 
 const RISK_TYPES = ["RISK", "OPPORTUNITY"];
@@ -116,6 +117,9 @@ export const risksRouter = Router();
 // on the dashboard — avoids one request per project.
 risksRouter.get("/", async (_req, res) => {
   const risks = await prisma.risk.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "CLOSED" } },
+    omit: slim("Risk"),
     orderBy: { createdAt: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

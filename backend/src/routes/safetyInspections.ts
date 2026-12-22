@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { SafetyInspectionStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeSafetyInspectionUpdate, logActivity } from "../activityLog";
 
 const STATUSES = ["OPEN", "IN_PROGRESS", "CLOSED"];
@@ -113,6 +114,9 @@ export const safetyInspectionsRouter = Router();
 // Safety Inspections panel on the dashboard — avoids one request per project.
 safetyInspectionsRouter.get("/", async (_req, res) => {
   const inspections = await prisma.safetyInspection.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "CLOSED" } },
+    omit: slim("SafetyInspection"),
     orderBy: { inspectionDate: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

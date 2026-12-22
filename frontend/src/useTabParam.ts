@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 
 // Keeps a page's active tab in the URL (?tab=schedule) so refresh and Back
 // return to the same tab, and links can open a specific one. The default tab

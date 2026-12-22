@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { TimelineEvent, TimelineLane } from "./historyApi";
 import { formatDate } from "../format";
 

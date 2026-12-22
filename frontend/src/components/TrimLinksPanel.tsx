@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { createTrimLink, deleteTrimLink, getTrimLinks, updateTrimLink } from "../api";
 import { Project, TrimLink, TrimLinkInput, TrimLinkKind } from "../types";
 import { trimHref, useTrimRecordUrl } from "../trim";

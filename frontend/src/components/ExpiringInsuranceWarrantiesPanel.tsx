@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { InsuranceWarranty } from "../types";
+import { Link } from "react-router";
+import { InsuranceWarranty, Slim } from "../types";
 import { formatDate } from "../format";
 import {
   INSURANCE_WARRANTY_TYPE_LABELS,
@@ -9,7 +9,7 @@ import {
 import EmptyState from "./EmptyState";
 
 interface Props {
-  items: InsuranceWarranty[];
+  items: Slim<InsuranceWarranty>[];
   limit?: number;
 }
 

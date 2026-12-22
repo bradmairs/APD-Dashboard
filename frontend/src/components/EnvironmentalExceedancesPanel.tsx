@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { EnvironmentalMonitoringRecord } from "../types";
+import { Link } from "react-router";
+import { EnvironmentalMonitoringRecord, Slim } from "../types";
 import { formatDate } from "../format";
 import { isExceedance } from "../environmentalMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  records: EnvironmentalMonitoringRecord[];
+  records: Slim<EnvironmentalMonitoringRecord>[];
   limit?: number;
 }
 

@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { TenderMethod, TenderStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { canAccessSection, hiddenProjectIds, lockedResponse } from "../sectionLocks";
 import { describeTenderPackageUpdate, logActivity } from "../activityLog";
 import { packageTenderSubmissionsRouter } from "./tenderSubmissions";
@@ -132,6 +133,7 @@ tenderPackagesRouter.use("/:id/submissions", packageTenderSubmissionsRouter);
 tenderPackagesRouter.get("/", async (req, res) => {
   const hidden = await hiddenProjectIds(req, "procurement");
   const packages = await prisma.tenderPackage.findMany({
+    omit: slim("TenderPackage"),
     where: hidden.size ? { projectId: { notIn: [...hidden] } } : undefined,
     orderBy: { createdAt: "desc" },
     include: { project: { select: { id: true, name: true } } },

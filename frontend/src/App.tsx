@@ -1,6 +1,6 @@
 import { SkeletonPage } from "./components/Skeleton";
 import { lazy, ReactNode, Suspense, useEffect } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router";
 import { AuthProvider } from "./auth/AuthContext";
 import { ThemeProvider } from "./theme/ThemeContext";
 import { UndoToastProvider } from "./undo/UndoToastContext";

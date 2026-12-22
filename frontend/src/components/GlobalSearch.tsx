@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { searchAll } from "../api";
 import { SearchResult } from "../types";
 import { useAuth } from "../auth/AuthContext";

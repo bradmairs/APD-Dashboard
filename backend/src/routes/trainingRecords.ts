@@ -1,5 +1,6 @@
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeTrainingRecordUpdate, logActivity } from "../activityLog";
 
 function parseDate(value: unknown): Date | null | undefined {
@@ -75,6 +76,7 @@ export const trainingRecordsRouter = Router();
 // Training panel on the dashboard — avoids one request per project.
 trainingRecordsRouter.get("/", async (_req, res) => {
   const records = await prisma.trainingRecord.findMany({
+    omit: slim("TrainingRecord"),
     orderBy: { createdAt: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

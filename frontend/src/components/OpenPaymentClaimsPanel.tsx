@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { PaymentClaim } from "../types";
+import { Link } from "react-router";
+import { PaymentClaim, Slim } from "../types";
 import { formatCurrency } from "../format";
 import {
   PAYMENT_CLAIM_STATUS_COLORS,
@@ -9,7 +9,7 @@ import {
 import EmptyState from "./EmptyState";
 
 interface Props {
-  claims: PaymentClaim[];
+  claims: Slim<PaymentClaim>[];
   limit?: number;
 }
 

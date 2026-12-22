@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.4.1** ([release notes](docs/releases/5.4.1.md), [all releases](docs/releases.md))
+**Version 5.5.0** ([release notes](docs/releases/5.5.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -83,7 +83,7 @@ overwritten, move them into `.env` or the override file, then run
 
 ## Local development (without Docker)
 
-Requires Node 20+ and a local Postgres instance.
+Requires Node 22+ and a local Postgres instance.
 
 ```bash
 # Backend
@@ -110,8 +110,13 @@ so `npm run dev` talks to your local backend out of the box.
 get subtly wrong: budget maths (`variations.ts`), Project Health RAG
 thresholds (`health.ts`), risk scoring, task due-date helpers, CSV
 escaping/formula-neutralising, and search ranking. They need no database.
-`.github/workflows/ci.yml` runs the tests plus a typecheck/build of both
-packages on every pull request and on pushes to `main`.
+
+`e2e/` runs the whole app in a real browser: every register, form, page and
+workflow (see `e2e/README.md`).
+
+`.github/workflows/ci.yml` runs all of it on every pull request and on pushes
+to `main`, along with a typecheck/build of both packages, and builds and
+starts the Docker images the way a new server would.
 
 ## Layout and navigation
 

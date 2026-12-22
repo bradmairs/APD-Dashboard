@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
 import { ActivityLogEntry } from "../types";
 import { formatRelativeTime } from "../format";

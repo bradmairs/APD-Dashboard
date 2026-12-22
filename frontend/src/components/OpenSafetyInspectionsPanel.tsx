@@ -1,10 +1,10 @@
-import { Link } from "react-router-dom";
-import { SafetyInspection } from "../types";
+import { Link } from "react-router";
+import { SafetyInspection, Slim } from "../types";
 import { SAFETY_INSPECTION_STATUS_COLORS, SAFETY_INSPECTION_STATUS_LABELS } from "../safetyInspectionMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  inspections: SafetyInspection[];
+  inspections: Slim<SafetyInspection>[];
   limit?: number;
 }
 

@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { PerformanceReview } from "../types";
+import { Link } from "react-router";
+import { PerformanceReview, Slim } from "../types";
 import { formatDate } from "../format";
 import { isLowPerforming, overallScore } from "../performanceMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  reviews: PerformanceReview[];
+  reviews: Slim<PerformanceReview>[];
   limit?: number;
 }
 

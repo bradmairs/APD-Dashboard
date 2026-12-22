@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { TrainingRecord } from "../types";
+import { Link } from "react-router";
+import { TrainingRecord, Slim } from "../types";
 import { formatDate } from "../format";
 import { isTrainingExpired, isTrainingExpiringSoon } from "../trainingMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  records: TrainingRecord[];
+  records: Slim<TrainingRecord>[];
   limit?: number;
 }
 
