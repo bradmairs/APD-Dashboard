@@ -92,7 +92,8 @@ export function typedHtml(text: string): string {
 // ---- HTML into blocks -------------------------------------------------------------
 
 type Block =
-  | { type: "heading" | "text" | "bullet"; text: string }
+  // `under` is a second line in the same paragraph or heading.
+  | { type: "heading" | "text" | "bullet"; text: string; under?: boolean }
   | { type: "table"; rows: string[][] };
 
 function decodeEntities(text: string): string {
@@ -198,9 +199,9 @@ export function blocksOf(html: string): Block[] {
       const tag = m[1].toLowerCase();
       // A paragraph all in bold, or numbered in capitals, is a heading someone typed.
       const bold = tag === "p" && /^\s*(?:<a[^>]*><\/a>)?<strong>[\s\S]*<\/strong>\s*:?\s*$/i.test(m[2]) && !/<\/strong>[\s\S]*\S[\s\S]*<strong>/i.test(m[2]);
-      for (const line of lines) {
+      for (const [i, line] of lines.entries()) {
         const heading = tag[0] === "h" || (bold && line.length < 80);
-        blocks.push({ type: heading ? "heading" : tag === "li" ? "bullet" : "text", text: line });
+        blocks.push({ type: heading ? "heading" : tag === "li" ? "bullet" : "text", text: line, ...(i > 0 ? { under: true } : {}) });
       }
     }
   };
@@ -271,6 +272,10 @@ interface TableRead {
 
 // The actions and decisions in a table, or null when it isn't that kind.
 function readActionTable(table: string[][]): TableRead | null {
+  // "Date | …", "Location | …", "Status | Minutes / Actions" down the side:
+  // the meeting's details, whatever words are in them.
+  const labelled = table.filter((r) => r.length > 1 && r[0] && (labelOf(r[0]) || isOtherLabel(r[0]))).length;
+  if (labelled >= 2 && labelled > table.length / 2) return null;
   for (let h = 0; h < Math.min(table.length, 4); h++) {
     const header = table[h].map(normHeader);
     const find = (re: RegExp, skip: number[] = []) => header.findIndex((c, i) => !skip.includes(i) && re.test(c));
@@ -360,6 +365,9 @@ export function extractActionRows(html: string): ActionRow[] {
 const NUMBERING = /^(?:item\s+)?\(?\d+(?:\.\d+)*[.):]?\s+/i;
 const ACTION_SECTION =
   /^(?:(?:new|agreed|outstanding|summary of|key|open|list of|meeting|review of|previous) )*(?:actions?|action items?|action list|action register|next steps|follow[- ]?ups?|follow[- ]?up actions|to[- ]?dos?)(?: (?:arising|required|items?|register|summary|list|log|and next steps|from (?:the |this |previous |last )*(?:meeting|minutes)))*$/;
+// After an action register, "Next steps" sums up what's in it: only what
+// says both who and when is taken as another action.
+const RECAP_SECTION = /^(?:the )?(?:next steps|way forward)$/;
 const DECISION_SECTION = /^(?:(?:key|agreed|summary of) )*(?:decisions?|resolutions?)(?: (?:made|reached|register|summary|log))*$/;
 const ACTION_PREFIX = /^actions?(?:\s+item)?(?:\s*#?\d+(?:\.\d+)*)?\s*(?:\(([^)]{1,60})\)|(?:by|for|on)\s+([^:–—-]{1,60}?))?\s*(?::|\s[–—-])\s*(.+)$/is;
 const DECISION_PREFIX = /^(?:decisions?|agreed|resolved|resolution)(?:\s*#?\d+(?:\.\d+)*)?\s*(?::|\s[–—-])\s*(.+)$/is;
@@ -454,7 +462,7 @@ const LABELS: Record<"date" | "location" | "attendees" | "next" | "title" | "typ
 type Label = keyof typeof LABELS;
 
 // Lines that are about the document, not the discussion.
-const OTHER_LABELS = /^(?:time|(?:recording )?start(?: time)?|finish(?: time)?|end time|duration|project(?: name| no| number)?|contract(?: no| number)?|client|chair(?:person|ed by)?|facilitator|minutes? (?:taken )?by|minute taker|recorded by|prepared by|author|apolog(?:y|ies)|absent|distribution|cc|copies to|invitees|reference|ref|doc(?:ument)? no|revision|organiser)$/;
+const OTHER_LABELS = /^(?:time|(?:recording )?start(?: time)?|finish(?: time)?|end time|duration|project(?: name| no| number)?|contract(?: no| number)?|client|chair(?:person|ed by)?|facilitator|minutes? (?:taken )?by|minute taker|recorded by|prepared by|author|apolog(?:y|ies)|absent|distribution|cc|copies to|invitees|reference|ref|doc(?:ument)? no|revision|organiser|status|not attending|not present|did not attend|unavailable|unable to attend|non[- ]attendees)$/;
 
 const labelOf = (text: string): Label | null => {
   const name = sectionName(text);
@@ -564,7 +572,7 @@ function readAttendeesTable(rows: string[][], underAttendees: boolean): Person[]
 // ---- The whole document --------------------------------------------------------------------
 
 const SUMMARY_SECTION = /^(?:executive |meeting )?(?:summary|overview|purpose(?: of (?:the )?meeting)?|objectives?)$/;
-const APOLOGIES = /^(?:apolog(?:y|ies)|absent|distribution|cc|copies to|invitees)(?: (?:list|and absent))?$/;
+const APOLOGIES = /^(?:apolog(?:y|ies)|absent|not attending|not present|unavailable|distribution|cc|copies to|invitees)(?: (?:list|and absent))?$/;
 const MEETING_WORD = /\b(?:meeting|workshop|review|pcg|committee|minutes)\b/i;
 const PLAIN_HEADING = /^(?:meeting )?(?:minutes|agenda|meeting minutes|minutes of (?:the )?meeting|discussion|discussion items|meeting details|details|general)$/;
 const MAX_TEXT = 20_000;
@@ -583,6 +591,9 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
   const summary: string[] = [];
   const topics: string[] = [];
   const notes: string[] = [];
+  // Details with no field of their own ("Planned works: 10-12 November").
+  const extras: string[] = [];
+  let subtitle: string | null = null;
 
   const set = (label: Label, value: string) => {
     if (!value.trim()) return;
@@ -611,12 +622,13 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
   let section: Section = "notes";
   let label: Label | null = null;
   let headingWaiting: string | null = null; // printed only if something follows it
+  let inRecap = false;
   let started = false; // past the title and details at the top
   const note = (line: string) => {
     if (headingWaiting) {
       if (notes.length) notes.push("");
       notes.push(`**${headingWaiting}**`);
-      topics.push(headingWaiting);
+      if (!RECAP_SECTION.test(sectionName(headingWaiting))) topics.push(headingWaiting);
       headingWaiting = null;
     }
     notes.push(line);
@@ -659,10 +671,18 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
           continue;
         }
         let used = false;
+        const others: string[] = [];
         for (let i = 0; i < row.length; i++) {
           const name = labelOf(row[i]);
           const other = isOtherLabel(row[i]);
-          if (!name && !other) continue;
+          if (!name && !other) {
+            const value = row[i + 1] ?? "";
+            const label = i % 2 === 0 && row.length % 2 === 0 && /^[A-Z][A-Za-z /&-]{2,39}:?$/.test(row[i]);
+            if (label && isWording(value) && !labelOf(value) && !isOtherLabel(value)) {
+              others.push(`**${row[i].replace(/:$/, "")}:** ${oneLine(value)}`);
+            }
+            continue;
+          }
           const value = row.slice(i + 1).find(Boolean) ?? "";
           if (name && labelOf(value) === null) set(name, value);
           used = true;
@@ -671,6 +691,7 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
         // "Date: 4 November" all in one cell.
         for (const cell of row) for (const l of cell.split("\n")) used = labelled(l, !started) || used;
         if (!used) rest.push(row);
+        else if (row.length >= 4) extras.push(...others);
       }
       if (pairs > 0 && !started) continue;
       started = true;
@@ -684,8 +705,11 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
     }
 
     const name = sectionName(block.text);
+    if (block.type === "heading") inRecap = false;
+    const recap = RECAP_SECTION.test(name) && actionRows.length > 0;
     const known =
-      ACTION_SECTION.test(name) ? "actions"
+      recap ? null
+      : ACTION_SECTION.test(name) ? "actions"
       : DECISION_SECTION.test(name) ? "decisions"
       : LABELS.attendees.test(name) || (block.type === "heading" && /^(?:meeting )?(?:attendees|attendance|participants|present)\b/.test(name)) ? "attendees"
       : LABELS.next.test(name) ? "next"
@@ -698,9 +722,14 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
       if (known !== "attendees" && known !== "skip") started = true;
       continue;
     }
-    if (block.type === "heading") {
+    if (block.type === "heading" || (recap && block.type === "text")) {
+      inRecap = recap;
       // The document's title: the first heading, unless it's only "Minutes".
       const atTop = !started && notes.length === 0 && Object.keys(found).length === 0 && !attendeeText.length;
+      if (atTop && block.under && top.length === 1 && !subtitle && !MEETING_WORD.test(name) && /[a-z]/.test(top[0])) {
+        subtitle = block.text;
+        continue;
+      }
       if (atTop && (top.length === 0 || (/^[^a-z]*$/.test(top[top.length - 1]) && top.length < 4) || MEETING_WORD.test(name))) {
         if (!PLAIN_HEADING.test(name) && !labelled(block.text, true)) top.push(block.text);
         section = "notes";
@@ -729,11 +758,21 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
       continue;
     }
 
+    if (inRecap && section === "notes") {
+      const line = parseActionLine(block.text, known2());
+      if (line.owner && line.due && isWording(line.action)) {
+        lines.push(block.text);
+        continue;
+      }
+    }
     if (section === "actions") {
       const line = parseActionLine(block.text, known2());
       // Under "Actions", a bullet is an action; a sentence only when it says who or when.
       if (isWording(line.action) && /\s/.test(line.action) && (block.type === "bullet" || line.owner || line.due)) {
         lines.push(block.text);
+      } else if (block.text.split(" ").length > 5) {
+        // A sentence there that isn't an action is still part of the minutes.
+        note(block.text);
       }
     } else if (section === "decisions") {
       if (isWording(block.text) && /\s/.test(block.text)) decisions.push(oneLine(block.text));
@@ -747,6 +786,11 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
       // The first line of a document without headings is its title.
       if (!started && !top.length && !found.title && block.type === "text" && notes.length === 0 && block.text.length < 100 && !/[.!?]$/.test(block.text)) {
         if (!PLAIN_HEADING.test(name)) top.push(block.text);
+        continue;
+      }
+      // The rest of a title typed over two lines.
+      if (!started && !subtitle && block.under && notes.length === 0 && top.length === 1 && block.text.length < 100) {
+        subtitle = block.text;
         continue;
       }
       started = true;
@@ -795,7 +839,7 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
   }
   const uniqueDecisions = [...new Map(decisions.map((d) => [d.toLowerCase(), d])).values()];
 
-  const headline = found.title ?? top.find((t) => MEETING_WORD.test(t)) ?? top[0];
+  const headline = found.title ?? top.find((t) => MEETING_WORD.test(t)) ?? (subtitle ? `${top[0]}: ${subtitle}` : top[0]);
   const covered = outline(topics);
   const title = headline?.replace(/^(?:meeting )?minutes(?: of (?:the )?(?:meeting)?)?\s*[:–—-]\s*/i, "").trim() || null;
   const typeText = [found.type, title, path.parse(fileName).name.replace(/[_-]/g, " ")].filter(Boolean) as string[];
@@ -811,7 +855,7 @@ export function readMinutes(html: string, fileName = "", known: DateContext = {}
       attendees: people.length ? people.map((p) => p.name).join(", ").slice(0, 5000) : null,
       nextMeetingDate: iso(next),
       summary: (summary.join("\n") || [found.purpose, covered].filter(Boolean).join("\n\n")).slice(0, MAX_TEXT) || null,
-      notes: notes.join("\n").trim().slice(0, MAX_TEXT) || null,
+      notes: [...extras, ...(extras.length && notes.length ? [""] : []), ...notes].join("\n").trim().slice(0, MAX_TEXT) || null,
     },
     actions,
     decisions: uniqueDecisions,

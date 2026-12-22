@@ -20,6 +20,7 @@ interface Word {
   y: number;
   width: number;
   size: number;
+  bold?: boolean;
 }
 
 interface Row {
@@ -204,6 +205,7 @@ interface Line {
   right: number;
   y: number;
   size: number;
+  bold: boolean;
 }
 
 // Words into lines, top to bottom.
@@ -223,12 +225,23 @@ function linesOf(words: Word[]): Line[] {
       text += (gap ? " " : "") + w.text;
       right = Math.max(right, w.x + w.width);
     }
-    return { text: text.replace(/\s+/g, " ").trim(), x: row[0].x, right, y: row[0].y, size: Math.max(...row.map((w) => w.size)) };
+    return { text: text.replace(/\s+/g, " ").trim(), x: row[0].x, right, y: row[0].y, size: Math.max(...row.map((w) => w.size)), bold: row.every((w) => w.bold) };
   });
 }
 
 // A line broken at a hyphen ("non-" / "destructive") keeps no space.
-const joinWrapped = (text: string, next: string) => (!text || /\p{L}-$/u.test(text) ? text + next : `${text} ${next}`);
+const joinWrapped = (text: string, next: string) => (!text || /\p{L}[-/]$/u.test(text) ? text + next : `${text} ${next}`);
+
+// The lines of a cell. One long word with no spaces fills a narrow column
+// and is broken wherever it reaches the edge ("certification/availabi",
+// "lity"), so it's put back together.
+function cellOf(lines: Line[]): string {
+  return lines.reduce((text, line, i) => {
+    const above = lines[i - 1]?.text ?? "";
+    const broken = above.length >= 18 && /^\S+\/\S*\p{L}$/u.test(above) && /^\p{Ll}/u.test(line.text);
+    return broken ? text + line.text : joinWrapped(text, line.text);
+  }, "");
+}
 
 const BULLET = /^(?:[•●▪◦·‣*\uf0b7\uf0a7o–-]|\(?(?:\d{1,2}|[a-z])[.)])\s+/;
 
@@ -240,10 +253,14 @@ function textHtml(lines: Line[], bodySize: number, rightEdge: number): string {
     if (!line.text) continue;
     const previous = blocks[blocks.length - 1];
     const heading = line.size > bodySize * 1.12;
-    const bullet = BULLET.test(line.text);
+    // Bold on a line of its own is a heading too, even a numbered one.
+    const strong = !heading && line.bold;
+    const bullet = !strong && BULLET.test(line.text);
     const wraps =
       previous &&
       !bullet &&
+      previous.last.bold === line.bold &&
+      !(strong && BULLET.test(line.text)) &&
       Math.abs(previous.last.size - line.size) < 0.5 &&
       previous.last.y - line.y > 0 &&
       previous.last.y - line.y < line.size * 1.75 &&
@@ -251,12 +268,21 @@ function textHtml(lines: Line[], bodySize: number, rightEdge: number): string {
     if (wraps) {
       previous.text = joinWrapped(previous.text, line.text);
       previous.last = line;
+    } else if (previous?.tag === "h2" && heading && Math.abs(previous.last.size - line.size) < 0.5 && previous.last.y - line.y > 0 && previous.last.y - line.y < line.size * 1.5) {
+      // A title over two lines.
+      previous.text += `\n${line.text}`;
+      previous.last = line;
     } else {
       const tag = heading ? "h2" : bullet ? "li" : "p";
       blocks.push({ tag, text: bullet && !heading ? line.text.replace(BULLET, "") : line.text, last: line });
     }
   }
-  return blocks.map((b) => `<${b.tag}>${escapeHtml(b.text)}</${b.tag}>`).join("\n");
+  return blocks
+    .map((b) => {
+      const text = escapeHtml(b.text).replace(/\n/g, "<br />");
+      return `<${b.tag}>${b.tag === "p" && b.last.bold ? `<strong>${text}</strong>` : text}</${b.tag}>`;
+    })
+    .join("\n");
 }
 
 export async function pdfToHtml(data: Uint8Array): Promise<string> {
@@ -268,6 +294,15 @@ export async function pdfToHtml(data: Uint8Array): Promise<string> {
     for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGES); n++) {
       const page = await doc.getPage(n);
       const [content, ops] = [await page.getTextContent(), await page.getOperatorList()];
+      // Only the font's own name says that it's bold.
+      const boldFonts = new Map<string, boolean>();
+      const isBold = (font: string) => {
+        if (!boldFonts.has(font)) {
+          const loaded = page.commonObjs.has(font) ? (page.commonObjs.get(font) as { name?: string; bold?: boolean } | null) : null;
+          boldFonts.set(font, !!loaded && (loaded.bold === true || /bold|black|heavy/i.test(loaded.name ?? "")));
+        }
+        return boldFonts.get(font)!;
+      };
       const words = content.items.flatMap((item) =>
         "str" in item && item.str.trim()
           ? [
@@ -277,6 +312,7 @@ export async function pdfToHtml(data: Uint8Array): Promise<string> {
                 y: item.transform[5],
                 width: item.width,
                 size: Math.hypot(item.transform[2], item.transform[3]) || item.height,
+                bold: isBold(item.fontName),
               },
             ]
           : []
@@ -347,12 +383,16 @@ export async function pdfToHtml(data: Uint8Array): Promise<string> {
         table ??= { cells: [], edges: row.edges, bottom: row.bottom };
         const inside = words.filter((w) => inRow(w, row)).flatMap((w) => splitAtEdges(w, row.edges));
         const cells = row.edges.slice(0, -1).map((left, i) =>
-          linesOf(inside.filter((w) => w.x >= left - 2 && w.x < row.edges[i + 1] - 1))
-            .map((l) => l.text)
-            .reduce(joinWrapped, "")
+          cellOf(linesOf(inside.filter((w) => w.x >= left - 2 && w.x < row.edges[i + 1] - 1)))
         );
         // The rest of a row cut in two by the page break: no number or owner of its own.
         const above = table.cells[table.cells.length - 1];
+        // The header printed again at the top of the page; what's under it
+        // may still be the rest of the last row.
+        if (table.bottom === Infinity && table.cells.length > 1 && cells.join("|") === table.cells[0].join("|")) {
+          from = row.bottom;
+          continue;
+        }
         const filled = cells.filter(Boolean).length;
         if (table.bottom === Infinity && above && filled > 0 && filled < cells.length && !cells[0] && above.length === cells.length) {
           cells.forEach((c, i) => c && (above[i] = `${above[i]} ${c}`.trim()));
