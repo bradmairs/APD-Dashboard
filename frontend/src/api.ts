@@ -60,6 +60,7 @@ import {
   Project,
   RagStatus,
   ApprovalEntityType,
+  ApprovalLimits,
   ApprovalRequest,
   FieldChange,
   RecordComment,
@@ -1660,6 +1661,18 @@ export function updateNotificationState(notificationState: Record<string, string
 export function getApprovals(query: { mine?: "pending" | "requested"; projectId?: string; entityType?: string; entityId?: string }): Promise<ApprovalRequest[]> {
   const q = new URLSearchParams(Object.entries(query).filter(([, v]) => !!v) as [string, string][]);
   return fetch(`${API_BASE}/approvals?${q.toString()}`).then((res) => handle(res));
+}
+
+export function getApprovalLimits(): Promise<ApprovalLimits> {
+  return fetch(`${API_BASE}/approvals/limits`).then((res) => handle(res));
+}
+
+export function saveApprovalLimits(people: { userId: string; limit: number | null }[]): Promise<ApprovalLimits> {
+  return fetch(`${API_BASE}/admin/settings/approval-limits`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ people }),
+  }).then((res) => handle(res));
 }
 
 export function requestApproval(data: { entityType: ApprovalEntityType; entityId: string; approverId: string; note?: string }): Promise<ApprovalRequest> {

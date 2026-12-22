@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
+import { approvalLimits, limitsAreOn, money, overLimit } from "../approvalLimits";
 
 // Approvals (3.0): a variation or payment claim is sent to a named person,
 // who approves or rejects it with a comment. Every request and decision is
 // kept, so the delegation trail is on record. Approving a variation also
 // sets its status to Approved (and rejecting, to Rejected); a payment claim's
 // own status is left for the project team to set when it's certified.
+// Variations also follow the approval limits, when set (approvalLimits.ts).
 
 const router = Router();
 const ENTITY_TYPES = ["variation", "paymentClaim"] as const;
@@ -47,6 +49,11 @@ router.get("/", async (req, res) => {
   res.json(rows);
 });
 
+// Who can approve variations, and up to what value.
+router.get("/limits", async (_req, res) => {
+  res.json({ on: await limitsAreOn(), people: await approvalLimits() });
+});
+
 router.post("/", async (req, res) => {
   const { entityType, entityId, approverId, note } = req.body as Record<string, unknown>;
   if (typeof entityType !== "string" || !(ENTITY_TYPES as readonly string[]).includes(entityType)) {
@@ -63,6 +70,8 @@ router.post("/", async (req, res) => {
   if (!approver || !approver.active || approver.role === "VIEWER") {
     return res.status(400).json({ error: "Choose an active user who can approve" });
   }
+  const over = entityType === "variation" ? await overLimit(approver.id, entity.amount) : null;
+  if (over) return res.status(400).json({ error: over });
   const open = await prisma.approvalRequest.findFirst({ where: { entityType, entityId, status: "PENDING" } });
   if (open) return res.status(409).json({ error: `Already waiting on ${open.approverName}` });
 
@@ -109,6 +118,16 @@ router.post("/:id/decide", async (req, res) => {
   const text = typeof comment === "string" && comment.trim() ? comment.trim().slice(0, 2000) : null;
   if (decision === "REJECTED" && !text) {
     return res.status(400).json({ error: "Say why it's rejected" });
+  }
+  const now = await loadEntity(request.entityType, request.entityId);
+  if (decision === "APPROVED" && now) {
+    // Approve what they've seen, not a value changed since it was sent.
+    if (Number(now.amount) !== Number(request.amount)) {
+      await prisma.approvalRequest.update({ where: { id: request.id }, data: { amount: now.amount } });
+      return res.status(409).json({ error: `The value has changed from ${money(request.amount)} to ${money(now.amount)} since this was sent. Check it, then decide.` });
+    }
+    const over = request.entityType === "variation" ? await overLimit(req.user!.sub, now.amount) : null;
+    if (over) return res.status(403).json({ error: over });
   }
   const decided = await prisma.approvalRequest.update({
     where: { id: request.id },

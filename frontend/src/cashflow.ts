@@ -55,3 +55,38 @@ export function entriesNearestNow(
   );
   return entries.filter((e) => nearest.has(e.month.substring(0, 7)));
 }
+
+// Australian financial year (July to June) a month falls in: "2026-27".
+export function financialYearOf(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  const start = m >= 7 ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+// Its twelve months, "2026-07" to "2027-06".
+export function financialYearMonths(fy: string): string[] {
+  const start = Number(fy.slice(0, 4));
+  return Array.from({ length: 12 }, (_, i) => (i < 6 ? `${start}-${String(i + 7).padStart(2, "0")}` : `${start + 1}-${String(i - 5).padStart(2, "0")}`));
+}
+
+// How a financial year is heading: planned, spent, and what the year should
+// come to (each project's actual for a month, or its forecast where there's no
+// actual, as in forecastAtCompletion). `missing` lists the months already
+// finished that have a forecast but no actual. `today` is "YYYY-MM".
+export function yearOutlook(entries: CashFlowEntry[], fy: string, today: string) {
+  const inYear = entries.filter((e) => financialYearOf(e.month) === fy);
+  const sum = (type: CashFlowEntry["type"]) => inYear.filter((e) => e.type === type).reduce((t, e) => t + Number(e.amount), 0);
+  const key = (e: CashFlowEntry) => `${e.projectId} ${e.month.slice(0, 7)}`;
+  const withActual = new Set(inYear.filter((e) => e.type === "ACTUAL").map(key));
+  const waiting = inYear.filter((e) => e.type !== "ACTUAL" && !withActual.has(key(e)));
+  const actual = sum("ACTUAL");
+  return {
+    planned: sum("FORECAST"),
+    actual,
+    expected: actual + waiting.reduce((t, e) => t + Number(e.amount), 0),
+    missing: waiting
+      .filter((e) => e.month.slice(0, 7) < today && Number(e.amount) !== 0)
+      .map((e) => ({ projectId: e.projectId, month: e.month.slice(0, 7) }))
+      .sort((a, b) => b.month.localeCompare(a.month)),
+  };
+}

@@ -1,26 +1,24 @@
-<!-- version: 5.6.0 -->
-<!-- label: Recycle bin and safer editing -->
+<!-- version: 5.7.0 -->
+<!-- label: Cash flow by month, approval limits -->
 <!-- date: 2026-12-22 -->
 # What's new in the dashboard
 
-**Deleted something by mistake? You now have 30 days to get it back. And two people can work on the same record without overwriting each other.**
+**See the whole program's spend month by month, and send each variation to someone who can approve its value.**
 
-## Recycle bin
+## Cash flow by month
 
-Anything you delete now goes to the **Recycle bin**, near the bottom of the left menu. Find it by name, project or person, then press **Restore**. It comes back exactly as it was, with its files, photos and comments.
+Open **Capital works** in the left menu and press **By month**. Choose a financial year to see every project's planned and actual spend for each month, added up across the program.
 
-![The recycle bin, listing deleted records with a Restore button beside each](recycle-bin.webp)
+![Capital works by month: four totals for the year, a chart of planned and actual spend, and a table of projects](cash-flow-by-month.webp)
 
-- You can restore any record deleted from a project's registers, whoever deleted it.
-- A whole project can be restored too, by the person who deleted it or an admin.
-- **Undo**, which appears just after you delete something, now brings back the files and comments as well.
+- **Expected by 30 June** adds what's been spent to the forecast for the months still to come, so you can see early if the year is heading over or under plan.
+- If a past month has a forecast but no actual, the page tells you which project and month to fill in.
+- Choose a project manager to see just their projects, and **Export CSV** for a spreadsheet of what's on screen.
 
-## Two people editing the same record
+## Approval limits for variations
 
-If someone else saves a record while you have it open, both sets of changes are kept. Only when you've both changed the **same field** will the dashboard ask which one to keep.
+Your admin can now set the value of variation each person can approve. When you press **Request approval**, the right person for that value is already chosen, and only people who can approve it are listed.
 
-![A message showing their title and yours side by side, with buttons to keep theirs or use mine](edit-clash.webp)
+![The Request approval box with a person already chosen and a note that only people whose limit covers the value are listed](approval-limit-request.webp)
 
-## Changing your password
-
-Changing your password now signs you out on every other phone and computer. If you think someone knows your password, change it and they're out straight away.
+If a variation's value changes while it's waiting, the person approving it sees the new value before they decide.

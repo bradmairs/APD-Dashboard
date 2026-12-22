@@ -120,6 +120,7 @@ function DecideRow({ approval: a, onDone }: { approval: ApprovalRequest; onDone:
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save the decision");
+      onDone(); // its value may have changed
     } finally {
       setBusy(false);
     }

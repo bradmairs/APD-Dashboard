@@ -1,3 +1,4 @@
+import { overLimit } from "../approvalLimits";
 import { recycle } from "../recycleBin";
 import { extraFields } from "../governance/extraFields";
 
@@ -75,6 +76,8 @@ projectVariationsRouter.post(
     if (!(await contractOnProject(req.params.id, (req.body as Record<string, unknown>).contractId))) {
       return res.status(400).json({ error: "That contract isn't on this project" });
     }
+    const over = status === "APPROVED" ? await overLimit(req.user!.sub, parsedCost) : null;
+    if (over) return res.status(403).json({ error: over });
     const variation = await prisma.variation.create({
       data: {
         ...extraFields("variation", req.body as Record<string, unknown>),
@@ -179,6 +182,13 @@ variationsRouter.put("/:id", async (req, res) => {
 
   if (!(await contractOnProject(before.project.id, (req.body as Record<string, unknown>).contractId))) {
     return res.status(400).json({ error: "That contract isn't on this project" });
+  }
+  // Marking it approved here, or changing an approved one's value, is
+  // approving it, so the same limit applies.
+  const cost = data.costImpact ?? before.costImpact;
+  if ((data.status ?? before.status) === "APPROVED" && (before.status !== "APPROVED" || Number(cost) !== Number(before.costImpact))) {
+    const over = await overLimit(req.user!.sub, cost);
+    if (over) return res.status(403).json({ error: over });
   }
   try {
     const variation = await prisma.variation.update({

@@ -3,6 +3,7 @@ import { prisma } from "../prisma";
 import { demoState, turnDemoOff, turnDemoOn, DEMO_PASSWORD } from "../demo/demoData";
 import { DEMO_LOCK_PASSWORD } from "../demo/projects";
 import { backUp, backupStatus } from "../backup";
+import { approvalLimits, limitsAreOn, saveApprovalLimits } from "../approvalLimits";
 import { logActivity } from "../activityLog";
 
 // Admin settings (5.2). Mounted at /api/admin/settings behind requireAdmin.
@@ -49,6 +50,21 @@ router.get("/backups", async (_req, res) => {
 router.post("/backups", async (_req, res) => {
   await backUp().catch(() => {}); // the status says what went wrong
   res.json(await backupStatus());
+});
+
+// PUT { people: [{ userId, limit: number | null }] }: null is any amount, and
+// an empty list turns limits off.
+router.put("/approval-limits", async (req, res) => {
+  const wrong = await saveApprovalLimits((req.body as { people?: unknown }).people, req.user!.name);
+  if (wrong) return res.status(400).json({ error: wrong });
+  await logActivity({
+    projectId: null,
+    projectName: "Admin settings",
+    userId: req.user!.sub,
+    userName: req.user!.name,
+    action: "changed the variation approval limits",
+  });
+  res.json({ on: await limitsAreOn(), people: await approvalLimits() });
 });
 
 export default router;
