@@ -7,14 +7,18 @@
 // from those lines: text between the same lines is one cell. A table with
 // no drawn lines comes out as ordinary paragraphs.
 
-interface Seg {
+import os from "os";
+import type { PDFPageProxy } from "pdfjs-dist";
+import { ScannedPage, readScannedPage, startReader } from "./minutesScan";
+
+export interface Seg {
   // Along the line, and where the line sits on the other axis.
   from: number;
   to: number;
   at: number;
 }
 
-interface Word {
+export interface Word {
   text: string;
   x: number;
   y: number;
@@ -285,12 +289,54 @@ function textHtml(lines: Line[], bodySize: number, rightEdge: number): string {
     .join("\n");
 }
 
-export async function pdfToHtml(data: Uint8Array): Promise<string> {
+// A header row printed again. On a scan it isn't read the same to the letter.
+function sameHeader(a: string[], b: string[]): boolean {
+  const plain = (t = "") => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return a.length === b.length && a.some(Boolean) && a.filter((c, i) => plain(c) !== plain(b[i])).length <= (a.length > 3 ? 1 : 0);
+}
+
+// Scans are read one document at a time, two pages at once where the server
+// has the processors for it.
+const LANES = os.availableParallelism() >= 4 ? 2 : 1;
+let scanning: Promise<unknown> = Promise.resolve();
+
+async function readScans(scans: (() => Promise<PDFPageProxy>)[], use: (i: number, scan: ScannedPage) => void, onPage?: (page: number, pages: number) => void) {
+  const before = scanning;
+  let finished = () => {};
+  scanning = new Promise<void>((resolve) => (finished = resolve));
+  await before;
+  let [next, done] = [0, 0];
+  onPage?.(0, scans.length);
+  try {
+    await Promise.all(
+      Array.from({ length: Math.min(LANES, scans.length) }, async () => {
+        const reader = await startReader();
+        try {
+          while (next < scans.length) {
+            const i = next++;
+            const page = await scans[i]();
+            use(i, await readScannedPage(page, reader));
+            page.cleanup();
+            onPage?.(++done, scans.length);
+          }
+        } finally {
+          await reader.worker.terminate();
+        }
+      })
+    );
+  } finally {
+    finished();
+  }
+}
+
+export async function pdfToHtml(data: Uint8Array, onPage?: (page: number, pages: number) => void): Promise<string> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({ data: new Uint8Array(data), verbosity: 0 });
   const doc = await task.promise;
+  const pictures: number[] = [pdfjs.OPS.paintImageXObject, pdfjs.OPS.paintInlineImageXObject, pdfjs.OPS.paintImageMaskXObject, pdfjs.OPS.paintImageXObjectRepeat];
   try {
     const pages: { words: Word[]; rows: Row[] }[] = [];
+    const scanned: number[] = [];
     for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGES); n++) {
       const page = await doc.getPage(n);
       const [content, ops] = [await page.getTextContent(), await page.getOperatorList()];
@@ -303,7 +349,7 @@ export async function pdfToHtml(data: Uint8Array): Promise<string> {
         }
         return boldFonts.get(font)!;
       };
-      const words = content.items.flatMap((item) =>
+      const words: Word[] = content.items.flatMap((item) =>
         "str" in item && item.str.trim()
           ? [
               {
@@ -317,8 +363,23 @@ export async function pdfToHtml(data: Uint8Array): Promise<string> {
             ]
           : []
       );
-      pages.push({ words, rows: tableRows(drawnLines(ops, pdfjs.OPS as unknown as Record<string, number>), words) });
+      const lines = drawnLines(ops, pdfjs.OPS as unknown as Record<string, number>);
+      // Next to no text, but a picture: a scanned page.
+      const letters = words.reduce((sum, w) => sum + w.text.length, 0);
+      if (letters < 40 && ops.fnArray.some((fn) => pictures.includes(fn))) {
+        scanned.push(n);
+      }
+      pages.push({ words, rows: tableRows(lines, words) });
       page.cleanup();
+    }
+    if (scanned.length) {
+      await readScans(
+        scanned.map((n) => () => doc.getPage(n)),
+        (i, scan) => {
+          if (scan.words.length > pages[scanned[i] - 1].words.length) pages[scanned[i] - 1] = { words: scan.words, rows: tableRows(scan, scan.words) };
+        },
+        onPage
+      );
     }
 
     // Headers and footers: the same words (page numbers aside) at the same
@@ -389,7 +450,7 @@ export async function pdfToHtml(data: Uint8Array): Promise<string> {
         const above = table.cells[table.cells.length - 1];
         // The header printed again at the top of the page; what's under it
         // may still be the rest of the last row.
-        if (table.bottom === Infinity && table.cells.length > 1 && cells.join("|") === table.cells[0].join("|")) {
+        if (table.bottom === Infinity && table.cells.length > 1 && sameHeader(cells, table.cells[0])) {
           from = row.bottom;
           continue;
         }
@@ -405,7 +466,8 @@ export async function pdfToHtml(data: Uint8Array): Promise<string> {
       if (table) (table as { bottom: number }).bottom = Infinity;
     }
     endTable();
-    return html.join("\n");
+    // A full stop at the end is easily read as a comma.
+    return scanned.length ? html.join("\n").replace(/,(?=<\/(?:p|li)>)/g, ".") : html.join("\n");
   } finally {
     await task.destroy();
   }

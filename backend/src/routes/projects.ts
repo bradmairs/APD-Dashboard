@@ -6,7 +6,8 @@ import path from "path";
 import { describeError } from "../errors";
 import { PROJECT_FIELDS, ProjectData, hasText, pickFields } from "../requestBody";
 import { ActionImportPreview, previewMinutesActions } from "../minutesActionImport";
-import { canReadMinutes, minutesHtml } from "../minutesReader";
+import { StillReading, startReading, waitForReading } from "../minutesFiles";
+import { canReadMinutes } from "../minutesReader";
 import { Router } from "express";
 import { prisma } from "../prisma";
 import sectionLocksRouter from "./sectionLocks";
@@ -261,14 +262,14 @@ router.post(
     // Minutes attached to a meeting: list the actions in them to be
     // confirmed (nothing is added yet — see minutesActionImport.ts). Never
     // fails the upload itself — a file it can't read just offers none.
-    let actionImport: ActionImportPreview | { error: string } | undefined;
+    let actionImport: ActionImportPreview | StillReading | { error: string } | undefined;
     if (meetingMinutesId && canReadMinutes(attachment.originalName)) {
       try {
-        actionImport = await previewMinutesActions({
-          meetingId: meetingMinutesId,
-          fileName: attachment.originalName,
-          html: await minutesHtml({ path: req.file.path }, attachment.originalName),
-        });
+        const result = await waitForReading(await startReading({ path: req.file.path }, attachment.originalName));
+        actionImport =
+          "html" in result
+            ? await previewMinutesActions({ meetingId: meetingMinutesId, fileName: attachment.originalName, html: result.html })
+            : result; // a long scan: the page asks for its actions when it's read
       } catch (err) {
         console.error("Importing actions from minutes failed:", err);
         actionImport = { error: "Couldn't read actions from this document" };

@@ -181,3 +181,22 @@ test("minutes: a document fills in the form, and the review adds what's ticked",
   await context.close();
   await a("DELETE", `/api/projects/${id}`);
 });
+
+test("minutes: a scanned document is read and fills in the form", async ({ browser }) => {
+  const a = await as("a.nguyen");
+  const id = (await a("POST", "/api/projects", { name: "Scanned minutes test" })).j.id;
+  const { context, page, problems } = await open(browser, "a.nguyen");
+  await page.goto(`http://localhost:5174/projects/${id}?section=meeting-minutes`);
+  await settle(page);
+  await page.locator("#meeting-minutes").getByRole("button", { name: "+ New Meeting" }).click();
+  const form = page.getByRole("dialog");
+  await form.locator("input[type=file]").setInputFiles(new URL("../fixtures/scanned-minutes.pdf", import.meta.url).pathname);
+  await expect(form.getByRole("status")).toContainText("Found 2 actions", { timeout: 60_000 });
+  await expect(form.getByPlaceholder("Optional — e.g.")).toHaveValue("Western Rising Main design review");
+  await expect(form.getByPlaceholder("Comma-separated names")).toHaveValue("Alex Turner, Sam Lee, Jo Wilson");
+  await form.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Check the actions from the minutes" })).toBeVisible();
+  check("no page problems", problems.length === 0, problems);
+  await context.close();
+  await a("DELETE", `/api/projects/${id}`);
+});

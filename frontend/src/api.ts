@@ -97,6 +97,7 @@ import {
   TenderPackage,
   TenderPackageInput,
   ToolboxTalk,
+  StillReading,
   ToolboxTalkInput,
   TrainingRecord,
   TrainingRecordInput,
@@ -433,22 +434,38 @@ export function importMeetingActions(
   }).then((res) => handle(res));
 }
 
-// The actions in a file already on the meeting, or in its typed notes.
-export function readMeetingActions(meetingId: string, attachmentId?: string): Promise<ActionImportPreview> {
-  return fetch(`${API_BASE}/meeting-minutes/${meetingId}/read-actions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ attachmentId }),
-  }).then((res) => handle(res));
+// A long scan isn't read in one go: ask again until it is. The server holds
+// each request for a few seconds, so there's no need to wait in between.
+async function untilRead<T>(first: Promise<Response>, again: (key: string) => Promise<Response>, onPage?: (page: number, pages: number) => void): Promise<T> {
+  let res = await first;
+  while (res.status === 202) {
+    const { reading, page, pages }: StillReading = await res.json();
+    onPage?.(page, pages);
+    res = await again(reading);
+  }
+  return handle(res);
 }
 
-export function readMinutesDocument(projectId: string, file: File): Promise<MinutesDocumentRead> {
+// The actions in a file already on the meeting, or in its typed notes.
+export function readMeetingActions(meetingId: string, attachmentId?: string): Promise<ActionImportPreview> {
+  const ask = () =>
+    fetch(`${API_BASE}/meeting-minutes/${meetingId}/read-actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ attachmentId }),
+    });
+  return untilRead(ask(), ask);
+}
+
+export function readMinutesDocument(projectId: string, file: File, onPage?: (page: number, pages: number) => void): Promise<MinutesDocumentRead> {
   const formData = new FormData();
   formData.append("file", file);
-  return fetch(`${API_BASE}/projects/${projectId}/meeting-minutes/read-document`, {
-    method: "POST",
-    body: formData,
-  }).then((res) => handle(res));
+  const url = `${API_BASE}/projects/${projectId}/meeting-minutes/read-document`;
+  return untilRead(
+    fetch(url, { method: "POST", body: formData }),
+    (key) => fetch(`${url}/${key}?name=${encodeURIComponent(file.name)}`),
+    onPage
+  );
 }
 
 export function deleteAttachment(id: string): Promise<void> {

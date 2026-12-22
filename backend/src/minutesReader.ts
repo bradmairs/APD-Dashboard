@@ -16,7 +16,6 @@
 //
 // Ordinary sentences ("Sam will…") are not guessed at.
 
-import fs from "fs";
 import path from "path";
 import mammoth from "mammoth";
 import { DateContext, normName, parseDueDate } from "./minutesActions";
@@ -58,10 +57,9 @@ export function canReadMinutes(fileName: string): boolean {
   return [".docx", ".pdf"].includes(path.extname(fileName).toLowerCase());
 }
 
-export async function minutesHtml(file: { path: string } | { buffer: Buffer }, fileName: string): Promise<string> {
-  if (path.extname(fileName).toLowerCase() === ".pdf") {
-    return pdfToHtml("path" in file ? await fs.promises.readFile(file.path) : file.buffer);
-  }
+// Asked for through minutesFiles.ts, which remembers the result.
+export async function minutesHtml(buffer: Buffer, fileName: string, onPage?: (page: number, pages: number) => void): Promise<string> {
+  if (path.extname(fileName).toLowerCase() === ".pdf") return pdfToHtml(buffer, onPage);
   // Pictures would only be turned into megabytes of text here.
   // (mammoth's types leave out its options.)
   const word = mammoth as unknown as {
@@ -69,7 +67,7 @@ export async function minutesHtml(file: { path: string } | { buffer: Buffer }, f
     convertToHtml: (input: object, options: object) => Promise<{ value: string }>;
   };
   const skipPictures = { convertImage: word.images.imgElement(async () => ({ src: "" })) };
-  return (await word.convertToHtml(file, skipPictures)).value;
+  return (await word.convertToHtml({ buffer }, skipPictures)).value;
 }
 
 // Typed text (a meeting's summary and notes) as the same simple HTML, so

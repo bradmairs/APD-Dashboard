@@ -56,7 +56,7 @@ interface Props {
   onUpdateAction: (action: ActionItem, changes: Partial<ActionItemInput>) => Promise<void>;
   // The actions in a file already attached, or in the meeting's own notes.
   onReadActions: (meetingId: string, attachmentId?: string) => Promise<ActionImportPreview>;
-  onReadDocument: (file: File) => Promise<MinutesDocumentRead>;
+  onReadDocument: (file: File, onPage?: (page: number, pages: number) => void) => Promise<MinutesDocumentRead>;
 }
 
 // "Added 2 tasks for Alex and 3 actions for others. Updated 1 and closed 2 already on the project."

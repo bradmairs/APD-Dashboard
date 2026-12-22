@@ -1332,6 +1332,13 @@ export interface ActionCandidate {
   changes?: { status?: "IN_PROGRESS" | "DONE"; dueDate?: string };
 }
 
+// A scanned document that's still being read.
+export interface StillReading {
+  reading: string;
+  page: number;
+  pages: number;
+}
+
 export interface ActionImportPreview {
   manager: string | null;
   fileName: string;
@@ -1367,7 +1374,7 @@ export interface MinutesDocumentRead {
 }
 
 export type AttachmentUploadResult = Attachment & {
-  actionImport?: ActionImportPreview | { error: string };
+  actionImport?: ActionImportPreview | StillReading | { error: string };
 };
 
 // ---- 3.0: approvals, change history, comments ----------------------------------
