@@ -1,5 +1,6 @@
 import { execFile } from "child_process";
 import fs from "fs/promises";
+import os from "os";
 import path from "path";
 import { promisify } from "util";
 
@@ -49,7 +50,17 @@ async function main() {
     });
     await sql(`DROP DATABASE IF EXISTS ${q(loading)}`);
     await sql(`CREATE DATABASE ${q(loading)}`);
-    await run("pg_restore", ["--no-owner", "--exit-on-error", "-d", connect(loading), dump], { env, maxBuffer: 64 * 1024 * 1024 });
+    // By way of a script, since tools newer than the database (17 and up)
+    // start it with a setting that 16 doesn't have.
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "restore-"));
+    try {
+      const script = path.join(dir, "restore.sql");
+      await run("pg_restore", ["--no-owner", "-f", script, dump]);
+      await run("sed", ["-i", "1,/^CREATE /{/^SET transaction_timeout/d;}", script]);
+      await run("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-o", "/dev/null", "-d", connect(loading), "-f", script], { env, maxBuffer: 64 * 1024 * 1024 });
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
     // Files: put back whatever's missing. Nothing is overwritten or removed.
     const files = path.join(BACKUPS, "files");
     await fs.mkdir(files, { recursive: true });

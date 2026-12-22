@@ -1,7 +1,7 @@
 FROM node:24-alpine
 
-# postgresql16-client: pg_dump for the nightly backup (same version as the db).
-RUN apk add --no-cache openssl postgresql16-client
+# postgresql-client: for the nightly backup. Must be as new as the db or newer.
+RUN apk add --no-cache openssl postgresql-client
 
 WORKDIR /app
 
