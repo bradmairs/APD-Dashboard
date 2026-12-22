@@ -1,5 +1,5 @@
 import { ReactNode, useLayoutEffect, useRef, useState } from "react";
-import gvwLogo from "../assets/gvw-logo.png";
+import gvwLogo from "../assets/gvw-logo.webp";
 import {
   FY_MONTH_NAMES,
   HEALTH_VALUES,

@@ -20,7 +20,7 @@ import { approvedVariationsTotal, effectiveBudget } from "../variations";
 import { riskBand, riskScore } from "../riskScoring";
 import FormattedText from "../components/FormattedText";
 import ProjectProgressStrip from "../components/ProjectProgressStrip";
-import gvwLogo from "../assets/gvw-logo.png";
+import gvwLogo from "../assets/gvw-logo.webp";
 
 const RAG_STYLE: Record<string, string> = {
   GREEN: "bg-emerald-100 text-emerald-800",

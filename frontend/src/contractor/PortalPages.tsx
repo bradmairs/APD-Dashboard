@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import gvwLogo from "../assets/gvw-logo.png";
+import gvwLogo from "../assets/gvw-logo.webp";
 import { formatCurrency, formatDate } from "../format";
 import { SharedRecord } from "../share/api";
 import SharedRecordView from "../share/SharedRecordView";

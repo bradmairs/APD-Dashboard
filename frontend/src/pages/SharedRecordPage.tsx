@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import gvwLogo from "../assets/gvw-logo.png";
+import gvwLogo from "../assets/gvw-logo.webp";
 import SharedRecordView from "../share/SharedRecordView";
 import { getSharedRecord, respondToShared, SharedLinkRecord } from "../share/api";
 

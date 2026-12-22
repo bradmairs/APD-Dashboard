@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import { promisify } from "util";
 import { prisma } from "./prisma";
+import { isPreview } from "./photoPreview";
 import { UPLOAD_DIR } from "./upload";
 
 // Nightly backups. Each one is a dump of the database (backups/database/) and
@@ -124,7 +125,9 @@ async function listFiles(dir: string, base = dir): Promise<string[]> {
 }
 
 async function copyNewFiles(now: Date) {
-  const [live, kept] = await Promise.all([listFiles(UPLOAD_DIR), listFiles(FILES)]);
+  const [all, kept] = await Promise.all([listFiles(UPLOAD_DIR), listFiles(FILES)]);
+  // Previews are made again when needed.
+  const live = all.filter((f) => !isPreview(f));
   const have = new Set(kept);
   for (const f of live) {
     if (have.has(f)) continue;

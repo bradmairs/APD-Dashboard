@@ -801,6 +801,15 @@ export function siteVisitPhotoFileUrl(id: string): string {
   return `${API_BASE}/site-visit-photos/${id}/file`;
 }
 
+// The small copy, for grids and the map: the full photo loads when opened.
+export function siteVisitPhotoPreviewUrl(id: string): string {
+  return `${API_BASE}/site-visit-photos/${id}/preview`;
+}
+
+export function attachmentPreviewUrl(id: string): string {
+  return `${API_BASE}/attachments/${id}/preview`;
+}
+
 export function syncSiteVisitPhotoToArchive(id: string): Promise<SiteVisitPhoto> {
   return fetch(`${API_BASE}/site-visit-photos/${id}/sync-to-archive`, { method: "POST" }).then(
     (res) => handle(res)

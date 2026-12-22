@@ -3,10 +3,11 @@ import AppLayout from "../components/AppLayout";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { formatDateTime } from "../format";
 import ApprovalLimitSettings from "../admin/ApprovalLimitSettings";
+import PageErrorSettings from "../admin/PageErrorSettings";
 import BackupSettings from "../admin/BackupSettings";
 import { DemoDataState, getDemoData, setDemoData } from "../admin/demoApi";
 
-// Admin settings: demo data on or off, and backups.
+// Admin settings: demo data on or off, approval limits, backups and page errors.
 export default function AdminSettingsPage() {
   const confirm = useConfirm();
   const [state, setState] = useState<DemoDataState | null>(null);
@@ -129,6 +130,7 @@ export default function AdminSettingsPage() {
         </section>
         <ApprovalLimitSettings />
         <BackupSettings />
+        <PageErrorSettings />
       </div>
     </AppLayout>
   );

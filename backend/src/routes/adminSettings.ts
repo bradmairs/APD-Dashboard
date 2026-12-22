@@ -4,6 +4,7 @@ import { demoState, turnDemoOff, turnDemoOn, DEMO_PASSWORD } from "../demo/demoD
 import { DEMO_LOCK_PASSWORD } from "../demo/projects";
 import { backUp, backupStatus } from "../backup";
 import { approvalLimits, limitsAreOn, saveApprovalLimits } from "../approvalLimits";
+import { pageErrorsAdminRouter } from "../pageErrors";
 import { logActivity } from "../activityLog";
 
 // Admin settings (5.2). Mounted at /api/admin/settings behind requireAdmin.
@@ -66,6 +67,8 @@ router.put("/approval-limits", async (req, res) => {
   });
   res.json({ on: await limitsAreOn(), people: await approvalLimits() });
 });
+
+router.use("/page-errors", pageErrorsAdminRouter);
 
 export default router;
 

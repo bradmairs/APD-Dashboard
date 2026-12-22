@@ -1,6 +1,7 @@
 import fs from "fs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { previewPath } from "./photoPreview";
 import { attachmentFilePath, projectUploadDir, siteVisitPhotoFilePath, siteVisitPhotoUploadDir } from "./upload";
 
 // The recycle bin. recycle() replaces a plain delete: it keeps a copy of the
@@ -200,10 +201,10 @@ export async function purge(items: { id: string; model: string; recordId: string
     if (!count) continue; // restored in the meantime
     const { rows } = item.data as unknown as Snapshot;
     const visits = new Map((rows.SiteVisit ?? []).map((v) => [v.id, v.projectId as string]));
-    for (const a of rows.Attachment ?? []) remove(attachmentFilePath(a.projectId as string, a.storedFilename as string));
+    for (const a of rows.Attachment ?? []) removePhoto(attachmentFilePath(a.projectId as string, a.storedFilename as string));
     for (const p of rows.SiteVisitPhoto ?? []) {
       const projectId = visits.get(p.siteVisitId) ?? item.projectId;
-      if (projectId) remove(siteVisitPhotoFilePath(projectId, p.siteVisitId as string, p.storedFilename as string));
+      if (projectId) removePhoto(siteVisitPhotoFilePath(projectId, p.siteVisitId as string, p.storedFilename as string));
     }
     for (const [visit, project] of visits) remove(siteVisitPhotoUploadDir(project, visit as string));
     if (item.model === "Project") {
@@ -215,6 +216,7 @@ export async function purge(items: { id: string; model: string; recordId: string
 }
 
 const remove = (path: string) => fs.rm(path, { recursive: true, force: true }, () => {});
+const removePhoto = (path: string) => [path, previewPath(path)].forEach(remove);
 
 export async function purgeExpired(now = new Date()) {
   const before = new Date(now.getTime() - KEEP_DAYS * 86_400_000);

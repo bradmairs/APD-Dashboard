@@ -5,6 +5,7 @@ import { NextFunction, Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { extractPhotoMetadata } from "../exif";
 import { photoUpload, siteVisitPhotoFilePath } from "../upload";
+import { photoPreview, sendPreview } from "../photoPreview";
 import { logActivity } from "../activityLog";
 import { ArchiveError, isArchiveConfigured, pushSiteVisitPhotoToArchive } from "../engineeringArchive";
 import type { SiteVisitPhoto } from "@prisma/client";
@@ -133,6 +134,7 @@ projectSiteVisitPhotosRouter.post(
     res.status(201).json(photos);
 
     photos.forEach((photo) => {
+      void photoPreview(siteVisitPhotoFilePath(siteVisit.project.id, siteVisit.id, photo.storedFilename));
       syncPhotoToArchive(photo, siteVisit.project);
     });
   }
@@ -173,6 +175,16 @@ siteVisitPhotosRouter.get("/:id/file", async (req, res) => {
       res.status(404).json({ error: "File not found on disk" });
     }
   });
+});
+
+// The small copy for grids and the map.
+siteVisitPhotosRouter.get("/:id/preview", async (req, res) => {
+  const photo = await prisma.siteVisitPhoto.findUnique({
+    where: { id: req.params.id },
+    include: { siteVisit: { select: { projectId: true } } },
+  });
+  if (!photo) return res.status(404).json({ error: "Photo not found" });
+  await sendPreview(res, siteVisitPhotoFilePath(photo.siteVisit.projectId, photo.siteVisitId, photo.storedFilename), photo.mimeType);
 });
 
 siteVisitPhotosRouter.delete("/:id", async (req, res) => {
