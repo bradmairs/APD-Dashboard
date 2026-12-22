@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.7.0** ([release notes](docs/releases/5.7.0.md), [all releases](docs/releases.md))
+**Version 5.8.0** ([release notes](docs/releases/5.8.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -73,12 +73,29 @@ restored from **Recycle bin** in the left menu.
 
 On an RFI or defect row, **Share with a contractor** makes a link that opens
 just that record at `/share/<token>`, with no account. The contractor can read
-it, download the RFI's files, reply with files and mark it answered or
+it, download its files, reply with files and mark it answered or
 rectified. Their reply arrives as a comment that notifies the project manager.
 Links expire (7 to 60 days) and can be withdrawn; only a hash of each token is
 stored. Contractors must be able to reach the dashboard's address for the link
 to work, so set `PUBLIC_APP_URL` to that address. See
 `docs/proposals/contractor-access.md`.
+
+### Contractor portal
+
+`/contractor` gives a contractor one sign-in for the payment claims on their own
+contracts and the RFIs and defects shared with them (**Show in contractor
+portal** on each form). **Admin → Contractors** manages the accounts. They're a
+separate table with their own cookie and signing key
+(`backend/src/contractorSession.ts`) and only reach `/api/contractor`
+(`backend/src/routes/contractorPortal.ts`). Contractors set their own password
+from a one-time link. There's no two-factor sign-in for them yet.
+
+### Site mode
+
+`/site` records site visits and defects with photos, without signal if need be
+(`frontend/src/site/`). Items are kept in the browser's IndexedDB and sent when
+there's signal, each with an id made on the phone so it can't arrive twice
+(`backend/src/clientId.ts`). Opening the page without signal needs HTTPS.
 
 ### Demo data
 

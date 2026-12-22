@@ -293,7 +293,7 @@ model User {
   twoFactorLastStep              Int?
   // Goes up when the password changes. Sessions carry the number they
   // started with, so older ones (on other devices) stop working.
-  sessionEpoch      Int      @default(0)
+  sessionEpoch                   Int                             @default(0)
   createdAt                      DateTime                        @default(now())
   updatedAt                      DateTime                        @updatedAt
   activityLogs                   ActivityLog[]
@@ -552,6 +552,9 @@ model Attachment {
   // photo, a marked-up screenshot). Goes with its task.
   task             Task?           @relation(fields: [taskId], references: [id], onDelete: Cascade)
   taskId           String?
+  // Optional: a photo or file on a defect. Goes with its defect.
+  defect           DefectItem?     @relation(fields: [defectId], references: [id], onDelete: Cascade)
+  defectId         String?
   uploadedBy       User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedById     String?
   uploadedByName   String
@@ -561,6 +564,7 @@ model Attachment {
   @@index([meetingMinutesId])
   @@index([rfiId])
   @@index([taskId])
+  @@index([defectId])
 }
 
 // A major project deliverable from the WBS schedule table in the monthly
@@ -1129,8 +1133,8 @@ model ChecklistItem {
 // ChecklistItem.completedDate. Cascades with its project like the
 // other registers.
 model DefectItem {
-  id            String       @id @default(cuid())
-  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id            String             @id @default(cuid())
+  project       Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId     String
   title         String
   description   String?
@@ -1138,18 +1142,24 @@ model DefectItem {
   category      String?
   assignedTo    String?
   dueDate       DateTime?
-  status        DefectStatus @default(OPEN)
+  status        DefectStatus       @default(OPEN)
   dateRaised    DateTime
   dateClosed    DateTime?
-  retentionHeld Decimal?     @db.Decimal(14, 2)
-  raisedBy      User?        @relation(fields: [raisedById], references: [id], onDelete: SetNull)
+  retentionHeld Decimal?           @db.Decimal(14, 2)
+  raisedBy      User?              @relation(fields: [raisedById], references: [id], onDelete: SetNull)
   raisedById    String?
   raisedByName  String
   notes         String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  // Photos of it, and files sent back by the contractor.
+  attachments   Attachment[]
+  // Whose portal this shows in, if any (contractorPortal.ts).
+  contractor    ContractorAccount? @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  contractorId  String?
 
   @@index([projectId])
+  @@index([contractorId])
 }
 
 // A contractor's progress claim under the contract, and the PM's
@@ -1245,30 +1255,34 @@ model InsuranceWarranty {
 // clears if moved back to OPEN. Cascades with its project like the
 // other registers.
 model Rfi {
-  id           String       @id @default(cuid())
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id           String             @id @default(cuid())
+  project      Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId    String
   rfiNumber    String
   subject      String
   question     String
   response     String?
   raisedTo     String?
-  status       RfiStatus    @default(OPEN)
+  status       RfiStatus          @default(OPEN)
   dateRaised   DateTime
   dateRequired DateTime?
   dateAnswered DateTime?
-  raisedBy     User?        @relation(fields: [raisedById], references: [id], onDelete: SetNull)
+  raisedBy     User?              @relation(fields: [raisedById], references: [id], onDelete: SetNull)
   raisedById   String?
   raisedByName String
   notes        String?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   // TRIM records / links for this RFI (record numbers or URLs), plus any
   // files uploaded against it (Attachment.rfiId).
-  trimLinks    String[]     @default([])
+  trimLinks    String[]           @default([])
   attachments  Attachment[]
+  // Whose portal this shows in, if any (contractorPortal.ts).
+  contractor   ContractorAccount? @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  contractorId String?
 
   @@index([projectId])
+  @@index([contractorId])
 }
 
 // A controlled-document register — drawings, specifications, and other
@@ -1390,9 +1404,10 @@ model ContractRecord {
   updatedAt              DateTime          @updatedAt
 
   // Contract budget from the Project Workbook v7 (3.2).
-  approvedBudget    Decimal?    @db.Decimal(14, 2)
+  approvedBudget    Decimal?           @db.Decimal(14, 2)
   budgetApprovalRef String?
   variations        Variation[]
+  portalAccess      ContractorAccess[]
 
   // Contract security held (bank guarantee, cash retention, ...) and the
   // TRIM reference of the Tender Assessment Report / Board paper the award
@@ -2121,4 +2136,42 @@ model RecycledItem {
   @@index([deletedAt])
   @@index([recordId])
   @@index([projectId])
+}
+
+// A contractor's sign-in to the contractor portal. Kept apart from User on
+// purpose: no staff route knows these accounts, so one can't open anything
+// outside /api/contractor. They set their own password from a one-time link
+// (only its hash is stored), which is also how a password is reset.
+model ContractorAccount {
+  id             String             @id @default(cuid())
+  company        String
+  contactName    String
+  email          String             @unique
+  passwordHash   String?
+  active         Boolean            @default(true)
+  isDemo         Boolean            @default(false)
+  sessionEpoch   Int                @default(0)
+  setupTokenHash String?            @unique
+  setupExpiresAt DateTime?
+  lastSignInAt   DateTime?
+  createdByName  String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  access         ContractorAccess[]
+  rfis           Rfi[]
+  defects        DefectItem[]
+}
+
+// The contracts a contractor account covers. It shows them that contract's
+// payment claims, and lets RFIs and defects on its project be shared.
+model ContractorAccess {
+  id           String            @id @default(cuid())
+  contractor   ContractorAccount @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  contractorId String
+  contract     ContractRecord    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contractId   String
+  createdAt    DateTime          @default(now())
+
+  @@unique([contractorId, contractId])
+  @@index([contractId])
 }

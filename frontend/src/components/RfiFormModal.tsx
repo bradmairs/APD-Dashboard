@@ -2,10 +2,13 @@ import { FormEvent, useState } from "react";
 import RichTextArea from "./RichTextArea";
 import { Rfi, RfiInput, RfiStatus } from "../types";
 import { ALL_RFI_STATUSES, RFI_STATUS_LABELS } from "../rfiMeta";
+import { ContractorField } from "../contractor/PortalSharing";
+import { ContractorChoice } from "../contractor/api";
 import DateInput from "./DateInput";
 
 interface Props {
   rfi: Rfi | null;
+  contractors: ContractorChoice[];
   onClose: () => void;
   onSave: (data: Partial<RfiInput>) => Promise<void>;
 }
@@ -14,7 +17,7 @@ function toDateInputValue(value: string | null): string {
   return value ? value.substring(0, 10) : "";
 }
 
-export default function RfiFormModal({ rfi, onClose, onSave }: Props) {
+export default function RfiFormModal({ rfi, contractors, onClose, onSave }: Props) {
   const [rfiNumber, setRfiNumber] = useState(rfi?.rfiNumber ?? "");
   const [subject, setSubject] = useState(rfi?.subject ?? "");
   const [question, setQuestion] = useState(rfi?.question ?? "");
@@ -27,6 +30,7 @@ export default function RfiFormModal({ rfi, onClose, onSave }: Props) {
   const [dateRequired, setDateRequired] = useState(
     toDateInputValue(rfi?.dateRequired ?? null)
   );
+  const [contractorId, setContractorId] = useState(rfi?.contractorId ?? "");
   const [notes, setNotes] = useState(rfi?.notes ?? "");
   const [trimLinks, setTrimLinks] = useState((rfi?.trimLinks ?? []).join("\n"));
   const [saving, setSaving] = useState(false);
@@ -46,6 +50,8 @@ export default function RfiFormModal({ rfi, onClose, onSave }: Props) {
         status,
         dateRaised: new Date(dateRaised).toISOString(),
         dateRequired: dateRequired ? new Date(dateRequired).toISOString() : null,
+        // Only when there was a choice to make.
+        ...(contractors.length > 0 && { contractorId: contractorId || null }),
         notes: notes || null,
         trimLinks: trimLinks.split("\n").map((l) => l.trim()).filter(Boolean),
       });
@@ -176,6 +182,8 @@ export default function RfiFormModal({ rfi, onClose, onSave }: Props) {
               />
             </div>
           </div>
+
+          <ContractorField choices={contractors} value={contractorId} onChange={setContractorId} />
 
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">

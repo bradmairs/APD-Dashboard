@@ -1,7 +1,7 @@
 import { useState } from "react";
 import FormattedText from "./FormattedText";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
-import { DefectItem, DefectItemInput, DefectStatus } from "../types";
+import { Attachment, DefectItem, DefectItemInput, DefectStatus } from "../types";
 import { formatCurrency, formatDate } from "../format";
 import {
   ALL_DEFECT_STATUSES,
@@ -16,20 +16,28 @@ import { useSelection } from "../useSelection";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { Icon } from "./icons";
 import CommentsButton from "../comments/CommentsButton";
+import { PortalBadge, useContractorChoices } from "../contractor/PortalSharing";
+import LinkedFiles from "./LinkedFiles";
 import ShareLinkButton from "../share/ShareLinkButton";
 
 interface Props {
+  projectId: string;
   defects: DefectItem[];
   onCreate: (data: Partial<DefectItemInput>) => Promise<void>;
   onUpdate: (defect: DefectItem, data: Partial<DefectItemInput>) => Promise<void>;
   onDelete: (defect: DefectItem) => Promise<void>;
+  // The project's attachments; those with defectId show on that defect.
+  attachments: Attachment[];
+  onUploadAttachment: (defect: DefectItem, file: File) => Promise<unknown>;
+  onDeleteAttachment: (attachment: Attachment) => Promise<void>;
 }
 
-export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: Props) {
+export default function DefectsPanel({ projectId, defects, onCreate, onUpdate, onDelete, attachments, onUploadAttachment, onDeleteAttachment }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<DefectItem | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const selection = useSelection();
+  const contractors = useContractorChoices(projectId);
 
   const openCount = defects.filter((d) => d.status !== "VERIFIED").length;
 
@@ -81,6 +89,8 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
   const sorted = [...defects].sort(
     (a, b) => defectStatusRank(b.status) - defectStatusRank(a.status)
   );
+
+  const filesOf = (defect: DefectItem) => attachments.filter((a) => a.defectId === defect.id);
 
   const shown = useShowMore(sorted);
 
@@ -192,6 +202,8 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
                         {defect.location && <span>{defect.location}</span>}
                         {defect.category && <span>{defect.category}</span>}
                         {defect.assignedTo && <span>Assigned to {defect.assignedTo}</span>}
+                        <PortalBadge choices={contractors} contractorId={defect.contractorId} />
+                        {filesOf(defect).length > 0 && <span>{filesOf(defect).length} file{filesOf(defect).length === 1 ? "" : "s"}</span>}
                         {defect.dueDate && <span>Due {formatDate(defect.dueDate)}</span>}
                         {defect.retentionHeld != null && (
                           <span>Retention {formatCurrency(defect.retentionHeld)}</span>
@@ -234,7 +246,7 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
                     </div>
                   </div>
 
-                  {isExpanded && (defect.description || defect.notes) && (
+                  {isExpanded && (
                     <div className="mt-3 space-y-3 text-sm border-t border-slate-100 dark:border-slate-700 pt-3">
                       {defect.description && (
                         <div>
@@ -252,6 +264,13 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
                           <FormattedText className="text-slate-700 dark:text-slate-300" text={defect.notes} />
                         </div>
                       )}
+                      <LinkedFiles
+                        label="Photos and files"
+                        accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.dwg,.zip,.txt,.csv"
+                        attachments={filesOf(defect)}
+                        onUpload={(file) => onUploadAttachment(defect, file)}
+                        onDelete={onDeleteAttachment}
+                      />
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         Raised by {defect.raisedByName} on {formatDate(defect.dateRaised)}
                         {defect.dateClosed && ` · Verified ${formatDate(defect.dateClosed)}`}
@@ -269,6 +288,7 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
       {showModal && (
         <DefectFormModal
           defect={editing}
+          contractors={contractors}
           onClose={() => {
             setShowModal(false);
             setEditing(null);

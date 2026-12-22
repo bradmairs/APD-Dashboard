@@ -19,9 +19,11 @@ import { useSelection } from "../useSelection";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { Icon } from "./icons";
 import CommentsButton from "../comments/CommentsButton";
+import { PortalBadge, useContractorChoices } from "../contractor/PortalSharing";
 import ShareLinkButton from "../share/ShareLinkButton";
 
 interface Props {
+  projectId: string;
   rfis: Rfi[];
   onCreate: (data: Partial<RfiInput>) => Promise<void>;
   onUpdate: (rfi: Rfi, data: Partial<RfiInput>) => Promise<void>;
@@ -33,6 +35,7 @@ interface Props {
 }
 
 export default function RfisPanel({
+  projectId,
   rfis,
   onCreate,
   onUpdate,
@@ -45,6 +48,7 @@ export default function RfisPanel({
   const [editing, setEditing] = useState<Rfi | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const selection = useSelection();
+  const contractors = useContractorChoices(projectId);
 
   const openCount = rfis.filter((r) => r.status !== "CLOSED").length;
 
@@ -205,6 +209,7 @@ export default function RfisPanel({
                       </div>
                       <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                         {rfi.raisedTo && <span>To {rfi.raisedTo}</span>}
+                        <PortalBadge choices={contractors} contractorId={rfi.contractorId} />
                         <span>Raised {formatDate(rfi.dateRaised)}</span>
                         {rfi.dateRequired && (
                           <span className={overdue ? "text-red-600 dark:text-red-400 font-medium" : ""}>
@@ -309,6 +314,7 @@ export default function RfisPanel({
       {showModal && (
         <RfiFormModal
           rfi={editing}
+          contractors={contractors}
           onClose={() => {
             setShowModal(false);
             setEditing(null);

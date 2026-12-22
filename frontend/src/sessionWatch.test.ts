@@ -12,6 +12,9 @@ describe("sessionSignal", () => {
     expect(sessionSignal("/api/auth/login", 401)).toBeNull();
     expect(sessionSignal("/api/share/abc", 401)).toBeNull();
     expect(sessionSignal("/assets/a.js", 200)).toBeNull();
+    // The contractor portal has its own sign-in; the staff page beside it does not.
+    expect(sessionSignal("/api/contractor/records", 401)).toBeNull();
+    expect(sessionSignal("/api/contractors", 401)).toBe(true);
   });
   it("clears once requests work again", () => {
     expect(sessionSignal("/api/projects", 200)).toBe(false);

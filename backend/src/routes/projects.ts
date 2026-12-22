@@ -1,3 +1,4 @@
+import { sentBefore } from "../clientId";
 import { recycle } from "../recycleBin";
 import { recordChanges } from "../fieldHistory";
 import fs from "fs";
@@ -213,8 +214,28 @@ router.post(
       taskId = task.id;
     }
 
+    // A photo or file on one of this project's defects.
+    let defectId: string | null = null;
+    if (typeof req.body.defectId === "string" && req.body.defectId) {
+      const defect = await prisma.defectItem.findFirst({
+        where: { id: req.body.defectId, projectId: String(req.params.id) },
+        select: { id: true },
+      });
+      if (!defect) return refuse("Defect not found on this project");
+      defectId = defect.id;
+    }
+
+    const { id, earlier, error } = await sentBefore("attachment", req.body.id);
+    if (error) return refuse(error);
+    if (earlier) {
+      fs.unlink(uploadedPath, () => {});
+      return res.json(earlier);
+    }
+
     const attachment = await prisma.attachment.create({
       data: {
+        id,
+        defectId,
         projectId: String(req.params.id),
         storedFilename: req.file.filename,
         originalName: req.file.originalname,

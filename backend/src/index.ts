@@ -1,6 +1,8 @@
 import { errorHandler } from "./errors";
 import compression from "compression";
 import { batchRouter } from "./routes/batch";
+import contractorPortalRouter from "./routes/contractorPortal";
+import contractorsRouter from "./routes/contractors";
 import approvalsRouter from "./routes/approvals";
 import commentsRouter from "./routes/comments";
 import historyRouter from "./routes/history";
@@ -142,6 +144,8 @@ app.get("/api/config", requireAuth, (_req, res) => {
 const readOnlyGuarded = [requireAuth, blockViewerMutations];
 
 app.use("/api/auth", authRouter);
+// The contractor portal: its own accounts and sign-in, never staff ones.
+app.use("/api/contractor", contractorPortalRouter);
 // Contractor share links: no sign-in, one record per link (5.3).
 app.use("/api/share", publicShareRouter);
 app.use("/api/projects", readOnlyGuarded, mergeEdits("Project"), projectsRouter);
@@ -188,6 +192,7 @@ app.use("/api/attachments", readOnlyGuarded, attachmentsRouter);
 app.use("/api/users", requireAuth, requireAdmin, usersRouter);
 app.use("/api/admin/settings", requireAuth, requireAdmin, adminSettingsRouter);
 app.use("/api/demo-status", requireAuth, demoStatusRouter);
+app.use("/api/contractors", readOnlyGuarded, contractorsRouter);
 app.use("/api/share-links", readOnlyGuarded, shareLinksRouter);
 app.use("/api/task-templates", readOnlyGuarded, taskTemplatesRouter);
 // Deliberately not readOnlyGuarded: Viewers can make suggestions too (see

@@ -396,13 +396,14 @@ export function uploadAttachment(
   projectId: string,
   file: File,
   meetingMinutesId?: string,
-  link: { rfiId?: string; taskId?: string } = {}
+  link: { rfiId?: string; taskId?: string; defectId?: string } = {}
 ): Promise<AttachmentUploadResult> {
   const formData = new FormData();
   formData.append("file", file);
   if (meetingMinutesId) formData.append("meetingMinutesId", meetingMinutesId);
   if (link.rfiId) formData.append("rfiId", link.rfiId);
   if (link.taskId) formData.append("taskId", link.taskId);
+  if (link.defectId) formData.append("defectId", link.defectId);
   return fetch(`${API_BASE}/projects/${projectId}/attachments`, {
     method: "POST",
     body: formData,

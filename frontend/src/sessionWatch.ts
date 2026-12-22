@@ -21,7 +21,7 @@ export function onSessionEnded(listener: Listener): () => void {
 // null = nothing either way.
 export function sessionSignal(url: string, status: number): boolean | null {
   const path = url.replace(/^https?:\/\/[^/]+/, "");
-  if (!path.startsWith("/api/") || path.startsWith("/api/share")) return null;
+  if (!path.startsWith("/api/") || path.startsWith("/api/share/") || path.startsWith("/api/contractor/")) return null;
   if (path.startsWith("/api/auth/")) return path === "/api/auth/me" && status === 200 ? false : null;
   if (status === 401) return true;
   return status < 400 ? false : null;

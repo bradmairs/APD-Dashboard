@@ -1,3 +1,4 @@
+import { sentBefore } from "../clientId";
 import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
@@ -44,8 +45,13 @@ projectSiteVisitsRouter.post(
       return res.status(400).json({ error: "Location is required" });
     }
 
+    const { id, earlier, error } = await sentBefore("siteVisit", req.body.id);
+    if (error) return res.status(400).json({ error });
+    if (earlier) return res.json(earlier);
+
     const siteVisit = await prisma.siteVisit.create({
       data: {
+        id,
         projectId: req.params.id,
         visitDate: parsedDate,
         location: location.trim(),

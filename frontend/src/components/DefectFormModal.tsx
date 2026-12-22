@@ -6,10 +6,13 @@ import {
   DEFECT_CATEGORY_SUGGESTIONS,
   DEFECT_STATUS_LABELS,
 } from "../defectMeta";
+import { ContractorField } from "../contractor/PortalSharing";
+import { ContractorChoice } from "../contractor/api";
 import DateInput from "./DateInput";
 
 interface Props {
   defect: DefectItem | null;
+  contractors: ContractorChoice[];
   onClose: () => void;
   onSave: (data: Partial<DefectItemInput>) => Promise<void>;
 }
@@ -19,7 +22,7 @@ function toDateInputValue(value: string | null): string {
   return value.substring(0, 10);
 }
 
-export default function DefectFormModal({ defect, onClose, onSave }: Props) {
+export default function DefectFormModal({ defect, contractors, onClose, onSave }: Props) {
   const [title, setTitle] = useState(defect?.title ?? "");
   const [description, setDescription] = useState(defect?.description ?? "");
   const [location, setLocation] = useState(defect?.location ?? "");
@@ -33,6 +36,7 @@ export default function DefectFormModal({ defect, onClose, onSave }: Props) {
   const [retentionHeld, setRetentionHeld] = useState(
     defect?.retentionHeld != null ? String(defect.retentionHeld) : ""
   );
+  const [contractorId, setContractorId] = useState(defect?.contractorId ?? "");
   const [notes, setNotes] = useState(defect?.notes ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +56,8 @@ export default function DefectFormModal({ defect, onClose, onSave }: Props) {
         status,
         dateRaised: new Date(dateRaised).toISOString(),
         retentionHeld: retentionHeld ? Number(retentionHeld) : null,
+        // Only when there was a choice to make.
+        ...(contractors.length > 0 && { contractorId: contractorId || null }),
         notes: notes || null,
       });
     } catch (err) {
@@ -198,6 +204,8 @@ export default function DefectFormModal({ defect, onClose, onSave }: Props) {
               </select>
             </div>
           </div>
+
+          <ContractorField choices={contractors} value={contractorId} onChange={setContractorId} />
 
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">

@@ -1,3 +1,4 @@
+import { sharedWith } from "../contractors";
 import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { RfiStatus } from "@prisma/client";
@@ -80,8 +81,12 @@ projectRfisRouter.post("/", async (req: Request<ProjectParams>, res: Response) =
   const resolvedStatus = (status as RfiStatus) ?? "OPEN";
   const answered = ANSWERED_IMPLYING_STATUSES.includes(resolvedStatus);
 
+  const shared = await sharedWith(req.params.id, req.body.contractorId);
+  if (shared.error) return res.status(400).json({ error: shared.error });
+
   const rfi = await prisma.rfi.create({
     data: {
+      contractorId: shared.contractorId,
       projectId: req.params.id,
       rfiNumber: rfiNumber.trim(),
       subject: subject.trim(),
@@ -172,6 +177,9 @@ rfisRouter.put("/:id", async (req, res) => {
   const required = parseDate(dateRequired);
   if (required !== undefined) data.dateRequired = required;
   if (notes !== undefined) data.notes = notes || null;
+  const shared = await sharedWith(before.projectId, req.body.contractorId, before.contractorId);
+  if (shared.error) return res.status(400).json({ error: shared.error });
+  if (shared.contractorId !== undefined) data.contractorId = shared.contractorId;
   const links = parseTrimLinks(trimLinks);
   if (links !== undefined) data.trimLinks = links;
   if (status !== undefined) {
