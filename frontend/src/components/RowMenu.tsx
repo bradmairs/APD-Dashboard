@@ -47,11 +47,17 @@ export default function RowMenu({ label, items, button }: Props) {
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, true);
+    // Only once the button has moved: a scroll that ended just before the
+    // click is still reported after it.
+    const top = buttonRef.current!.getBoundingClientRect().top;
+    const onScroll = () => {
+      if (Math.abs((buttonRef.current?.getBoundingClientRect().top ?? Infinity) - top) > 4) close();
+    };
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
 
