@@ -38,7 +38,7 @@ describe("parseDueDate", () => {
     const expected: Record<string, string> = {
       "12 Nov": "2026-11-12", "12/11": "2026-11-12", "10 January": "2027-01-10", "28 Oct": "2026-10-28",
       Friday: "2026-11-06", "by Fri": "2026-11-06", Wednesday: "2026-11-11", "end of November": "2026-11-30", "end Dec": "2026-12-31",
-      EOM: "2026-11-30", "end of week": "2026-11-06", "next meeting": "2026-11-18", "2 weeks": "2026-11-18", "within 3 days": "2026-11-07",
+      EOM: "2026-11-30", "By end of the week / before works start": "2026-11-06", "end of week": "2026-11-06", "next meeting": "2026-11-18", "2 weeks": "2026-11-18", "within 3 days": "2026-11-07",
     };
     for (const [t, date] of Object.entries(expected)) expect(day(parseDueDate(t, context)), t).toBe(date);
   });

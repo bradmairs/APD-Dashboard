@@ -119,6 +119,14 @@ export function parseDueDate(text: string, context: DateContext = {}): Date | nu
     }
     return parseDueDate(lines.join(" "), context);
   }
+  // "End of the week / before mobilisation": whichever half is a date.
+  if (/\s\/\s/.test(text) && !/\d\s\/\s\d/.test(text)) {
+    for (const part of text.split(/\s\/\s/)) {
+      const date = parseDueDate(part, context);
+      if (date) return date;
+    }
+    return null;
+  }
   const from = context.meetingDate ?? null;
   const t = text
     .trim()

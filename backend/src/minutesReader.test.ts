@@ -173,6 +173,33 @@ describe("whole documents", () => {
     expect(ownerMatches(doc.actions[1].owner, ["Alex Turner"])).toBe(false);
   });
 
+  it("reads a details table with action words in it, and keeps details that have no field", () => {
+    const doc = readMinutes(
+      `<p><strong>MEETING MINUTES</strong></p><p>Hill Road Tank<br />Roof inspection planning</p>
+       ${table(["Date", "26 October 2026", "Duration", "37 min"], ["Location", "Microsoft Teams", "Prepared by", "Sam Lee"], ["Planned works", "10-12 November 2026", "Chair", "Sam Lee"], ["Project", "Tank roofs", "Status", "Minutes / Actions"])}
+       <h1>1. Attendees</h1>${table(["Name", "Role"], ["Sam Lee", "Project Manager"], ["Kim (surname not stated)", "Contractor"])}
+       <p><strong>Not attending / unavailable: </strong>Alex and Jo were noted as away. Other names were not confirmed.</p>
+       <h1>2. Access</h1><ul><li>Ladder is locked.</li></ul>
+       <h1>3. Actions</h1>${table(["No.", "Action", "Owner", "Due", "Status"], ["1", "Unlock the ladder", "Sam Lee", "Before works start", "Open"])}
+       <h1>4. Next steps</h1><ul><li>Sam to get the ladder unlocked.</li><li>Kim to send the photos by 30 October</li></ul><p>Owners are to close their actions before the works.</p>`
+    );
+    expect(doc.details).toEqual({
+      title: "Hill Road Tank: Roof inspection planning",
+      meetingDate: "2026-10-26",
+      meetingType: null,
+      location: "Microsoft Teams",
+      attendees: "Sam Lee, Kim",
+      nextMeetingDate: null,
+      summary: "Discussed: Access.",
+      notes: "**Planned works:** 10-12 November 2026\n\n**Access**\n- Ladder is locked.\n\n**Next steps**\n- Sam to get the ladder unlocked.\nOwners are to close their actions before the works.",
+    });
+    // "Next steps" after the register repeats it, unless it says who and when.
+    expect(doc.actions).toEqual([
+      { action: "Unlock the ladder", owner: "Sam Lee", due: "Before works start", status: "Open" },
+      { action: "Send the photos", owner: "Kim", due: "30 October", status: "" },
+    ]);
+  });
+
   it("reads a plain typed layout with bold headings and no tables", () => {
     const doc = readMinutes(`
       <p><strong>Design workshop: chlorine dosing</strong></p>
@@ -222,19 +249,26 @@ describe("whole documents", () => {
   });
 });
 
-// A one-page PDF: text at positions, and lines.
-function pdf(texts: [number, number, string, number?][], lines: [number, number, number, number][]): Uint8Array {
-  const content = [
-    ...lines.map(([a, b, c, d]) => `${a} ${b} m ${c} ${d} l S`),
-    ...texts.map(([x, y, t, size]) => `BT /F1 ${size ?? 10} Tf ${x} ${y} Td (${t.replace(/[()\\]/g, "\\$&")}) Tj ET`),
-  ].join("\n");
+// A PDF: text at positions (in bold when asked), and lines, page by page.
+type PdfText = [x: number, y: number, text: string, size?: number, bold?: boolean];
+type PdfLine = [number, number, number, number];
+function pdf(...pages: [PdfText[], PdfLine[]][]): Uint8Array {
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
   ];
+  pages.forEach(([texts, lines], i) => {
+    const content = [
+      ...lines.map(([a, b, c, d]) => `${a} ${b} m ${c} ${d} l S`),
+      ...texts.map(([x, y, t, size, bold]) => `BT /F${bold ? 2 : 1} ${size ?? 10} Tf ${x} ${y} Td (${t.replace(/[()\\]/g, "\\$&")}) Tj ET`),
+    ].join("\n");
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents ${6 + i * 2} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>`,
+      `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
+    );
+  });
   let out = "%PDF-1.4\n";
   const at = objects.map((o, i) => {
     const start = out.length;
@@ -242,12 +276,12 @@ function pdf(texts: [number, number, string, number?][], lines: [number, number,
     return start;
   });
   const xref = out.length;
-  out += `xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}trailer << /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  out += `xref\n0 ${at.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}trailer << /Size ${at.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   return new Uint8Array(Buffer.from(out, "latin1"));
 }
 
 describe("PDF minutes", () => {
-  const text: [number, number, string, number?][] = [
+  const text: PdfText[] = [
     [50, 760, "Site meeting 12", 18],
     [50, 730, "Date: 4 November 2026"],
     [55, 700, "Action"], [305, 700, "Owner"], [405, 700, "Due"],
@@ -255,23 +289,58 @@ describe("PDF minutes", () => {
     [55, 668, "steering group"],
     [55, 648, "Book the crane"], [305, 648, "Alex Turner"], [405, 648, "TBC"],
   ];
-  const across: [number, number, number, number][] = [712, 694, 662, 642].map((y) => [50, y, 500, y]);
-  const down: [number, number, number, number][] = [50, 300, 400, 500].map((x) => [x, 712, x, 642]);
+  const across: PdfLine[] = [712, 694, 662, 642].map((y) => [50, y, 500, y]);
+  const down: PdfLine[] = [50, 300, 400, 500].map((x) => [x, 712, x, 642]);
   const expected = [
     ["Issue the revised programme to the steering group", "Sam Lee", "12 Nov 2026", ""],
     ["Book the crane", "Alex Turner", "TBC", ""],
   ];
 
   it("rebuilds a table from its borders", async () => {
-    const html = await pdfToHtml(pdf(text, [...across, ...down]));
+    const html = await pdfToHtml(pdf([text, [...across, ...down]]));
     expect(rowsOf(html)).toEqual(expected);
     expect(readMinutes(html).details).toMatchObject({ title: "Site meeting 12", meetingDate: "2026-11-04", meetingType: "Site Meeting" });
   });
   it("rebuilds a table where some rows have no lines between the columns", async () => {
-    const some: [number, number, number, number][] = [[50, 712, 50, 642], [500, 712, 500, 642], [300, 662, 300, 642], [400, 662, 400, 642]];
-    expect(rowsOf(await pdfToHtml(pdf(text, [...across, ...some])))).toEqual(expected);
+    const some: PdfLine[] = [[50, 712, 50, 642], [500, 712, 500, 642], [300, 662, 300, 642], [400, 662, 400, 642]];
+    expect(rowsOf(await pdfToHtml(pdf([text, [...across, ...some]])))).toEqual(expected);
   });
   it("rebuilds a table ruled only across", async () => {
-    expect(rowsOf(await pdfToHtml(pdf(text, across)))).toEqual(expected);
+    expect(rowsOf(await pdfToHtml(pdf([text, across])))).toEqual(expected);
+  });
+  it("joins a row cut by the page break, under a header printed again", async () => {
+    const box = (ys: number[]): PdfLine[] => [
+      ...ys.map((y): PdfLine => [50, y, 500, y]),
+      ...[50, 80, 300, 400, 500].map((x): PdfLine => [x, ys[0], x, ys[ys.length - 1]]),
+    ];
+    const header = (y: number): PdfText[] => [[55, y, "No."], [85, y, "Action"], [305, y, "Owner"], [405, y, "Due"]];
+    const html = await pdfToHtml(
+      pdf(
+        [[...header(100), [55, 80, "1"], [85, 80, "Confirm the ramp, gate access,"], [305, 80, "Sam Lee"], [405, 80, "5 Nov 2026"]], box([112, 94, 70])],
+        [[...header(740), [85, 720, "and a pin location"], [55, 700, "2"], [85, 700, "Book the crane"], [305, 700, "Jo Park"], [405, 700, "TBC"]], box([752, 734, 712, 694])]
+      )
+    );
+    expect(rowsOf(html)).toEqual([
+      ["Confirm the ramp, gate access, and a pin location", "Sam Lee", "5 Nov 2026", ""],
+      ["Book the crane", "Jo Park", "TBC", ""],
+    ]);
+  });
+  it("sees bold lines as headings", async () => {
+    const doc = readMinutes(
+      await pdfToHtml(
+        pdf([
+          [
+            [50, 760, "Tank inspection", 18], [50, 740, "Roof and ladder", 18], [50, 710, "Date: 4 November 2026"],
+            [50, 690, "3. Discussion", 10, true], [50, 670, "3.1 Access", 10, true], [50, 650, "The ladder is locked and the key is held at the depot, so it has to be collected before each visit to site."],
+            [50, 630, "3.2 Programme", 10, true], [50, 610, "Works start in March."],
+          ],
+          [],
+        ])
+      )
+    );
+    expect(doc.details).toMatchObject({
+      title: "Tank inspection: Roof and ladder",
+      notes: "**Access**\nThe ladder is locked and the key is held at the depot, so it has to be collected before each visit to site.\n\n**Programme**\nWorks start in March.",
+    });
   });
 });

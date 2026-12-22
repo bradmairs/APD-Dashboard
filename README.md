@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.9.0** ([release notes](docs/releases/5.9.0.md), [all releases](docs/releases.md))
+**Version 5.9.1** ([release notes](docs/releases/5.9.1.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -1144,7 +1144,8 @@ It's rule-based and not tied to one template:
 - **Actions** come from any table with an action column and an owner, due
   or status column (many wordings, any order, merged cells, "Who / When" in
   one column, or a discussion table whose Action column only has initials);
-  bullets under a heading like "Actions" or "Next steps"; and lines
+  bullets under a heading like "Actions" or "Next steps" (after an action
+  register, only next steps that say who and when, as they mostly repeat it); and lines
   starting "Action:". "Sam to issue the RFI by Friday" is split into owner,
   wording and due date. Ordinary sentences aren't guessed at.
 - **Decisions** come from a Decision column, a "Decisions" list, or lines
