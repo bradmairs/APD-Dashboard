@@ -452,7 +452,7 @@ async function readPicture(picture: Canvas, scale: number, reader: Worker, make:
       for (let y = bbox.y0; y < bbox.y1; y++) for (let x = bbox.x0; x < bbox.x1; x++) if (grey.px[y * w + x] < DARK) ink++;
       area += (bbox.x1 - bbox.x0) * line.rowAttributes.rowHeight;
       kept.push({
-        // "AT/]W" is AT/JW, "SPSO2" and "SPSO02" are SPS02.
+        // "AT/]W" is AT/JW, "PSO2" and "PSO02" are PS02.
         text: text.replace(/^["'“”‘’]+(?=\p{L}+\.?$)/u, "").replace(/\](?=\p{Lu})/gu, "J").replace(/(?<=\p{L})\|(?=\p{L})/gu, "l").replace(/(?<=\p{Lu}{2})O(?=0\d)|(?<=\p{Lu}{2}0)O(?=\d)/gu, "").replace(/(?<=\p{Lu}{2})O(?=\d\b)/gu, "0"),
         x: bbox.x0 / scale,
         y: (h - (x1 > x0 ? y0 + dy + ((word.bbox.x0 - x0) / (x1 - x0)) * (y1 - y0) : bbox.y1)) / scale,
