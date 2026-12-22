@@ -151,6 +151,21 @@ projectMilestonesRouter.post("/import", async (req: Request<ProjectParams>, res:
 
 export const milestonesRouter = Router();
 
+// For the portfolio summary: unfinished milestones on every project, due by
+// the end of the next 90 days (or already late).
+milestonesRouter.get("/", async (_req, res) => {
+  const by = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+  const milestones = await prisma.milestone.findMany({
+    where: {
+      actualCompletion: null,
+      percentComplete: { lt: 100 },
+      OR: [{ forecastedCompletion: { lte: by } }, { forecastedCompletion: null, originalCompletion: { lte: by } }],
+    },
+    select: { id: true, projectId: true, taskActivity: true, originalCompletion: true, forecastedCompletion: true },
+  });
+  res.json(milestones);
+});
+
 milestonesRouter.put("/:id", async (req, res) => {
   const before = await prisma.milestone.findUnique({
     where: { id: req.params.id },

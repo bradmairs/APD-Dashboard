@@ -92,7 +92,7 @@ import HorizontalBarChart, { BarDatum } from "../charts/HorizontalBarChart";
 import PortfolioCumulativeSpendChart from "../charts/PortfolioCumulativeSpendChart";
 import { SEQUENTIAL_BLUE, chartColor } from "../charts/palette";
 import { useTheme } from "../theme/ThemeContext";
-import { ALL_STATUSES, STATUS_LABELS } from "../statusMeta";
+import { ALL_STATUSES, CLOSED_STATUSES, STATUS_LABELS } from "../statusMeta";
 import { computeProjectHealth, ProjectHealth } from "../health";
 import NeedsAttentionPanel from "../components/NeedsAttentionPanel";
 import AppLayout from "../components/AppLayout";
@@ -156,7 +156,6 @@ interface DashboardViewState {
 }
 
 // "Closed" projects: finished or cancelled.
-const CLOSED_STATUSES: ProjectStatus[] = ["COMPLETE", "CANCELLED"];
 
 const RAG_FILTERS: (RagStatus | "ALL")[] = ["ALL", "GREEN", "AMBER", "RED"];
 

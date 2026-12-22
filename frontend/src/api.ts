@@ -46,6 +46,7 @@ import {
   Milestone,
   MilestoneImportRow,
   MilestoneInput,
+  UpcomingMilestone,
   MonthlyReport,
   MonthlyReportDraft,
   MonthlyReportInput,
@@ -687,6 +688,11 @@ export function getMilestones(projectId: string): Promise<Milestone[]> {
   return fetch(`${API_BASE}/projects/${projectId}/milestones`).then((res) =>
     handle(res)
   );
+}
+
+// Unfinished milestones on every project due by the end of the next 90 days.
+export function getUpcomingMilestones(): Promise<UpcomingMilestone[]> {
+  return fetch(`${API_BASE}/milestones`).then((res) => handle(res));
 }
 
 export function createMilestone(

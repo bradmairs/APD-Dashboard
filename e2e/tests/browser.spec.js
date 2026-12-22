@@ -108,19 +108,25 @@ test("search opens the right section", async ({ browser }) => {
 test("downloads", async ({ browser }) => {
   const report = (await (await as("admin"))("GET", `/api/projects/${P}/reports`)).j[0].id;
   const { context, page, problems } = await open(browser, "admin");
-  for (const [path, button] of [
-    ["/", /export|csv/i],
-    [`/projects/${P}?tab=quality`, /export|csv/i],
+  for (const [path, button, format] of [
+    ["/", /^export/i, "Excel"],
+    ["/", /^export/i, "CSV"],
+    [`/projects/${P}?tab=quality`, /^export/i, "Excel"],
+    ["/reports", /portfolio summary pdf/i],
+    ["/reports", /export to excel/i],
     [`/projects/${P}/summary`, /pdf|download/i],
     [`/projects/${P}/closeout-report`, /pdf|download/i],
     [`/projects/${P}/reports/${report}`, /pdf|download/i],
   ]) {
     await page.goto(path, { waitUntil: "networkidle" });
     const waiting = page.waitForEvent("download", { timeout: 20_000 });
-    await page.locator("button", { hasText: button }).filter({ visible: true }).first().click();
-    const file = await (await waiting).createReadStream();
+    await page.locator("button:enabled", { hasText: button }).filter({ visible: true }).first().click();
+    if (format) await page.getByRole("menuitem", { name: format }).click();
+    const download = await waiting;
+    const file = await download.createReadStream();
     let size = 0;
     for await (const chunk of file) size += chunk.length;
+    if (format) check(`${path} ${format}`, download.suggestedFilename().endsWith(format === "Excel" ? ".xlsx" : ".csv"));
     check(`${path} download`, size > 500, String(size));
   }
   expect(problems).toEqual([]);

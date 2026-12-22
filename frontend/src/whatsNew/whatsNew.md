@@ -1,29 +1,25 @@
-<!-- version: 5.11.0 -->
-<!-- label: Quicker project set-up and scanned minutes -->
+<!-- version: 5.12.0 -->
+<!-- label: Excel exports and a one-page portfolio summary -->
 <!-- date: 2026-12-22 -->
 
-**Three ways to save typing: start a project from one you've done before, bring in a Microsoft Project programme, and read scanned minutes.**
+**Two easier ways to share what's in the dashboard: tidy Excel files, and every project on one page for management.**
 
-## Start a project from a template or a copy
+## One-page portfolio summary
 
-In **New Project**, choose what to **Start from**. Pick a template, or another project, and its milestones, tasks and checklists are filled in for you. Everything starts as not done, and dates move to suit the new project's start date.
+Open **Reports** in the left menu and press **Portfolio summary PDF**. You get one A4 page with every open project: its health, budget, forecast and completion date, then the top risks and the milestones coming up in the next 90 days.
 
-![Choosing what a new project starts from](start-from.webp)
+![The one-page portfolio summary](portfolio-summary.webp)
 
-Templates can now hold commissioning, handover and procurement checklists as well as tasks and milestones. You'll find them in **Task Templates** in the left menu.
+The projects that need the most attention are at the top.
 
-## Import a programme from Microsoft Project
+## Export to Excel
 
-1. In Microsoft Project, choose **File**, **Save As**, and pick **XML Format** as the type.
-2. On your project, open **Schedule**, then **Milestones**, and press **Import programme**.
-3. Tick what you want to bring in, and press **Import**.
+The **Export** button on each register now gives you a choice. **Excel** makes a formatted workbook that's ready to share or print. **CSV** is the plain file you had before.
 
-![Checking a programme before it's imported](programme.webp)
+![Choosing Excel or CSV from a register's Export button](export-menu.webp)
 
-When next month's programme arrives, import it the same way. Your milestones are updated with the new dates and progress, and you see each change first. Original dates stay as they were.
+In the Excel file, dates and dollar amounts sort and add up properly, every column has a filter, and the headings stay in view as you scroll.
 
-## Scanned minutes
+**Reports** has an **Export to Excel** button too. It puts your open projects and the page's charts into one workbook, with a tab for each.
 
-Minutes that were printed and scanned to PDF now fill in the **New Meeting** form too, along with their actions and decisions. A scan takes a few seconds a page. Give the details a quick check before you save, as a smudged word can be misread.
-
-![A scanned document filling in the New Meeting form](scanned-minutes.webp)
+![The Reports workbook in Excel](excel-report.webp)

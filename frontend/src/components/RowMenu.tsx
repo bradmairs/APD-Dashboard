@@ -10,9 +10,16 @@ export interface RowMenuItem {
   danger?: boolean;
 }
 
+interface Props {
+  label: string;
+  items: RowMenuItem[];
+  // A button with words on it, in place of the ⋯.
+  button?: { text: string; className: string; title: string; disabled: boolean };
+}
+
 // A row's ⋯ button and its menu of actions. The button is faint until the
 // row is hovered (rows carry the "group" class) or the button is focused.
-export default function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+export default function RowMenu({ label, items, button }: Props) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -40,11 +47,17 @@ export default function RowMenu({ label, items }: { label: string; items: RowMen
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, true);
+    // Only once the button has moved: a scroll that ended just before the
+    // click is still reported after it.
+    const top = buttonRef.current!.getBoundingClientRect().top;
+    const onScroll = () => {
+      if (Math.abs((buttonRef.current?.getBoundingClientRect().top ?? Infinity) - top) > 4) close();
+    };
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
 
@@ -60,10 +73,11 @@ export default function RowMenu({ label, items }: { label: string; items: RowMen
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        title="Actions"
-        className="icon-btn opacity-60 group-hover:opacity-100 focus:opacity-100"
+        title={button?.title ?? "Actions"}
+        disabled={button?.disabled}
+        className={button?.className ?? "icon-btn opacity-60 group-hover:opacity-100 focus:opacity-100"}
       >
-        <Icon name="more" className="w-5 h-5" />
+        {button ? button.text : <Icon name="more" className="w-5 h-5" />}
       </button>
       {open &&
         createPortal(

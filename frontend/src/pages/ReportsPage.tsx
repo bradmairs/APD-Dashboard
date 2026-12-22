@@ -9,12 +9,16 @@ import { SEQUENTIAL_BLUE, chartColor } from "../charts/palette";
 import { useTheme } from "../theme/ThemeContext";
 import ChartCard from "../components/ChartCard";
 import AppLayout from "../components/AppLayout";
+import { downloadExcel } from "../excelExport";
+import { loadPortfolioData, summarisePortfolio } from "../portfolio";
+import { RAG_LABELS } from "../ragMeta";
 import MonthlyReportStatusCard from "../components/MonthlyReportStatusCard";
 
 export default function ReportsPage() {
   const { theme } = useTheme();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,10 +70,75 @@ export default function ReportsPage() {
       });
   }, [projects]);
 
+  async function run(job: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await job();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't make the file");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // One page of every open project, for management.
+  async function exportPdf() {
+    const { downloadPortfolioPdf } = await import("../portfolioPdf");
+    await downloadPortfolioPdf(summarisePortfolio(await loadPortfolioData()));
+  }
+
+  // The page's charts as tables, after a sheet of the projects themselves.
+  async function exportExcel() {
+    const data = await loadPortfolioData();
+    const { projects: summary } = summarisePortfolio(data);
+    const column = (...headers: string[]) => headers.map((header) => ({ header, key: header }));
+    await downloadExcel("portfolio-report", [
+      {
+        title: "Open projects",
+        columns: column("Project", "Number", "Stage", "Manager", "Health", "Schedule", "Budget status", "Risk", "Approved budget", "Actual cost", "Forecast cost", "Start date", "Completion"),
+        rows: summary.map((p) => ({
+          Project: p.project.name,
+          Number: p.project.projectNumber,
+          Stage: STATUS_LABELS[p.project.status],
+          Manager: p.project.projectManager,
+          Health: RAG_LABELS[p.health.overall],
+          Schedule: RAG_LABELS[p.health.schedule],
+          "Budget status": RAG_LABELS[p.health.budget],
+          Risk: RAG_LABELS[p.health.risk],
+          "Approved budget": p.budget,
+          "Actual cost": p.spent,
+          "Forecast cost": p.forecast,
+          "Start date": p.project.startDate,
+          Completion: p.completion,
+        })),
+      },
+      { title: "Projects by status", columns: column("Status", "Projects"), rows: statusData.map((d) => ({ Status: d.label, Projects: d.value })) },
+      { title: "Budget by asset type", columns: column("Asset type", "Budget"), rows: budgetByAssetType.map((d) => ({ "Asset type": d.label, Budget: d.value })) },
+      {
+        title: "Task progress",
+        columns: column("Project", "To do", "In progress", "Done", "Complete"),
+        rows: taskProgress.map((t) => ({ Project: t.label, "To do": t.todo, "In progress": t.inProgress, Done: t.done, Complete: `${Math.round((t.done / (t.todo + t.inProgress + t.done)) * 100)}%` })),
+      },
+    ]);
+  }
+
   return (
     <AppLayout
       title="Reports"
       subtitle="Portfolio overview across all projects"
+      actions={
+        !loading && (
+          <>
+            <button type="button" onClick={() => void run(exportExcel)} disabled={busy} className="px-3 py-1.5 text-sm rounded border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50">
+              Export to Excel
+            </button>
+            <button type="button" onClick={() => void run(exportPdf)} disabled={busy} className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+              {busy ? "Preparing…" : "Portfolio summary PDF"}
+            </button>
+          </>
+        )
+      }
     >
       <div className="space-y-6">
         <MonthlyReportStatusCard />

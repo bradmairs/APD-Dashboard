@@ -37,6 +37,8 @@ export const ALL_STATUSES: ProjectStatus[] = [
   "CANCELLED",
 ];
 
+export const CLOSED_STATUSES: ProjectStatus[] = ["COMPLETE", "CANCELLED"];
+
 // A project is only "overdue" while it's still working toward its target
 // completion date. Once construction's main works are done (Project
 // Completion, Defects Liability, Complete) or the project is Cancelled,
