@@ -9,3 +9,4 @@ backend/uploads/
 /data/
 # Server-specific Compose changes (see docker-compose.override.example.yml)
 docker-compose.override.yml
+test-results/
