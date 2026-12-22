@@ -1,3 +1,4 @@
+import { saveEdit } from "../editClash";
 import { useCallback, useEffect, useState } from "react";
 import { GovernanceMeta, PortfolioRow, ProjectGovernance } from "./types";
 
@@ -34,7 +35,7 @@ export const saveAuditCheck = (id: string, key: string, data: { status: string |
 
 export type RegisterPath = "benefits" | "quality" | "land";
 export const createRegisterItem = (projectId: string, path: RegisterPath, data: unknown) => send("POST", `/projects/${projectId}/${path}`, data);
-export const updateRegisterItem = (path: RegisterPath, id: string, data: unknown) => send("PUT", `/${path}/${id}`, data);
+export const updateRegisterItem = (path: RegisterPath, id: string, data: object, was: object) => saveEdit(`${BASE}/${path}/${id}`, data, was);
 export const deleteRegisterItem = (path: RegisterPath, id: string) => send("DELETE", `/${path}/${id}`);
 
 // One shared copy of a project's gateway and audit data, so the panels on

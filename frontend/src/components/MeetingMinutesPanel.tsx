@@ -493,7 +493,7 @@ export default function MeetingMinutesPanel({
   async function handleDelete(meeting: MeetingMinutes) {
     if (
       !await confirm(
-        "Delete these meeting minutes? Any attached files will be deleted too (linked actions are kept). This cannot be undone."
+        "Delete these meeting minutes? Any attached files will be deleted too (linked actions are kept). It stays in the recycle bin for 30 days."
       )
     )
       return;

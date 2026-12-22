@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { EotStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -202,7 +203,7 @@ eotClaimsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted EOT claim "${claim.title}"`,
   });
-  await prisma.eotClaim.delete({ where: { id: req.params.id } });
+  await recycle("eotClaim", req.params.id, req.user!);
   res.status(204).send();
 });
 

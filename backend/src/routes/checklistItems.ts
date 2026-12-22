@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { ChecklistItemStatus, ChecklistPhase } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -171,7 +172,7 @@ checklistItemsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted ${item.phase === "HANDOVER" ? "handover" : "commissioning"} item "${item.title}"`,
   });
-  await prisma.checklistItem.delete({ where: { id: req.params.id } });
+  await recycle("checklistItem", req.params.id, req.user!);
   res.status(204).send();
 });
 

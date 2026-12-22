@@ -44,7 +44,7 @@ export default function SiteVisitPhotoGrid({ photos, onUpload, onDelete, onSyncT
   const confirm = useConfirm();
 
   async function handleDelete(photo: SiteVisitPhoto) {
-    if (!await confirm("Delete this photo? This cannot be undone.")) return;
+    if (!await confirm("Delete this photo? It stays in the recycle bin for 30 days.")) return;
     await onDelete(photo);
   }
 

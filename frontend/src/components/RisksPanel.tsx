@@ -127,7 +127,7 @@ export default function RisksPanel({ risks, onCreate, onUpdate, onDelete }: Prop
   const confirm = useConfirm();
 
   async function handleDelete(risk: Risk) {
-    if (!await confirm(`Delete "${risk.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${risk.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(risk);
   }
 

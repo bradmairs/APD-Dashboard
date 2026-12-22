@@ -70,7 +70,7 @@ export default function DefectsPanel({ defects, onCreate, onUpdate, onDelete }: 
   const confirm = useConfirm();
 
   async function handleDelete(defect: DefectItem) {
-    if (!await confirm(`Delete "${defect.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${defect.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(defect);
   }
 

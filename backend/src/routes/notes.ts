@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
@@ -101,7 +102,7 @@ router.delete("/:id", async (req, res) => {
     include: { project: { select: { name: true } } },
   });
   if (!existing) return res.status(404).json({ error: "Note not found" });
-  await prisma.projectNote.delete({ where: { id: existing.id } });
+  await recycle("projectNote", existing.id, req.user!);
   await logActivity({
     projectId: existing.projectId,
     projectName: existing.project.name,

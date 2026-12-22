@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { slim } from "../portfolioLists";
@@ -162,7 +163,7 @@ performanceReviewsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the performance review for "${review.revieweeName}"`,
   });
-  await prisma.performanceReview.delete({ where: { id: req.params.id } });
+  await recycle("performanceReview", req.params.id, req.user!);
   res.status(204).send();
 });
 

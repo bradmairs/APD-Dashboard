@@ -50,6 +50,7 @@ const loginRateLimiter = rateLimit({
 });
 
 type SessionUser = {
+  sessionEpoch: number;
   id: string;
   name: string;
   email: string;
@@ -82,6 +83,7 @@ function startSession(res: import("express").Response, user: SessionUser) {
     email: user.email,
     role: user.role,
     createdAt: user.createdAt.toISOString(),
+    epoch: user.sessionEpoch,
   });
   res.cookie(COOKIE_NAME, token, COOKIE_OPTIONS);
 }
@@ -347,7 +349,8 @@ router.post("/change-password", requireAuth, loginRateLimiter, async (req, res) 
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+  // Signs out every other device, and gives this one a fresh session.
+  startSession(res, await prisma.user.update({ where: { id: user.id }, data: { passwordHash, sessionEpoch: { increment: 1 } } }));
   res.status(204).send();
 });
 

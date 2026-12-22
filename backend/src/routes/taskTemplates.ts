@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
@@ -122,7 +123,7 @@ router.put("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   const existing = await prisma.taskTemplate.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ error: "Template not found" });
-  await prisma.taskTemplate.delete({ where: { id: req.params.id } });
+  await recycle("taskTemplate", req.params.id, req.user!);
   res.status(204).send();
 });
 

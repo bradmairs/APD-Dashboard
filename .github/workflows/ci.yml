@@ -82,5 +82,16 @@ jobs:
           curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/api/health
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
           curl -fsS -H 'content-type: application/json' -d '{"email":"admin@example.com","password":"ChangeMe123!"}' http://localhost:8080/api/auth/login
+      - name: Back up, delete something, restore
+        run: |
+          H=http://localhost:4000/api
+          # The sign-in cookie is https-only, so it's passed by hand.
+          C=$(curl -fsS -D - -o /dev/null -H 'content-type: application/json' -d '{"email":"admin@example.com","password":"ChangeMe123!"}' $H/auth/login | grep -i '^set-cookie' | sed 's/^[^:]*: \([^;]*\);.*/\1/')
+          id=$(curl -fsS -H "cookie: $C" -H 'content-type: application/json' -d '{"name":"Backed up","status":"DESIGN"}' $H/projects | jq -r .id)
+          curl -fsS -H "cookie: $C" -X POST $H/admin/settings/backups | jq -e '.lastError == null and (.backups | length) == 1'
+          curl -fsS -H "cookie: $C" -X DELETE $H/projects/$id
+          scripts/restore-backup.sh latest --yes
+          docker compose up -d --wait backend
+          curl -fsS -H "cookie: $C" $H/projects/$id | jq -e '.name == "Backed up"'
       - if: failure()
         run: docker compose logs --tail 100

@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { extraFields } from "../governance/extraFields";
 import { recordChanges } from "../fieldHistory";
 import { Request, Response, Router } from "express";
@@ -235,7 +236,7 @@ risksRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted ${risk.type === "OPPORTUNITY" ? "opportunity" : "risk"} "${risk.title}"`,
   });
-  await prisma.risk.delete({ where: { id: req.params.id } });
+  await recycle("risk", req.params.id, req.user!);
   res.status(204).send();
 });
 

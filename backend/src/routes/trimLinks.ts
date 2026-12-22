@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Router } from "express";
 import { prisma } from "../prisma";
 
@@ -86,7 +87,7 @@ router.delete("/:id", async (req, res) => {
   if (link.createdById && link.createdById !== req.user!.sub && req.user!.role !== "ADMIN") {
     return res.status(403).json({ error: "Only the person who added this link or an admin can delete it" });
   }
-  await prisma.trimLink.delete({ where: { id: req.params.id } });
+  await recycle("trimLink", req.params.id, req.user!);
   res.status(204).send();
 });
 

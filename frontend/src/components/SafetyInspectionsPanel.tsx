@@ -60,7 +60,7 @@ export default function SafetyInspectionsPanel({
   const confirm = useConfirm();
 
   async function handleDelete(inspection: SafetyInspection) {
-    if (!await confirm(`Delete "${inspection.inspectionType}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${inspection.inspectionType}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(inspection);
   }
 

@@ -96,7 +96,7 @@ export default function PermitsPanel({ permits, onCreate, onUpdate, onDelete }: 
   const confirm = useConfirm();
 
   async function handleDelete(permit: Permit) {
-    if (!await confirm(`Delete permit "${permit.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete permit "${permit.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(permit);
   }
 

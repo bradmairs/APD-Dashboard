@@ -95,7 +95,7 @@ function Lightbox({ photos, index, onClose, onNavigate, onDelete }: LightboxProp
   const confirm = useConfirm();
 
   async function handleDelete() {
-    if (!await confirm("Delete this photo? This cannot be undone.")) return;
+    if (!await confirm("Delete this photo? It stays in the recycle bin for 30 days.")) return;
     setDeleting(true);
     try {
       await onDelete(photo);

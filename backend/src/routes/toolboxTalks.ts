@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { describeToolboxTalkUpdate, logActivity } from "../activityLog";
@@ -132,7 +133,7 @@ toolboxTalksRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the toolbox talk on "${talk.topic}"`,
   });
-  await prisma.toolboxTalk.delete({ where: { id: req.params.id } });
+  await recycle("toolboxTalk", req.params.id, req.user!);
   res.status(204).send();
 });
 

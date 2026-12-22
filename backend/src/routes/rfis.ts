@@ -1,4 +1,4 @@
-import { deleteWithFiles } from "../attachmentFiles";
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { RfiStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -217,7 +217,7 @@ rfisRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted RFI "${rfi.rfiNumber}: ${rfi.subject}"`,
   });
-  await deleteWithFiles({ rfiId: rfi.id }, () => prisma.rfi.delete({ where: { id: rfi.id } }));
+  await recycle("rfi", rfi.id, req.user!);
   res.status(204).send();
 });
 

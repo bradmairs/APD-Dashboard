@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { TenderMethod, TenderStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -256,7 +257,7 @@ tenderPackagesRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the tender package "${tenderPackage.title}"`,
   });
-  await prisma.tenderPackage.delete({ where: { id: req.params.id } });
+  await recycle("tenderPackage", req.params.id, req.user!);
   res.status(204).send();
 });
 

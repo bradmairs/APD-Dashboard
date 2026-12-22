@@ -92,7 +92,7 @@ export default function DocumentsPanel({ documents, onCreate, onUpdate, onDelete
   const confirm = useConfirm();
 
   async function handleDelete(document: DocumentRecord) {
-    if (!await confirm(`Delete "${document.documentNumber}: ${document.title}"? This cannot be undone.`))
+    if (!await confirm(`Delete "${document.documentNumber}: ${document.title}"? It stays in the recycle bin for 30 days.`))
       return;
     await onDelete(document);
   }

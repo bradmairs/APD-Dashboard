@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { EnquiryCategory, EnquiryStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -199,7 +200,7 @@ communityEnquiriesRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted a community enquiry${enquiry.reference ? ` "${enquiry.reference}"` : ""}`,
   });
-  await prisma.communityEnquiry.delete({ where: { id: req.params.id } });
+  await recycle("communityEnquiry", req.params.id, req.user!);
   res.status(204).send();
 });
 

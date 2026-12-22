@@ -5,6 +5,7 @@ import Sidebar, { Icon } from "./Sidebar";
 import UserMenu, { SHOW_SHORTCUTS_EVENT } from "./UserMenu";
 import QuickAddMenu from "./QuickAdd";
 import WhatsNew from "./WhatsNew";
+import { BackupWarning } from "../admin/BackupSettings";
 import DemoBanner from "../admin/DemoBanner";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "../layout/navMemory";
 
@@ -165,6 +166,7 @@ export default function AppLayout({ title, subtitle, actions, secondaryNav, chil
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
+        <BackupWarning />
         <DemoBanner />
         <header ref={headerRef} className="lg:sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
           <div className="px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center gap-x-4 gap-y-3">

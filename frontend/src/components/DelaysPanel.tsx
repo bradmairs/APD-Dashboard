@@ -54,7 +54,7 @@ export default function DelaysPanel({ delays, onCreate, onUpdate, onDelete }: Pr
   }
 
   async function handleDelete(delay: Delay) {
-    if (!(await confirm(`Delete delay "${delay.title}"? This cannot be undone.`))) return;
+    if (!(await confirm(`Delete delay "${delay.title}"? It stays in the recycle bin for 30 days.`))) return;
     await onDelete(delay);
   }
 

@@ -1,4 +1,4 @@
-import fs from "fs";
+import { recycle } from "../recycleBin";
 import { NextFunction, Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { extractPhotoMetadata } from "../exif";
@@ -175,14 +175,7 @@ siteVisitPhotosRouter.delete("/:id", async (req, res) => {
   });
   if (!photo) return res.status(404).json({ error: "Photo not found" });
 
-  await prisma.siteVisitPhoto.delete({ where: { id: req.params.id } });
-
-  const filePath = siteVisitPhotoFilePath(
-    photo.siteVisit.projectId,
-    photo.siteVisitId,
-    photo.storedFilename
-  );
-  fs.unlink(filePath, () => {});
+  await recycle("siteVisitPhoto", req.params.id, req.user!);
 
   await logActivity({
     projectId: photo.siteVisit.project.id,

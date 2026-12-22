@@ -428,7 +428,7 @@ function NoteEditor({
                 <button
                   type="button"
                   onClick={async () => {
-                    if (await confirm(`Delete the note "${note?.title}"? This cannot be undone.`)) await onDelete();
+                    if (await confirm(`Delete the note "${note?.title}"? It stays in the recycle bin for 30 days.`)) await onDelete();
                   }}
                   className="text-sm text-red-600 dark:text-red-400 hover:underline"
                 >

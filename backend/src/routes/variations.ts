@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { extraFields } from "../governance/extraFields";
 
 // A variation can only be funded from a contract on its own project.
@@ -221,7 +222,7 @@ variationsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted variation "${variation.title}"`,
   });
-  await prisma.variation.delete({ where: { id: req.params.id } });
+  await recycle("variation", req.params.id, req.user!);
   // Nothing left to decide: take it out of the approver's queue.
   await prisma.approvalRequest.updateMany({
     where: { entityType: "variation", entityId: req.params.id, status: "PENDING" },

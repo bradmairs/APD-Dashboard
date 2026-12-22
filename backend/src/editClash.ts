@@ -1,0 +1,53 @@
+import type { NextFunction, Request, Response } from "express";
+import { Prisma } from "@prisma/client";
+import { prisma } from "./prisma";
+import { Kind, merge } from "./editMerge";
+import { canAccessSection } from "./sectionLocks";
+
+// Two people editing the same record. A form sends what it saves plus `_was`:
+// the values those fields had when it was opened. With that,
+//   - a field this person didn't change is left alone, so it can't put back
+//     an old value over someone else's change;
+//   - a field both changed is a clash: the save stops (409) and the form asks
+//     whose to keep, then saves again with `_clash` "mine" or "theirs".
+// Without `_was` (a quick status change, another program) it saves as before.
+
+function kindsOf(model: string): Record<string, Kind> {
+  const fields = Prisma.dmmf.datamodel.models.find((m) => m.name === model)!.fields;
+  return Object.fromEntries(
+    fields
+      .filter((f) => f.kind !== "object" && !["id", "createdAt", "updatedAt"].includes(f.name))
+      .map((f) => [f.name, f.type === "DateTime" ? "date" : ["Int", "Float", "Decimal"].includes(f.type) ? "number" : "other"])
+  );
+}
+
+// Goes in front of a register's router: PUT /<id> only.
+export function mergeEdits(model: Prisma.ModelName) {
+  const kinds = kindsOf(model);
+  const table = (prisma as unknown as Record<string, { findUnique(a: unknown): Promise<Record<string, unknown> | null> }>)[
+    model[0].toLowerCase() + model.slice(1)
+  ];
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const { _was: was, _clash: choice, ...body } = (req.body ?? {}) as Record<string, unknown>;
+    if (req.method !== "PUT" || !was || typeof was !== "object") return next();
+    req.body = body;
+    const id = /^\/([^/]+)\/?$/.exec(req.path)?.[1];
+    const now = id && (await table.findUnique({ where: { id } }));
+    if (!now) return next(); // the route says it's gone
+    if (model === "TenderPackage" && !(await canAccessSection(req, now.projectId as string, "procurement"))) return next();
+    const { save, clashes } = merge(body, was as Record<string, unknown>, now, kinds);
+    if (clashes.length && choice !== "mine") {
+      if (choice !== "theirs") {
+        const last = await prisma.fieldChange.findFirst({
+          where: { entityId: id, field: { in: clashes.map((c) => c.field) } },
+          orderBy: { createdAt: "desc" },
+          select: { userName: true },
+        });
+        return res.status(409).json({ error: "Someone else changed this while you had it open.", clash: { by: last?.userName ?? null, fields: clashes } });
+      }
+      for (const c of clashes) delete save[c.field];
+    }
+    req.body = save;
+    next();
+  };
+}

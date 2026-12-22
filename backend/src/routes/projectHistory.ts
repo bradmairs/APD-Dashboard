@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
@@ -349,7 +350,7 @@ amendmentsRouter.delete("/:id", async (req, res) => {
     include: { project: { select: { id: true, name: true } } },
   });
   if (!before) return res.status(404).json({ error: "Amendment not found" });
-  await prisma.projectAmendment.delete({ where: { id: before.id } });
+  await recycle("projectAmendment", before.id, req.user!);
   await logActivity({
     projectId: before.project.id,
     projectName: before.project.name,

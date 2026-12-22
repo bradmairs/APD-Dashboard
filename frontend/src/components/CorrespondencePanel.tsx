@@ -54,7 +54,7 @@ export default function CorrespondencePanel({ items, onCreate, onUpdate, onDelet
   const confirm = useConfirm();
 
   async function handleDelete(item: Correspondence) {
-    if (!await confirm(`Delete "${item.subject}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${item.subject}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(item);
   }
 

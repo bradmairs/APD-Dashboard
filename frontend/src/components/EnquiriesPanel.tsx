@@ -56,7 +56,7 @@ export default function EnquiriesPanel({ enquiries, onCreate, onUpdate, onDelete
   const confirm = useConfirm();
 
   async function handleDelete(enquiry: CommunityEnquiry) {
-    if (!await confirm("Delete this enquiry? This cannot be undone.")) return;
+    if (!await confirm("Delete this enquiry? It stays in the recycle bin for 30 days.")) return;
     await onDelete(enquiry);
   }
 

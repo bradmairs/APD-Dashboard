@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { extraFields } from "../governance/extraFields";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
@@ -118,7 +119,7 @@ stakeholdersRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `removed stakeholder "${stakeholder.name}"`,
   });
-  await prisma.stakeholder.delete({ where: { id: req.params.id } });
+  await recycle("stakeholder", req.params.id, req.user!);
   res.status(204).send();
 });
 

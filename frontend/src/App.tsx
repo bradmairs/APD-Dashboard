@@ -6,6 +6,7 @@ import { ThemeProvider } from "./theme/ThemeContext";
 import { UndoToastProvider } from "./undo/UndoToastContext";
 import { ConfirmProvider } from "./confirm/ConfirmContext";
 import ErrorBoundary from "./components/ErrorBoundary";
+import EditClashDialog from "./components/EditClashDialog";
 import SessionEndedBar from "./components/SessionEndedBar";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import AdminRoute from "./auth/AdminRoute";
@@ -27,6 +28,7 @@ const AuditingChecklistPage = lazy(() => import("./pages/GovernancePages").then(
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const LessonsLearnedPage = lazy(() => import("./pages/LessonsLearnedPage"));
 const ToolSuggestionsPage = lazy(() => import("./pages/ToolSuggestionsPage"));
+const RecycleBinPage = lazy(() => import("./pages/RecycleBinPage"));
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const TaskTemplatesPage = lazy(() => import("./pages/TaskTemplatesPage"));
@@ -65,6 +67,7 @@ export default function App() {
           <ConfirmProvider>
             <ScrollToTop />
             <SessionEndedBar />
+            <EditClashDialog />
             <PageErrorBoundary>
             <Suspense fallback={<PageFallback />}>
               <Routes>
@@ -116,6 +119,7 @@ export default function App() {
                   path="/task-templates"
                   element={<Protected><TaskTemplatesPage /></Protected>}
                 />
+                <Route path="/recycle-bin" element={<Protected><RecycleBinPage /></Protected>} />
                 <Route
                   path="/admin/settings"
                   element={

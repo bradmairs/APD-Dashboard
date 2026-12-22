@@ -56,7 +56,7 @@ export default function SqePanel({ records, onCreate, onUpdate, onDelete }: Prop
   const confirm = useConfirm();
 
   async function handleDelete(record: SqeRecord) {
-    if (!await confirm(`Delete "${record.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${record.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(record);
   }
 

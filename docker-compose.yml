@@ -43,6 +43,7 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
       DIGEST_CRON: ${DIGEST_CRON:-}
+      BACKUP_CRON: ${BACKUP_CRON:-}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
       # SharePoint sync for monthly report workbooks (README, "Monthly Reporting").
       MS_TENANT_ID: ${MS_TENANT_ID:-}
@@ -65,6 +66,8 @@ services:
       - "127.0.0.1:4000:4000"
     volumes:
       - ./data/uploads:/app/uploads
+      # Nightly backups. Set BACKUP_DIR in .env to keep them on another disk.
+      - ${BACKUP_DIR:-./data/backups}:/app/backups
     # Lets the backend container reach Ollama running on the Docker host via
     # host.docker.internal — resolved out of the box on Docker Desktop, but
     # needs this mapping on Linux hosts.

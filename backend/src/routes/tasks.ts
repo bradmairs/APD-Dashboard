@@ -1,4 +1,4 @@
-import { deleteWithFiles } from "../attachmentFiles";
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { Task, TaskRecurrence } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -188,7 +188,7 @@ tasksRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted task "${task.title}"`,
   });
-  await deleteWithFiles({ taskId: task.id }, () => prisma.task.delete({ where: { id: task.id } }));
+  await recycle("task", task.id, req.user!);
   res.status(204).send();
 });
 

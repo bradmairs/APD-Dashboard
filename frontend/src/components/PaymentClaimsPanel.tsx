@@ -66,7 +66,7 @@ export default function PaymentClaimsPanel({
   const confirm = useConfirm();
 
   async function handleDelete(claim: PaymentClaim) {
-    if (!await confirm(`Delete claim "${claim.claimNumber}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete claim "${claim.claimNumber}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(claim);
   }
 

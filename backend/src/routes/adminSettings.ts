@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../prisma";
 import { demoState, turnDemoOff, turnDemoOn, DEMO_PASSWORD } from "../demo/demoData";
 import { DEMO_LOCK_PASSWORD } from "../demo/projects";
+import { backUp, backupStatus } from "../backup";
 import { logActivity } from "../activityLog";
 
 // Admin settings (5.2). Mounted at /api/admin/settings behind requireAdmin.
@@ -38,6 +39,16 @@ router.put("/demo-data", async (req, res) => {
   } finally {
     busy = false;
   }
+});
+
+// Backups: when they last worked, what's kept, and "Back up now".
+router.get("/backups", async (_req, res) => {
+  res.json(await backupStatus());
+});
+
+router.post("/backups", async (_req, res) => {
+  await backUp().catch(() => {}); // the status says what went wrong
+  res.json(await backupStatus());
 });
 
 export default router;

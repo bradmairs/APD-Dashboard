@@ -103,7 +103,7 @@ export default function ChecklistPanel({
   const confirm = useConfirm();
 
   async function handleDelete(item: ChecklistItem) {
-    if (!await confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${item.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(item);
   }
 

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { previewText } from "../richText";
-import { CommunityEnquiry, Slim, SlimEnquiry } from "../types";
+import { SlimEnquiry } from "../types";
 import { ENQUIRY_STATUS_COLORS, ENQUIRY_STATUS_LABELS, enquiryStatusRank } from "../enquiryMeta";
 import { formatDate } from "../format";
 import EmptyState from "./EmptyState";

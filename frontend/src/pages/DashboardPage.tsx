@@ -6,7 +6,6 @@ import {
   ActionItem,
   ActivityLogEntry,
   CashFlowEntry,
-  CommunityEnquiry,
   Correspondence,
   Subcontractor,
   DefectItem,
@@ -111,6 +110,7 @@ import ExportCsvButton from "../components/ExportCsvButton";
 import { formatCurrency, formatDate } from "../format";
 import { DashboardView, addSavedView, loadSavedViews, removeSavedView } from "../savedViews";
 import { RagStatus } from "../types";
+import { restoreDeleted } from "../recycleBin";
 import { useUndoToast } from "../undo/UndoToastContext";
 import { useConfirm } from "../confirm/ConfirmContext";
 
@@ -561,7 +561,7 @@ export default function DashboardPage() {
 
   async function handleSave(data: Partial<ProjectInput>, extras?: { templateId?: string }) {
     if (modalProject) {
-      await updateProject(modalProject.id, data);
+      await updateProject(modalProject.id, data, modalProject);
     } else {
       const created = await createProject(data);
       // Set the new project up from its template (tasks and milestones).
@@ -576,7 +576,7 @@ export default function DashboardPage() {
   }
 
   async function handleDelete(project: Project) {
-    if (!await confirm(`Delete "${project.name}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${project.name}"? It stays in the recycle bin for 30 days.`)) return;
     await deleteProject(project.id);
     await loadData();
   }
@@ -591,7 +591,7 @@ export default function DashboardPage() {
   }
 
   async function handleUpdatePortfolioTask(task: Task, changes: Partial<TaskInput>) {
-    await updateTask(task.id, changes);
+    await updateTask(task.id, changes, task);
     await loadData();
   }
 
@@ -599,7 +599,7 @@ export default function DashboardPage() {
     await deleteTask(task.id);
     await loadData();
     notifyUndo(`Task "${task.title}" deleted.`, async () => {
-      await createPortfolioTask(task);
+      await restoreDeleted(task.id);
       await loadData();
     });
   }

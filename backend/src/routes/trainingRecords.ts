@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { slim } from "../portfolioLists";
@@ -153,7 +154,7 @@ trainingRecordsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted training record "${record.trainingType}" for ${record.personName}`,
   });
-  await prisma.trainingRecord.delete({ where: { id: req.params.id } });
+  await recycle("trainingRecord", req.params.id, req.user!);
   res.status(204).send();
 });
 

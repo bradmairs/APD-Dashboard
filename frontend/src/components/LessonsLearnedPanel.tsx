@@ -49,7 +49,7 @@ export default function LessonsLearnedPanel({
   const confirm = useConfirm();
 
   async function handleDelete(lesson: LessonLearned) {
-    if (!await confirm(`Delete "${lesson.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${lesson.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(lesson);
   }
 

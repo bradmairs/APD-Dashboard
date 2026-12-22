@@ -95,7 +95,7 @@ export default function ToolSuggestionsPage() {
   }
 
   async function handleDelete(suggestion: ToolSuggestion) {
-    if (!(await confirm(`Delete the suggestion "${suggestion.title}"? This cannot be undone.`))) {
+    if (!(await confirm(`Delete the suggestion "${suggestion.title}"? It stays in the recycle bin for 30 days.`))) {
       return;
     }
     try {

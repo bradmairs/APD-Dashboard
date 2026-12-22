@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Router, Request } from "express";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -280,7 +281,7 @@ for (const def of REGISTERS) {
     const existing = await delegate(def.model).findUnique({ where: { id: req.params.itemId } });
     if (!existing) return res.status(404).json({ error: "Not found" });
     const project = await projectOr404(existing.projectId);
-    await delegate(def.model).delete({ where: { id: existing.id } });
+    await recycle(def.model, String(existing.id), req.user!);
     if (project) await log(req, project, `removed ${def.noun} "${String(existing[def.titleField]).slice(0, 80)}"`);
     res.status(204).send();
   });

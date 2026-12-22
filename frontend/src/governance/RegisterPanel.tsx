@@ -37,7 +37,7 @@ export default function RegisterPanel<T extends { id: string }>(props: Props<T>)
   const confirm = useConfirm();
 
   async function remove(item: T) {
-    if (!(await confirm(`Delete this ${noun}? This cannot be undone.`))) return;
+    if (!(await confirm(`Delete this ${noun}? It stays in the recycle bin for 30 days.`))) return;
     await deleteRegisterItem(path, item.id);
     await refreshGovernance(projectId);
     setEditing(null);
@@ -103,7 +103,7 @@ function RegisterDrawer<T extends { id: string }>({
     setError(null);
     try {
       const data = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim() ? v.trim() : null]));
-      if (item) await updateRegisterItem(path, item.id, data);
+      if (item) await updateRegisterItem(path, item.id, data, item);
       else await createRegisterItem(projectId, path, data);
       await refreshGovernance(projectId);
       onClose();

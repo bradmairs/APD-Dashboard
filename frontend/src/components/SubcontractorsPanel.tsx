@@ -104,7 +104,7 @@ export default function SubcontractorsPanel({
   const confirm = useConfirm();
 
   async function handleDelete(subcontractor: Subcontractor) {
-    if (!await confirm(`Delete "${subcontractor.companyName}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${subcontractor.companyName}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(subcontractor);
   }
 

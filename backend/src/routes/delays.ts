@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { DelayStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -192,7 +193,7 @@ delaysRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted delay "${delay.title}"`,
   });
-  await prisma.delay.delete({ where: { id: req.params.id } });
+  await recycle("delay", req.params.id, req.user!);
   res.status(204).send();
 });
 

@@ -1,5 +1,4 @@
-import fs from "fs";
-import { siteVisitPhotoUploadDir } from "../upload";
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { describeSiteVisitUpdate, logActivity } from "../activityLog";
@@ -137,9 +136,7 @@ siteVisitsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the site visit at ${siteVisit.location}`,
   });
-  await prisma.siteVisit.delete({ where: { id: req.params.id } });
-  // The photo rows cascade; their files are all in the visit's own folder.
-  fs.rm(siteVisitPhotoUploadDir(siteVisit.project.id, siteVisit.id), { recursive: true, force: true }, () => {});
+  await recycle("siteVisit", req.params.id, req.user!);
   res.status(204).send();
 });
 
