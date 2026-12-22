@@ -456,6 +456,8 @@ model Project {
   shareLinks ShareLink[]
 
   @@index([projectManagerId])
+  // For the search box (routes/search.ts).
+  @@index([name(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops")), location(ops: raw("gin_trgm_ops")), contractor(ops: raw("gin_trgm_ops")), bpRefNo(ops: raw("gin_trgm_ops")), projectNumber(ops: raw("gin_trgm_ops")), consultant(ops: raw("gin_trgm_ops")), trimFolder(ops: raw("gin_trgm_ops"))], type: Gin, map: "Project_search_idx")
 }
 
 // A reusable set of tasks — e.g. a standard "Design Stage" or
@@ -526,6 +528,8 @@ model Task {
 
   @@index([projectId])
   @@index([meetingMinutesId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "Task_search_idx")
 }
 
 // Files (drawings, contracts, correspondence) attached to a project.
@@ -598,6 +602,8 @@ model Milestone {
   updatedAt            DateTime  @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([taskActivity(ops: raw("gin_trgm_ops")), wbsItem(ops: raw("gin_trgm_ops")), notes(ops: raw("gin_trgm_ops"))], type: Gin, map: "Milestone_search_idx")
 }
 
 // One month's actual or forecast spend, from the monthly cash flow
@@ -688,6 +694,8 @@ model SiteVisit {
   photos             SiteVisitPhoto[]
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([location(ops: raw("gin_trgm_ops")), notes(ops: raw("gin_trgm_ops")), discussionNotes(ops: raw("gin_trgm_ops")), outcomesAndActions(ops: raw("gin_trgm_ops"))], type: Gin, map: "SiteVisit_search_idx")
 }
 
 // A photo attached to a site visit. latitude/longitude/takenAt are read
@@ -749,6 +757,8 @@ model ArchiveLink {
   createdAt     DateTime        @default(now())
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([label(ops: raw("gin_trgm_ops"))], type: Gin, map: "ArchiveLink_search_idx")
 }
 
 enum ArchiveItemType {
@@ -794,6 +804,8 @@ model Variation {
   approvalReference String?
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops")), reference(ops: raw("gin_trgm_ops"))], type: Gin, map: "Variation_search_idx")
 }
 
 // A project risk register entry — or, when type is OPPORTUNITY, its mirror
@@ -842,6 +854,8 @@ model Risk {
   lastReviewedAt    DateTime?
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "Risk_search_idx")
 }
 
 // A meeting action or decision logged against a project — distinct from
@@ -881,6 +895,8 @@ model ActionItem {
 
   @@index([projectId])
   @@index([meetingMinutesId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "ActionItem_search_idx")
 }
 
 // A person or organization with a stake in a project — a landholder, a
@@ -911,6 +927,8 @@ model Stakeholder {
   engagementOwner   String?
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([name(ops: raw("gin_trgm_ops")), organization(ops: raw("gin_trgm_ops")), role(ops: raw("gin_trgm_ops"))], type: Gin, map: "Stakeholder_search_idx")
 }
 
 // An environmental/planning/regulatory permit or approval a project needs.
@@ -941,6 +959,8 @@ model Permit {
   updatedAt        DateTime     @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), referenceNumber(ops: raw("gin_trgm_ops")), issuingAuthority(ops: raw("gin_trgm_ops"))], type: Gin, map: "Permit_search_idx")
 }
 
 // A lesson captured from a project for the benefit of future ones — what
@@ -979,6 +999,8 @@ model LessonLearned {
   isDemo Boolean @default(false)
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops")), recommendation(ops: raw("gin_trgm_ops"))], type: Gin, map: "LessonLearned_search_idx")
 }
 
 // A safety, quality, or environmental incident/observation logged against
@@ -1009,6 +1031,8 @@ model SqeRecord {
   updatedAt        DateTime    @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops")), correctiveAction(ops: raw("gin_trgm_ops"))], type: Gin, map: "SqeRecord_search_idx")
 }
 
 // An Extension of Time claim — distinct from Variation even though both
@@ -1045,6 +1069,8 @@ model EotClaim {
   updatedAt     DateTime  @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), reference(ops: raw("gin_trgm_ops")), cause(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "EotClaim_search_idx")
 }
 
 // A logged delay event on a project — what slowed the works, when, for how
@@ -1086,6 +1112,8 @@ model Delay {
   updatedAt        DateTime    @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), category(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops")), responsibleParty(ops: raw("gin_trgm_ops")), eotReference(ops: raw("gin_trgm_ops"))], type: Gin, map: "Delay_search_idx")
 }
 
 // A commissioning or handover checklist line item — the granular,
@@ -1116,6 +1144,8 @@ model ChecklistItem {
   updatedAt     DateTime            @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops")), responsible(ops: raw("gin_trgm_ops"))], type: Gin, map: "ChecklistItem_search_idx")
 }
 
 // A defect or punch-list item raised during commissioning or the
@@ -1160,6 +1190,8 @@ model DefectItem {
 
   @@index([projectId])
   @@index([contractorId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops")), location(ops: raw("gin_trgm_ops"))], type: Gin, map: "DefectItem_search_idx")
 }
 
 // A contractor's progress claim under the contract, and the PM's
@@ -1207,6 +1239,8 @@ model PaymentClaim {
 
   @@index([projectId])
   @@index([contractId])
+  // For the search box (routes/search.ts).
+  @@index([claimNumber(ops: raw("gin_trgm_ops")), notes(ops: raw("gin_trgm_ops"))], type: Gin, map: "PaymentClaim_search_idx")
 }
 
 // An insurance policy or product/workmanship warranty held against the
@@ -1240,6 +1274,8 @@ model InsuranceWarranty {
   updatedAt       DateTime              @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), provider(ops: raw("gin_trgm_ops")), referenceNumber(ops: raw("gin_trgm_ops")), coverageDetails(ops: raw("gin_trgm_ops"))], type: Gin, map: "InsuranceWarranty_search_idx")
 }
 
 // A Request for Information — a formal question raised to a designer,
@@ -1283,6 +1319,8 @@ model Rfi {
 
   @@index([projectId])
   @@index([contractorId])
+  // For the search box (routes/search.ts).
+  @@index([rfiNumber(ops: raw("gin_trgm_ops")), subject(ops: raw("gin_trgm_ops")), question(ops: raw("gin_trgm_ops"))], type: Gin, map: "Rfi_search_idx")
 }
 
 // A controlled-document register — drawings, specifications, and other
@@ -1307,6 +1345,8 @@ model DocumentRecord {
   updatedAt      DateTime       @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([documentNumber(ops: raw("gin_trgm_ops")), title(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentRecord_search_idx")
 }
 
 // A public enquiry or complaint about construction activity (noise,
@@ -1335,6 +1375,8 @@ model CommunityEnquiry {
   updatedAt      DateTime        @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([description(ops: raw("gin_trgm_ops")), contactName(ops: raw("gin_trgm_ops")), reference(ops: raw("gin_trgm_ops")), source(ops: raw("gin_trgm_ops"))], type: Gin, map: "CommunityEnquiry_search_idx")
 }
 
 // A trade contractor engaged on a project — distinct from Project.contractor
@@ -1363,6 +1405,8 @@ model Subcontractor {
   updatedAt       DateTime            @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([companyName(ops: raw("gin_trgm_ops")), trade(ops: raw("gin_trgm_ops"))], type: Gin, map: "Subcontractor_search_idx")
 }
 
 // A design consultant's or head contractor's contract on the project —
@@ -1417,6 +1461,8 @@ model ContractRecord {
   approvalDocRef String?
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([partyName(ops: raw("gin_trgm_ops")), contractNumber(ops: raw("gin_trgm_ops")), discipline(ops: raw("gin_trgm_ops"))], type: Gin, map: "ContractRecord_search_idx")
 }
 
 // A record of a project meeting — progress meeting, design review, site
@@ -1445,6 +1491,8 @@ model MeetingMinutes {
   tasks           Task[]
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), meetingType(ops: raw("gin_trgm_ops")), summary(ops: raw("gin_trgm_ops")), notes(ops: raw("gin_trgm_ops")), attendees(ops: raw("gin_trgm_ops"))], type: Gin, map: "MeetingMinutes_search_idx")
 }
 
 // A formal letter or notice to/from a consultant or contractor — a delay
@@ -1476,6 +1524,8 @@ model Correspondence {
   updatedAt       DateTime                @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([subject(ops: raw("gin_trgm_ops")), summary(ops: raw("gin_trgm_ops")), correspondent(ops: raw("gin_trgm_ops"))], type: Gin, map: "Correspondence_search_idx")
 }
 
 // A site induction or competency certification held by a person working for
@@ -1505,6 +1555,8 @@ model TrainingRecord {
   updatedAt         DateTime  @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([personName(ops: raw("gin_trgm_ops")), trainingType(ops: raw("gin_trgm_ops")), company(ops: raw("gin_trgm_ops")), certificateNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "TrainingRecord_search_idx")
 }
 
 // A periodic performance scorecard for a consultant or contractor engaged
@@ -1536,6 +1588,8 @@ model PerformanceReview {
   updatedAt           DateTime @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([revieweeName(ops: raw("gin_trgm_ops")), reviewPeriod(ops: raw("gin_trgm_ops")), comments(ops: raw("gin_trgm_ops"))], type: Gin, map: "PerformanceReview_search_idx")
 }
 
 // A routine on-site safety briefing — distinct from MeetingMinutes (a
@@ -1560,6 +1614,8 @@ model ToolboxTalk {
   updatedAt      DateTime @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([topic(ops: raw("gin_trgm_ops")), conductedBy(ops: raw("gin_trgm_ops")), keyPoints(ops: raw("gin_trgm_ops"))], type: Gin, map: "ToolboxTalk_search_idx")
 }
 
 // A routine environmental compliance reading (noise, dust, turbidity,
@@ -1588,6 +1644,8 @@ model EnvironmentalMonitoringRecord {
   updatedAt        DateTime  @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([parameter(ops: raw("gin_trgm_ops")), location(ops: raw("gin_trgm_ops")), correctiveAction(ops: raw("gin_trgm_ops"))], type: Gin, map: "EnvironmentalMonitoringRecord_search_idx")
 }
 
 // A scheduled or ad-hoc site safety inspection/audit — distinct from
@@ -1619,6 +1677,8 @@ model SafetyInspection {
   updatedAt        DateTime               @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([inspectionType(ops: raw("gin_trgm_ops")), location(ops: raw("gin_trgm_ops")), findings(ops: raw("gin_trgm_ops")), conductedBy(ops: raw("gin_trgm_ops"))], type: Gin, map: "SafetyInspection_search_idx")
 }
 
 // A tender/procurement package raised to source a consultant or contractor
@@ -1655,6 +1715,8 @@ model TenderPackage {
   submissions         TenderSubmission[]
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), packageNumber(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "TenderPackage_search_idx")
 }
 
 // One tenderer's submission against a tender package, and how it was
@@ -1879,6 +1941,9 @@ model ProjectNote {
   updatedAt     DateTime @updatedAt
 
   @@index([projectId])
+  // For the search box (routes/search.ts).
+  @@index([title(ops: raw("gin_trgm_ops")), body(ops: raw("gin_trgm_ops"))], type: Gin, map: "ProjectNote_search_idx")
+  @@index([tags], type: Gin)
 }
 
 // ---- Gateways and audit (3.2) ----------------------------------------
@@ -2174,4 +2239,26 @@ model ContractorAccess {
 
   @@unique([contractorId, contractId])
   @@index([contractId])
+}
+
+// A page error someone ran into, for Admin settings. The same error seen
+// again adds to its count rather than making another row.
+model PageError {
+  id          String    @id @default(cuid())
+  // A hash of the message and where in the code it happened.
+  fingerprint String    @unique
+  message     String
+  detail      String?
+  page        String
+  appVersion  String
+  browser     String
+  // The last person to see it.
+  userName    String?
+  count       Int       @default(1)
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  // Set when an admin marks it as dealt with; cleared if it comes back.
+  resolvedAt  DateTime?
+
+  @@index([lastSeenAt])
 }

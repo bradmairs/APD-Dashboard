@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { SiteVisitPhoto } from "../types";
-import { siteVisitPhotoFileUrl } from "../api";
+import { siteVisitPhotoPreviewUrl } from "../api";
 import { formatDateTime } from "../format";
 
 // A real slippy map — unlike this app's other charts, map tiles can't be
@@ -72,7 +72,7 @@ export default function SitePhotosMap({ photos }: Props) {
       const marker = L.marker([photo.latitude, photo.longitude], { icon: PIN_ICON });
       const popupHtml = `
         <div style="min-width:160px">
-          <img src="${siteVisitPhotoFileUrl(photo.id)}" alt="${photo.originalName}"
+          <img src="${siteVisitPhotoPreviewUrl(photo.id)}" alt="${photo.originalName}"
                style="width:100%;max-width:200px;height:120px;object-fit:cover;border-radius:4px;display:block;margin-bottom:6px" />
           <div class="text-xs font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(
             photo.siteVisit?.location ?? ""

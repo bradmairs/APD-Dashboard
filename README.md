@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.9.1** ([release notes](docs/releases/5.9.1.md), [all releases](docs/releases.md))
+**Version 5.10.0** ([release notes](docs/releases/5.10.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -63,6 +63,13 @@ Restoring replaces the database and puts back any missing files. The data it
 replaced is kept until the next restore, for `undo`. To rebuild on a new server,
 clone the repo, copy `.env` across, point `BACKUP_DIR` at the backups, run
 `docker compose up -d --build`, then restore.
+
+### Page errors and photo previews
+
+**Admin settings → Page errors** lists what broke in people's browsers
+(`backend/src/pageErrors.ts`). Photo grids show small copies kept beside each
+photo as `<file>.preview.webp` (`backend/src/photoPreview.ts`); they are left
+out of backups and made again when needed.
 
 ### Recycle bin
 
@@ -299,7 +306,9 @@ Environmental Monitoring, Safety Inspections, SQE Issues, Subcontractors,
 and Tender Packages — effectively the whole dashboard, not a curated
 subset of it. `GET /api/search?q=` (`backend/src/routes/search.ts`) runs
 one case-insensitive `contains` query per register in parallel, fetching up
-to 25 candidates each. `backend/src/searchRank.ts` then scores every
+to 25 candidates each. Each register has a `pg_trgm` index on exactly the
+columns searched (`<Model>_search_idx` in `schema.prisma`): add a column to
+both when you add one to the search. `backend/src/searchRank.ts` then scores every
 candidate (exact title > title prefix > a word starting with the query >
 title substring > subtitle match > a match only in a hidden field, ties
 broken by most recent), keeps each register's best 5, and orders the

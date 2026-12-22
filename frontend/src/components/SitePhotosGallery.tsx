@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { SiteVisitPhoto } from "../types";
-import { siteVisitPhotoFileUrl } from "../api";
+import { siteVisitPhotoFileUrl, siteVisitPhotoPreviewUrl } from "../api";
 import { formatDateTime, formatFileSize } from "../format";
+import FullPhoto from "./FullPhoto";
 import { useConfirm } from "../confirm/ConfirmContext";
 
 interface Props {
@@ -34,7 +35,7 @@ export default function SitePhotosGallery({ photos, onDelete }: Props) {
             className="relative aspect-square group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700"
           >
             <img
-              src={siteVisitPhotoFileUrl(photo.id)}
+              src={siteVisitPhotoPreviewUrl(photo.id)}
               alt={photo.originalName}
               loading="lazy"
               className="w-full h-full object-cover group-hover:opacity-90 transition-opacity"
@@ -154,8 +155,10 @@ function Lightbox({ photos, index, onClose, onNavigate, onDelete }: LightboxProp
         className="max-w-3xl w-full max-h-full flex flex-col items-center"
         onClick={(e) => e.stopPropagation()}
       >
-        <img
+        <FullPhoto
+          key={photo.id}
           src={siteVisitPhotoFileUrl(photo.id)}
+          preview={siteVisitPhotoPreviewUrl(photo.id)}
           alt={photo.originalName}
           className="max-w-full max-h-[70vh] object-contain rounded-lg"
         />

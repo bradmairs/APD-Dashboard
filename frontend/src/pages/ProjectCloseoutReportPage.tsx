@@ -33,7 +33,7 @@ import { RFI_STATUS_COLORS, RFI_STATUS_LABELS } from "../rfiMeta";
 import { LESSON_TYPE_COLORS, LESSON_TYPE_LABELS } from "../lessonMeta";
 import { NarrativeBlock, ReportField, ReportSection } from "../components/ReportPrimitives";
 import { downloadElementAsPdf } from "../pdfExport";
-import gvwLogo from "../assets/gvw-logo.png";
+import gvwLogo from "../assets/gvw-logo.webp";
 
 export default function ProjectCloseoutReportPage() {
   const { id } = useParams<{ id: string }>();

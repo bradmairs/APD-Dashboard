@@ -1,6 +1,6 @@
 import { ChangeEvent, useRef, useState } from "react";
 import { SiteVisitPhoto } from "../types";
-import { siteVisitPhotoFileUrl } from "../api";
+import { siteVisitPhotoFileUrl, siteVisitPhotoPreviewUrl } from "../api";
 import { useConfirm } from "../confirm/ConfirmContext";
 
 interface Props {
@@ -109,7 +109,7 @@ export default function SiteVisitPhotoGrid({ photos, onUpload, onDelete, onSyncT
                 rel="noopener noreferrer"
               >
                 <img
-                  src={siteVisitPhotoFileUrl(photo.id)}
+                  src={siteVisitPhotoPreviewUrl(photo.id)}
                   alt={photo.originalName}
                   loading="lazy"
                   className="w-16 h-16 object-cover rounded border border-slate-200 dark:border-slate-700"

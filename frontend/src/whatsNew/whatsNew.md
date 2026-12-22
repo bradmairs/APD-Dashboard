@@ -1,37 +1,19 @@
-<!-- version: 5.9.0 -->
-<!-- label: Smarter meeting minutes -->
+<!-- version: 5.10.0 -->
+<!-- label: Faster pages and photos -->
 <!-- date: 2026-12-22 -->
 # What's new in the dashboard
 
-**Attach your meeting minutes and the dashboard fills in the meeting, then finds the actions for you.**
+**The dashboard opens faster, especially on your phone, and site photos no longer hold up the page.**
 
-## Attach minutes, and the form fills itself in
+## Site photos load straight away
 
-In a project's **Meeting Minutes**, press **+ New Meeting** and choose your Word or PDF minutes first. The title, date, type, location, attendees, summary, next meeting and notes are filled in from the document. Check them, then save.
+A project's **Site Visits**, the photo map and pictures on tasks now show small previews, so a page of photos appears quickly and uses far less of your phone's data. Press a photo to see it full size.
 
-![The New Meeting form filled in from a Word document](minutes-form.webp)
+![The site photo gallery on a project](site-photos.webp)
 
-- It works with different layouts, so you don't need a set template.
-- Anything you've already typed is kept, and anything it can't find is left blank.
-- Scanned PDFs can't be read, because they're only pictures of the pages.
+You don't need to do anything: photos you added before work the same way.
 
-## Check the actions before they're added
+## Quicker to open and search
 
-After you save, you'll see every action and decision found in the minutes. Your project manager's actions go to **Tasks**, and everyone else's go to **Actions & Decisions**.
-
-![The list of actions found: two updates to actions already on the project, and four new items](minutes-review.webp)
-
-- **Actions carried over from the last meeting are recognised.** If the minutes give a new due date or mark one as done, you can update it with a tick instead of adding it twice.
-- Press the pencil to fix the wording, owner or due date, or to change where it goes.
-- Only what you tick is added or changed.
-
-For minutes you attached earlier, open the meeting and press **Find actions** beside the file.
-
-## Follow up from the meeting
-
-- Tick off tasks and actions right in the meeting.
-- The latest meeting lists what's **still open from earlier meetings**, ready for your next agenda.
-- Each meeting shows how many of its actions are open, and there's a search box once you have a few meetings.
-- **PDF** now includes the decisions, every action, and what's still open.
-
-**Generate from Transcript (AI)** and **AI: Suggest Actions from Notes** have been removed. To pull actions from typed notes, start a line with **Action:** and press **Find actions in the notes**.
+- The dashboard and project pages show sooner on a slow connection.
+- Search stays quick as your projects fill up with records. Press **Ctrl+K** on any page to use it.

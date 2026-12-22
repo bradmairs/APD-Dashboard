@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Attachment } from "../types";
-import { attachmentDownloadUrl } from "../api";
+import { attachmentDownloadUrl, attachmentPreviewUrl } from "../api";
+import FullPhoto from "./FullPhoto";
 import { Icon } from "./icons";
 
 // Images attached to one task: small thumbnails under the task, each opening
@@ -83,7 +84,7 @@ export function TaskImageStrip({
             title={img.originalName}
             aria-label={`View ${img.originalName}`}
           >
-            <img src={attachmentDownloadUrl(img.id)} alt={img.originalName} loading="lazy" className="w-full h-full object-cover" />
+            <img src={attachmentPreviewUrl(img.id)} alt={img.originalName} loading="lazy" className="w-full h-full object-cover" />
           </button>
         ))}
       </div>
@@ -94,12 +95,14 @@ export function TaskImageStrip({
           role="dialog"
           aria-label={open.originalName}
         >
-          <img
-            src={attachmentDownloadUrl(open.id)}
-            alt={open.originalName}
-            className="max-w-full max-h-[80vh] rounded shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          />
+          <div onClick={(e) => e.stopPropagation()}>
+            <FullPhoto
+              src={attachmentDownloadUrl(open.id)}
+              preview={attachmentPreviewUrl(open.id)}
+              alt={open.originalName}
+              className="max-w-full max-h-[80vh] rounded shadow-xl"
+            />
+          </div>
           <div className="mt-3 flex items-center gap-4 text-sm text-white" onClick={(e) => e.stopPropagation()}>
             <span className="truncate max-w-[50vw]">{open.originalName}</span>
             <a href={attachmentDownloadUrl(open.id)} className="underline">

@@ -17,6 +17,7 @@ import adminSettingsRouter, { demoStatusRouter } from "./routes/adminSettings";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { forgetOldPageErrors, pageErrorsRouter } from "./pageErrors";
 import cookieParser from "cookie-parser";
 import cron from "node-cron";
 import { sendDigestEmails } from "./digest";
@@ -191,6 +192,7 @@ app.use("/api/activity", requireAuth, activityRouter);
 app.use("/api/attachments", readOnlyGuarded, attachmentsRouter);
 app.use("/api/users", requireAuth, requireAdmin, usersRouter);
 app.use("/api/admin/settings", requireAuth, requireAdmin, adminSettingsRouter);
+app.use("/api/page-errors", requireAuth, pageErrorsRouter);
 app.use("/api/demo-status", requireAuth, demoStatusRouter);
 app.use("/api/contractors", readOnlyGuarded, contractorsRouter);
 app.use("/api/share-links", readOnlyGuarded, shareLinksRouter);
@@ -240,6 +242,7 @@ const backupCron = cron.validate(process.env.BACKUP_CRON || "") ? process.env.BA
 cron.schedule(backupCron, async () => {
   await backUp().catch(() => {}); // recorded for Admin settings
   await purgeExpired().catch((err) => console.error("Emptying the recycle bin failed:", err));
+  await forgetOldPageErrors().catch((err) => console.error("Clearing old page errors failed:", err));
 }, { timezone: "Australia/Melbourne" });
 
 // Fires every day at the configured time (server-local time zone, default

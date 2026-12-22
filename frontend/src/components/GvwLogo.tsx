@@ -1,6 +1,6 @@
-import gvwLogo from "../assets/gvw-logo.png";
+import gvwLogo from "../assets/gvw-logo.webp";
 
-// gvw-logo.png is a flat white PNG (no transparency), so on the dark-mode
+// gvw-logo.webp is a flat white picture (no transparency), so on the dark-mode
 // header it would show as a stark white square. Keeping it on a small
 // rounded white card looks intentional in both themes instead — invisible
 // against the light header, a neat chip against the dark one.

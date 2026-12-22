@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from "react";
+import { reportError } from "../errorReports";
 
 const RELOADED_KEY = "apd.reloadedForUpdate";
 
@@ -40,6 +41,7 @@ export default class ErrorBoundary extends Component<Props, { error: unknown }> 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     if (isMissingChunk(error) && reloadOnce()) return;
     console.error("Page failed to draw", error, info.componentStack);
+    reportError(error, info.componentStack);
   }
 
   componentDidUpdate(prev: Props) {
@@ -58,7 +60,7 @@ export default class ErrorBoundary extends Component<Props, { error: unknown }> 
           <p className="text-sm text-slate-600 dark:text-slate-300">
             {updated
               ? "It may have just been updated, or the connection dropped. Reload to try again."
-              : "Your saved data is safe. Reload the page, or go back to the dashboard. If it keeps happening, let your administrator know which page it was."}
+              : "Your saved data is safe. Reload the page, or go back to the dashboard. If it keeps happening, your administrator can see it in Admin settings."}
           </p>
           <div className="flex justify-center gap-3">
             <button

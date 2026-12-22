@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import gvwLogo from "../assets/gvw-logo.png";
+import gvwLogo from "../assets/gvw-logo.webp";
 import { Icon } from "../components/icons";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { DEFECT_CATEGORY_SUGGESTIONS } from "../defectMeta";
