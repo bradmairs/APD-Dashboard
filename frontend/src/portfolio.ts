@@ -57,7 +57,7 @@ export function summarisePortfolio(data: PortfolioData, today = new Date()): Por
         completion: project.actualCompletionDate ?? revisedCompletionDate(project, claims),
       };
     })
-    .sort((a, b) => SEVERITY[a.health.overall] - SEVERITY[b.health.overall] || a.project.name.localeCompare(b.project.name));
+    .sort((a, b) => SEVERITY[a.health.overall] - SEVERITY[b.health.overall] || a.project.name.localeCompare(b.project.name, undefined, { numeric: true }));
 
   const risks = data.risks
     .filter((r) => r.type === "RISK" && r.status !== "CLOSED" && names.has(r.projectId))

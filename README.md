@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.11.0** ([release notes](docs/releases/5.11.0.md), [all releases](docs/releases.md))
+**Version 5.12.0** ([release notes](docs/releases/5.12.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -529,6 +529,13 @@ project/task data (no separate reporting backend):
 - **Budget by Asset Type** — total budget grouped by asset type
 - **Task Progress by Project** — a To Do / In Progress / Done breakdown per
   project, sorted so the least-progressed projects surface first
+
+The Reports page also has **Portfolio summary PDF** (`portfolioPdf.ts`: every
+open project on one A4 page for management, with health, budget, top risks and
+upcoming milestones) and **Export to Excel** (open projects and each chart as
+a tab). Both use `portfolio.ts`, which works the figures out with the same
+helpers as the dashboard. Milestones come from `GET /api/milestones`:
+unfinished ones due within 90 days, or overdue.
 
 The dashboard's **Spend vs Budget Over Time — All Projects** chart is the
 portfolio-wide sibling of each project's own chart described below: every
@@ -1982,12 +1989,12 @@ from 10 to 50 to match: that endpoint also feeds the notification bell,
 where 10 was enough, but a dedicated tracking tab needs to show more than
 the very next few before anything falls off the list.
 
-## CSV Export
+## Exports (Excel and CSV)
 
 The highest-traffic registers — Risks & Opportunities, Actions & Decisions,
 Defects & Punch List, RFIs, Permits & Approvals, Document Register,
 Variations, Subcontractors, plus the Dashboard's project table itself —
-each have an **Export CSV** button next to their "+ New X" button. It
+each have an **Export** menu (Excel or CSV) next to their "+ New X" button. It
 exports exactly the rows currently loaded in that panel (same filtering/
 sorting the panel already applies) via a shared client-side helper
 (`frontend/src/csvExport.ts`, `components/ExportCsvButton.tsx`) — there's
@@ -1995,6 +2002,12 @@ no backend export endpoint, since every register's full list is already
 fetched to the browser to render the panel in the first place. The file
 opens correctly in Excel (UTF-8 BOM prefix, RFC 4180 quoting) for sharing
 with stakeholders who don't have a login.
+
+**Excel** (`excelExport.ts`) writes a formatted `.xlsx` from the same columns
+and rows: heading, frozen and filtered column headings, and dates, money and
+percentages as real values. The file's few XML parts are written directly and
+zipped with `fflate`, so there's no spreadsheet library. All text is stored as
+text, never a formula.
 
 The remaining project registers — Contracts, Payment Claims,
 Correspondence, Community Enquiries, EOT Claims, the Commissioning
