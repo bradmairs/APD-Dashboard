@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.5.0** ([release notes](docs/releases/5.5.0.md), [all releases](docs/releases.md))
+**Version 5.6.0** ([release notes](docs/releases/5.6.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -43,6 +43,31 @@ also creates the demo data (see *Demo data* below) and four sample accounts (see
 **Authentication** below), so the dashboard isn't empty. The sample accounts
 are only created when there are no users yet: change their passwords or remove
 them once you've added your own.
+
+### Backups
+
+Every night at 1:15 am (Melbourne time; `BACKUP_CRON` changes it) the dashboard
+backs itself up to `data/backups`: the database, and any new files and photos.
+It keeps 30 nights, then the first of each month for a year. **Set `BACKUP_DIR`
+in `.env` to a folder on another disk or a network drive**, or losing this disk
+loses the backups too. Admin settings shows when it last worked and has **Back
+up now**.
+
+```bash
+scripts/restore-backup.sh             # list the backups
+scripts/restore-backup.sh latest      # restore the newest (or give a file name)
+scripts/restore-backup.sh undo        # changed your mind: back to before the restore
+```
+
+Restoring replaces the database and puts back any missing files. The data it
+replaced is kept until the next restore, for `undo`. To rebuild on a new server,
+clone the repo, copy `.env` across, point `BACKUP_DIR` at the backups, run
+`docker compose up -d --build`, then restore.
+
+### Recycle bin
+
+Deleted records are kept for 30 days (`backend/src/recycleBin.ts`) and can be
+restored from **Recycle bin** in the left menu.
 
 ### Contractor share links
 

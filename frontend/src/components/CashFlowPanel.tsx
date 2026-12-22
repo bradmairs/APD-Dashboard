@@ -96,7 +96,7 @@ export default function CashFlowPanel({
   async function handleDelete(entry: CashFlowEntry) {
     if (
       !await confirm(
-        `Delete the ${formatReportMonth(entry.month)} ${entry.type.toLowerCase()} entry? This cannot be undone.`
+        `Delete the ${formatReportMonth(entry.month)} ${entry.type.toLowerCase()} entry? It stays in the recycle bin for 30 days.`
       )
     )
       return;

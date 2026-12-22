@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { SqeCategory, SqeSeverity, SqeStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -189,7 +190,7 @@ sqeRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the ${record.category.toLowerCase()} issue "${record.title}"`,
   });
-  await prisma.sqeRecord.delete({ where: { id: req.params.id } });
+  await recycle("sqeRecord", req.params.id, req.user!);
   res.status(204).send();
 });
 

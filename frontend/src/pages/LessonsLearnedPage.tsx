@@ -126,7 +126,7 @@ export default function LessonsLearnedPage() {
 
   async function handleSave(data: LessonSaveData) {
     if (editing) {
-      await updateLessonLearned(editing.id, data);
+      await updateLessonLearned(editing.id, data, editing);
     } else if (data.projectId) {
       const { projectId, ...rest } = data;
       await createLessonLearned(projectId, rest);
@@ -139,7 +139,7 @@ export default function LessonsLearnedPage() {
   }
 
   async function handleDelete(lesson: LessonLearned) {
-    if (!(await confirm(`Delete the lesson "${lesson.title}"? This cannot be undone.`))) return;
+    if (!(await confirm(`Delete the lesson "${lesson.title}"? It stays in the recycle bin for 30 days.`))) return;
     await deleteLessonLearned(lesson.id);
     await load();
   }

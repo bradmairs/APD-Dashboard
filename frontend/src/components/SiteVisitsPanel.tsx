@@ -81,7 +81,7 @@ export default function SiteVisitsPanel({
 
   async function handleDelete(siteVisit: SiteVisit) {
     if (
-      !await confirm(`Delete the site visit at "${siteVisit.location}"? This cannot be undone.`)
+      !await confirm(`Delete the site visit at "${siteVisit.location}"? It stays in the recycle bin for 30 days.`)
     )
       return;
     await onDelete(siteVisit);

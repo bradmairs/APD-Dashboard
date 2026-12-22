@@ -44,7 +44,7 @@ export default function ToolboxTalksPanel({ talks, onCreate, onUpdate, onDelete 
   const confirm = useConfirm();
 
   async function handleDelete(talk: ToolboxTalk) {
-    if (!await confirm("Delete this toolbox talk? This cannot be undone.")) return;
+    if (!await confirm("Delete this toolbox talk? It stays in the recycle bin for 30 days.")) return;
     await onDelete(talk);
   }
 

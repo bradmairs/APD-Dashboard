@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { canAccessSection, lockedResponse } from "../sectionLocks";
@@ -169,6 +170,6 @@ tenderSubmissionsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the tender submission from ${submission.tendererName} for "${submission.tenderPackage.title}"`,
   });
-  await prisma.tenderSubmission.delete({ where: { id: req.params.id } });
+  await recycle("tenderSubmission", req.params.id, req.user!);
   res.status(204).send();
 });

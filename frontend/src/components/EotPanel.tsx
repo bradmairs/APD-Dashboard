@@ -49,7 +49,7 @@ export default function EotPanel({ claims, onCreate, onUpdate, onDelete }: Props
   const confirm = useConfirm();
 
   async function handleDelete(claim: EotClaim) {
-    if (!await confirm(`Delete EOT claim "${claim.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete EOT claim "${claim.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(claim);
   }
 

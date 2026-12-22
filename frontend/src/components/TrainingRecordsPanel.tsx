@@ -49,7 +49,7 @@ export default function TrainingRecordsPanel({ items, onCreate, onUpdate, onDele
   const confirm = useConfirm();
 
   async function handleDelete(item: TrainingRecord) {
-    if (!await confirm(`Delete the "${item.trainingType}" record for ${item.personName}? This cannot be undone.`)) {
+    if (!await confirm(`Delete the "${item.trainingType}" record for ${item.personName}? It stays in the recycle bin for 30 days.`)) {
       return;
     }
     await onDelete(item);

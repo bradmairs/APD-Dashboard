@@ -1,8 +1,8 @@
 import { test } from "@playwright/test";
 import { as, check, northvale } from "./helpers.js";
 
-// Every register: add, read back, change, and delete a record, then send it
-// values that can't be right. Nothing may answer with a server error.
+// Every register: add, read back, change, delete and restore a record, and
+// send it values that can't be right. Nothing may answer with a server error.
 const REGISTERS = [
   "tasks", "milestones", "cashflow", "site-visits", "variations", "risks", "action-items", "stakeholders",
   "permits", "lessons-learned", "sqe", "eot-claims", "delays", "checklist-items", "defects", "payment-claims",
@@ -43,5 +43,10 @@ for (const register of REGISTERS) {
 
     check("delete", (await call("DELETE", item)).s < 300);
     check("gone", (await call("PUT", item, body)).s === 404);
+
+    check("restore", (await call("POST", `/api/recycle-bin/${made.j.id}/restore`)).s === 200);
+    const back = (await call("GET", list)).j.find((r) => r.id === made.j.id);
+    for (const k in body) check(`${k} restored`, JSON.stringify(back?.[k]) === JSON.stringify(body[k]), back?.[k]);
+    await call("DELETE", item);
   });
 }

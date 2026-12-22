@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { extraFields } from "../governance/extraFields";
 import { Request, Response, Router } from "express";
 import { LessonType } from "@prisma/client";
@@ -179,7 +180,7 @@ lessonsLearnedRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted lesson learned "${lesson.title}"`,
   });
-  await prisma.lessonLearned.delete({ where: { id: req.params.id } });
+  await recycle("lessonLearned", req.params.id, req.user!);
   res.status(204).send();
 });
 

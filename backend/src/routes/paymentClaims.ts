@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { recordChanges } from "../fieldHistory";
 import { Request, Response, Router } from "express";
 import { PaymentClaimStatus } from "@prisma/client";
@@ -237,7 +238,7 @@ paymentClaimsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted payment claim "${claim.claimNumber}"`,
   });
-  await prisma.paymentClaim.delete({ where: { id: req.params.id } });
+  await recycle("paymentClaim", req.params.id, req.user!);
   // Nothing left to decide: take it out of the approver's queue.
   await prisma.approvalRequest.updateMany({
     where: { entityType: "paymentClaim", entityId: req.params.id, status: "PENDING" },

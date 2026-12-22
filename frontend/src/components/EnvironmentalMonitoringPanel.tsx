@@ -55,7 +55,7 @@ export default function EnvironmentalMonitoringPanel({
   const confirm = useConfirm();
 
   async function handleDelete(record: EnvironmentalMonitoringRecord) {
-    if (!await confirm(`Delete this ${record.parameter} reading? This cannot be undone.`)) return;
+    if (!await confirm(`Delete this ${record.parameter} reading? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(record);
   }
 

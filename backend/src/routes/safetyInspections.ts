@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { SafetyInspectionStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -212,7 +213,7 @@ safetyInspectionsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the safety inspection "${inspection.inspectionType}"`,
   });
-  await prisma.safetyInspection.delete({ where: { id: req.params.id } });
+  await recycle("safetyInspection", req.params.id, req.user!);
   res.status(204).send();
 });
 

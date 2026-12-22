@@ -58,7 +58,7 @@ export default function PerformanceReviewsPanel({ items, onCreate, onUpdate, onD
 
   async function handleDelete(item: PerformanceReview) {
     if (
-      !await confirm(`Delete the performance review for "${item.revieweeName}"? This cannot be undone.`)
+      !await confirm(`Delete the performance review for "${item.revieweeName}"? It stays in the recycle bin for 30 days.`)
     ) {
       return;
     }

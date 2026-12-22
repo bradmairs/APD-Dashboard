@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { extraFields } from "../governance/extraFields";
 import { Request, Response, Router } from "express";
 import { ContractPartyType, ContractStatus } from "@prisma/client";
@@ -224,7 +225,7 @@ contractsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted ${noun} "${contract.partyName}"`,
   });
-  await prisma.contractRecord.delete({ where: { id: req.params.id } });
+  await recycle("contractRecord", req.params.id, req.user!);
   res.status(204).send();
 });
 

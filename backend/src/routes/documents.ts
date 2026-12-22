@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { DocumentStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -155,7 +156,7 @@ documentsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted document "${document.documentNumber}: ${document.title}"`,
   });
-  await prisma.documentRecord.delete({ where: { id: req.params.id } });
+  await recycle("documentRecord", req.params.id, req.user!);
   res.status(204).send();
 });
 

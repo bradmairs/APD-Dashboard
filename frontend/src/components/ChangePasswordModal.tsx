@@ -36,7 +36,7 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
               Password changed
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Your password has been updated.
+              Your password has been updated. Any other phone or computer you were signed in on has been signed out.
             </p>
             <div className="flex justify-end">
               <button

@@ -116,6 +116,7 @@ export default function Sidebar({ collapsed: collapsedPref, onToggleCollapsed, o
       heading: user?.role === "ADMIN" ? "Admin" : "Settings",
       items: [
         { label: "Task Templates", icon: "template", to: "/task-templates" },
+        { label: "Recycle bin", icon: "trash", to: "/recycle-bin" },
         ...(user?.role === "ADMIN"
           ? [
               { label: "Users", icon: "users", to: "/admin/users" },

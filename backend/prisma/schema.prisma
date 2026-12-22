@@ -291,6 +291,9 @@ model User {
   twoFactorSecret                String?
   twoFactorRecoveryHashes        String[]                        @default([])
   twoFactorLastStep              Int?
+  // Goes up when the password changes. Sessions carry the number they
+  // started with, so older ones (on other devices) stop working.
+  sessionEpoch      Int      @default(0)
   createdAt                      DateTime                        @default(now())
   updatedAt                      DateTime                        @updatedAt
   activityLogs                   ActivityLog[]
@@ -2096,4 +2099,26 @@ model ShareLink {
 
   @@index([projectId])
   @@index([entityType, entityId])
+}
+
+// A deleted record, kept for 30 days so it can be put back exactly as it was
+// (recycleBin.ts). Deliberately no relations: it has to outlive the project
+// it came from.
+model RecycledItem {
+  id            String   @id @default(cuid())
+  model         String // Prisma model name, e.g. "Risk"
+  recordId      String
+  label         String
+  projectId     String?
+  projectName   String?
+  isDemo        Boolean  @default(false)
+  // { rows: { Model: [row, …] }, links: [{ model, field, ids }] }
+  data          Json
+  deletedById   String?
+  deletedByName String
+  deletedAt     DateTime @default(now())
+
+  @@index([deletedAt])
+  @@index([recordId])
+  @@index([projectId])
 }

@@ -124,6 +124,7 @@ export async function turnDemoOff(prisma: PrismaClient, by: { id: string; name: 
     prisma.trimLink.deleteMany({ where: { isDemo: true } }),
     prisma.taskTemplate.deleteMany({ where: { isDemo: true } }),
     prisma.lessonLearned.deleteMany({ where: { isDemo: true } }),
+    prisma.recycledItem.deleteMany({ where: { OR: [{ isDemo: true }, { projectId: { in: ids } }] } }),
     prisma.user.deleteMany({ where: { isDemo: true, id: { not: by.id } } }),
   ]);
   for (const id of ids) fs.rmSync(projectUploadDir(id), { recursive: true, force: true });

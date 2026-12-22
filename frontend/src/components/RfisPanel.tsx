@@ -85,7 +85,7 @@ export default function RfisPanel({
   const confirm = useConfirm();
 
   async function handleDelete(rfi: Rfi) {
-    if (!await confirm(`Delete "${rfi.rfiNumber}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${rfi.rfiNumber}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(rfi);
   }
 

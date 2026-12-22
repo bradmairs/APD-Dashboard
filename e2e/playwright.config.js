@@ -7,7 +7,7 @@ const DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://apd:apd@local
 if (!/e2e|test/i.test(new URL(DATABASE_URL).pathname)) {
   throw new Error("E2E_DATABASE_URL must name a test database (with e2e or test in its name).");
 }
-const env = { DATABASE_URL, JWT_SECRET: "e2e-only", PORT: "4010", PUBLIC_APP_URL: "http://localhost:5174", NODE_ENV: "test" };
+export const env = { DATABASE_URL, JWT_SECRET: "e2e-only", PORT: "4010", PUBLIC_APP_URL: "http://localhost:5174", NODE_ENV: "test", BACKUP_PATH: "/tmp/apd-e2e-backups" };
 
 export default defineConfig({
   testDir: "tests",
@@ -19,10 +19,13 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { baseURL: "http://localhost:5174", trace: "off" },
   projects: [
-    { name: "app", testIgnore: /demo-data/ },
-    // Switches the demo data off and on, which would pull it out from under
-    // the others: runs last, on its own.
-    { name: "demo-data", testMatch: /demo-data/, dependencies: ["app"] },
+    { name: "app", testIgnore: /(pages|demo-data|backup)\.spec/ },
+    // Looks at the project the register tests write odd values to: after them.
+    { name: "pages", testMatch: /pages/, dependencies: ["app"] },
+    // These switch the demo data off and on, and swap the whole database,
+    // which would pull it out from under the others: last, one at a time.
+    { name: "demo-data", testMatch: /demo-data/, dependencies: ["pages"] },
+    { name: "backup", testMatch: /backup/, dependencies: ["demo-data"] },
   ],
   webServer: [
     {

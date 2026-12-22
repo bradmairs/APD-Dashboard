@@ -1,3 +1,4 @@
+import { saveEdit } from "../editClash";
 // The project History tab's data: the timeline feed and the amendments list
 // (backend/src/routes/projectHistory.ts).
 
@@ -72,8 +73,8 @@ export const getAmendments = (projectId: string) =>
 export const createAmendment = (projectId: string, data: AmendmentInput) =>
   fetch(`/api/projects/${projectId}/history/amendments`, json("POST", data)).then((r) => handle(r));
 
-export const updateAmendment = (id: string, data: AmendmentInput) =>
-  fetch(`/api/amendments/${id}`, json("PUT", data)).then((r) => handle(r));
+export const updateAmendment = (id: string, data: AmendmentInput, was: object) =>
+  saveEdit(`/api/amendments/${id}`, data, was);
 
 export const deleteAmendment = (id: string) =>
   fetch(`/api/amendments/${id}`, { method: "DELETE" }).then((r) => handle<void>(r));

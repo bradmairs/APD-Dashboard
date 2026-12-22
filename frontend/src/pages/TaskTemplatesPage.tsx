@@ -57,7 +57,7 @@ export default function TaskTemplatesPage() {
   const confirm = useConfirm();
 
   async function handleDelete(template: TaskTemplate) {
-    if (!await confirm(`Delete template "${template.name}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete template "${template.name}"? It stays in the recycle bin for 30 days.`)) return;
     await deleteTaskTemplate(template.id);
     await load();
   }

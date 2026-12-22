@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { formatDateTime } from "../format";
+import BackupSettings from "../admin/BackupSettings";
 import { DemoDataState, getDemoData, setDemoData } from "../admin/demoApi";
 
-// Admin settings (5.2). For now: demo data on or off.
+// Admin settings: demo data on or off, and backups.
 export default function AdminSettingsPage() {
   const confirm = useConfirm();
   const [state, setState] = useState<DemoDataState | null>(null);
@@ -125,6 +126,7 @@ export default function AdminSettingsPage() {
             </div>
           )}
         </section>
+        <BackupSettings />
       </div>
     </AppLayout>
   );

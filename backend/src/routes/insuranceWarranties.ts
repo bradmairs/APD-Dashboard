@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { InsuranceWarrantyType } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -165,7 +166,7 @@ insuranceWarrantiesRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted ${item.type === "WARRANTY" ? "warranty" : "insurance policy"} "${item.title}"`,
   });
-  await prisma.insuranceWarranty.delete({ where: { id: req.params.id } });
+  await recycle("insuranceWarranty", req.params.id, req.user!);
   res.status(204).send();
 });
 

@@ -84,7 +84,7 @@ export default function VariationsPanel({ contracts,
   const confirm = useConfirm();
 
   async function handleDelete(variation: Variation) {
-    if (!await confirm(`Delete variation "${variation.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete variation "${variation.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(variation);
   }
 

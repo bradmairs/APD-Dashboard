@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { ActionItemStatus, ActionType } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -206,7 +207,7 @@ actionItemsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted ${actionItem.type === "DECISION" ? "decision" : "action"} "${actionItem.title}"`,
   });
-  await prisma.actionItem.delete({ where: { id: req.params.id } });
+  await recycle("actionItem", req.params.id, req.user!);
   res.status(204).send();
 });
 

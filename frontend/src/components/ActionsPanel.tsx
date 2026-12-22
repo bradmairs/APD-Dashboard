@@ -105,7 +105,7 @@ export default function ActionsPanel({
   const confirm = useConfirm();
 
   async function handleDelete(actionItem: ActionItem) {
-    if (!await confirm(`Delete "${actionItem.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${actionItem.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(actionItem);
   }
 

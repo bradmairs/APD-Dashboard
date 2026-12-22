@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { CorrespondenceDirection, CorrespondenceStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -198,7 +199,7 @@ correspondenceRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted correspondence "${item.subject}"`,
   });
-  await prisma.correspondence.delete({ where: { id: req.params.id } });
+  await recycle("correspondence", req.params.id, req.user!);
   res.status(204).send();
 });
 

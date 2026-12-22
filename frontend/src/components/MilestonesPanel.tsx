@@ -61,7 +61,7 @@ export default function MilestonesPanel({
   const confirm = useConfirm();
 
   async function handleDelete(milestone: Milestone) {
-    if (!await confirm(`Delete milestone "${milestone.taskActivity}"? This cannot be undone.`))
+    if (!await confirm(`Delete milestone "${milestone.taskActivity}"? It stays in the recycle bin for 30 days.`))
       return;
     await onDelete(milestone);
   }

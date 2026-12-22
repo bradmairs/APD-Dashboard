@@ -18,6 +18,8 @@ export interface AuthTokenPayload {
   email: string;
   role: Role;
   createdAt: string;
+  // The account's sessionEpoch at sign-in (absent on sessions from before 5.6).
+  epoch?: number;
 }
 
 export function signToken(payload: AuthTokenPayload): string {

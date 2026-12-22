@@ -103,9 +103,11 @@ import {
   VariationInput,
 } from "./types";
 
+import { saveEdit } from "./editClash";
+
 const API_BASE = "/api";
 
-async function handle<T>(res: Response): Promise<T> {
+export async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || `Request failed: ${res.status}`);
@@ -289,15 +291,8 @@ export function createProject(data: Partial<ProjectInput>): Promise<Project> {
   }).then((res) => handle(res));
 }
 
-export function updateProject(
-  id: string,
-  data: Partial<ProjectInput>
-): Promise<Project> {
-  return fetch(`${API_BASE}/projects/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateProject(id: string, data: Partial<ProjectInput>, was?: object): Promise<Project> {
+  return saveEdit(`${API_BASE}/projects/${id}`, data, was);
 }
 
 // Active users (id + name) for pickers like a project's Project Manager —
@@ -370,15 +365,8 @@ export function createTask(
   }).then((res) => handle(res));
 }
 
-export function updateTask(
-  id: string,
-  data: Partial<TaskInput>
-): Promise<Task> {
-  return fetch(`${API_BASE}/tasks/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateTask(id: string, data: Partial<TaskInput>, was?: object): Promise<Task> {
+  return saveEdit(`${API_BASE}/tasks/${id}`, data, was);
 }
 
 export function deleteTask(id: string): Promise<void> {
@@ -669,15 +657,8 @@ export function createMilestone(
   }).then((res) => handle(res));
 }
 
-export function updateMilestone(
-  id: string,
-  data: Partial<MilestoneInput>
-): Promise<Milestone> {
-  return fetch(`${API_BASE}/milestones/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateMilestone(id: string, data: Partial<MilestoneInput>, was?: object): Promise<Milestone> {
+  return saveEdit(`${API_BASE}/milestones/${id}`, data, was);
 }
 
 export function deleteMilestone(id: string): Promise<void> {
@@ -752,15 +733,8 @@ export function createSiteVisit(
   }).then((res) => handle(res));
 }
 
-export function updateSiteVisit(
-  id: string,
-  data: Partial<SiteVisitInput>
-): Promise<SiteVisit> {
-  return fetch(`${API_BASE}/site-visits/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateSiteVisit(id: string, data: Partial<SiteVisitInput>, was?: object): Promise<SiteVisit> {
+  return saveEdit(`${API_BASE}/site-visits/${id}`, data, was);
 }
 
 export function deleteSiteVisit(id: string): Promise<void> {
@@ -857,15 +831,8 @@ export function createVariation(
   }).then((res) => handle(res));
 }
 
-export function updateVariation(
-  id: string,
-  data: Partial<VariationInput>
-): Promise<Variation> {
-  return fetch(`${API_BASE}/variations/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateVariation(id: string, data: Partial<VariationInput>, was?: object): Promise<Variation> {
+  return saveEdit(`${API_BASE}/variations/${id}`, data, was);
 }
 
 export function deleteVariation(id: string): Promise<void> {
@@ -893,12 +860,8 @@ export function createRisk(
   }).then((res) => handle(res));
 }
 
-export function updateRisk(id: string, data: Partial<RiskInput>): Promise<Risk> {
-  return fetch(`${API_BASE}/risks/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateRisk(id: string, data: Partial<RiskInput>, was?: object): Promise<Risk> {
+  return saveEdit(`${API_BASE}/risks/${id}`, data, was);
 }
 
 export function deleteRisk(id: string): Promise<void> {
@@ -928,15 +891,8 @@ export function createActionItem(
   }).then((res) => handle(res));
 }
 
-export function updateActionItem(
-  id: string,
-  data: Partial<ActionItemInput>
-): Promise<ActionItem> {
-  return fetch(`${API_BASE}/action-items/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateActionItem(id: string, data: Partial<ActionItemInput>, was?: object): Promise<ActionItem> {
+  return saveEdit(`${API_BASE}/action-items/${id}`, data, was);
 }
 
 export function deleteActionItem(id: string): Promise<void> {
@@ -962,15 +918,8 @@ export function createStakeholder(
   }).then((res) => handle(res));
 }
 
-export function updateStakeholder(
-  id: string,
-  data: Partial<StakeholderInput>
-): Promise<Stakeholder> {
-  return fetch(`${API_BASE}/stakeholders/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateStakeholder(id: string, data: Partial<StakeholderInput>, was?: object): Promise<Stakeholder> {
+  return saveEdit(`${API_BASE}/stakeholders/${id}`, data, was);
 }
 
 export function deleteStakeholder(id: string): Promise<void> {
@@ -998,12 +947,8 @@ export function createPermit(
   }).then((res) => handle(res));
 }
 
-export function updatePermit(id: string, data: Partial<PermitInput>): Promise<Permit> {
-  return fetch(`${API_BASE}/permits/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updatePermit(id: string, data: Partial<PermitInput>, was?: object): Promise<Permit> {
+  return saveEdit(`${API_BASE}/permits/${id}`, data, was);
 }
 
 export function deletePermit(id: string): Promise<void> {
@@ -1044,15 +989,8 @@ export function createGeneralLessonLearned(
   }).then((res) => handle(res));
 }
 
-export function updateLessonLearned(
-  id: string,
-  data: Partial<LessonLearnedInput>
-): Promise<LessonLearned> {
-  return fetch(`${API_BASE}/lessons-learned/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateLessonLearned(id: string, data: Partial<LessonLearnedInput>, was?: object): Promise<LessonLearned> {
+  return saveEdit(`${API_BASE}/lessons-learned/${id}`, data, was);
 }
 
 export function deleteLessonLearned(id: string): Promise<void> {
@@ -1080,15 +1018,8 @@ export function createSqeRecord(
   }).then((res) => handle(res));
 }
 
-export function updateSqeRecord(
-  id: string,
-  data: Partial<SqeRecordInput>
-): Promise<SqeRecord> {
-  return fetch(`${API_BASE}/sqe/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateSqeRecord(id: string, data: Partial<SqeRecordInput>, was?: object): Promise<SqeRecord> {
+  return saveEdit(`${API_BASE}/sqe/${id}`, data, was);
 }
 
 export function deleteSqeRecord(id: string): Promise<void> {
@@ -1114,15 +1045,8 @@ export function createEotClaim(
   }).then((res) => handle(res));
 }
 
-export function updateEotClaim(
-  id: string,
-  data: Partial<EotClaimInput>
-): Promise<EotClaim> {
-  return fetch(`${API_BASE}/eot-claims/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateEotClaim(id: string, data: Partial<EotClaimInput>, was?: object): Promise<EotClaim> {
+  return saveEdit(`${API_BASE}/eot-claims/${id}`, data, was);
 }
 
 export function deleteEotClaim(id: string): Promise<void> {
@@ -1143,12 +1067,8 @@ export function createDelay(projectId: string, data: Partial<DelayInput>): Promi
   }).then((res) => handle(res));
 }
 
-export function updateDelay(id: string, data: Partial<DelayInput>): Promise<Delay> {
-  return fetch(`${API_BASE}/delays/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateDelay(id: string, data: Partial<DelayInput>, was?: object): Promise<Delay> {
+  return saveEdit(`${API_BASE}/delays/${id}`, data, was);
 }
 
 export function deleteDelay(id: string): Promise<void> {
@@ -1172,15 +1092,8 @@ export function createChecklistItem(
   }).then((res) => handle(res));
 }
 
-export function updateChecklistItem(
-  id: string,
-  data: Partial<ChecklistItemInput>
-): Promise<ChecklistItem> {
-  return fetch(`${API_BASE}/checklist-items/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateChecklistItem(id: string, data: Partial<ChecklistItemInput>, was?: object): Promise<ChecklistItem> {
+  return saveEdit(`${API_BASE}/checklist-items/${id}`, data, was);
 }
 
 export function deleteChecklistItem(id: string): Promise<void> {
@@ -1208,15 +1121,8 @@ export function createDefect(
   }).then((res) => handle(res));
 }
 
-export function updateDefect(
-  id: string,
-  data: Partial<DefectItemInput>
-): Promise<DefectItem> {
-  return fetch(`${API_BASE}/defects/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateDefect(id: string, data: Partial<DefectItemInput>, was?: object): Promise<DefectItem> {
+  return saveEdit(`${API_BASE}/defects/${id}`, data, was);
 }
 
 export function deleteDefect(id: string): Promise<void> {
@@ -1242,15 +1148,8 @@ export function createPaymentClaim(
   }).then((res) => handle(res));
 }
 
-export function updatePaymentClaim(
-  id: string,
-  data: Partial<PaymentClaimInput>
-): Promise<PaymentClaim> {
-  return fetch(`${API_BASE}/payment-claims/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updatePaymentClaim(id: string, data: Partial<PaymentClaimInput>, was?: object): Promise<PaymentClaim> {
+  return saveEdit(`${API_BASE}/payment-claims/${id}`, data, was);
 }
 
 export function deletePaymentClaim(id: string): Promise<void> {
@@ -1280,15 +1179,8 @@ export function createInsuranceWarranty(
   }).then((res) => handle(res));
 }
 
-export function updateInsuranceWarranty(
-  id: string,
-  data: Partial<InsuranceWarrantyInput>
-): Promise<InsuranceWarranty> {
-  return fetch(`${API_BASE}/insurance-warranties/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateInsuranceWarranty(id: string, data: Partial<InsuranceWarrantyInput>, was?: object): Promise<InsuranceWarranty> {
+  return saveEdit(`${API_BASE}/insurance-warranties/${id}`, data, was);
 }
 
 export function deleteInsuranceWarranty(id: string): Promise<void> {
@@ -1313,12 +1205,8 @@ export function createRfi(projectId: string, data: Partial<RfiInput>): Promise<R
   }).then((res) => handle(res));
 }
 
-export function updateRfi(id: string, data: Partial<RfiInput>): Promise<Rfi> {
-  return fetch(`${API_BASE}/rfis/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateRfi(id: string, data: Partial<RfiInput>, was?: object): Promise<Rfi> {
+  return saveEdit(`${API_BASE}/rfis/${id}`, data, was);
 }
 
 export function deleteRfi(id: string): Promise<void> {
@@ -1344,15 +1232,8 @@ export function createDocument(
   }).then((res) => handle(res));
 }
 
-export function updateDocument(
-  id: string,
-  data: Partial<DocumentRecordInput>
-): Promise<DocumentRecord> {
-  return fetch(`${API_BASE}/documents/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateDocument(id: string, data: Partial<DocumentRecordInput>, was?: object): Promise<DocumentRecord> {
+  return saveEdit(`${API_BASE}/documents/${id}`, data, was);
 }
 
 export function deleteDocument(id: string): Promise<void> {
@@ -1380,15 +1261,8 @@ export function createCommunityEnquiry(
   }).then((res) => handle(res));
 }
 
-export function updateCommunityEnquiry(
-  id: string,
-  data: Partial<CommunityEnquiryInput>
-): Promise<CommunityEnquiry> {
-  return fetch(`${API_BASE}/community-enquiries/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateCommunityEnquiry(id: string, data: Partial<CommunityEnquiryInput>, was?: object): Promise<CommunityEnquiry> {
+  return saveEdit(`${API_BASE}/community-enquiries/${id}`, data, was);
 }
 
 export function deleteCommunityEnquiry(id: string): Promise<void> {
@@ -1416,15 +1290,8 @@ export function createSubcontractor(
   }).then((res) => handle(res));
 }
 
-export function updateSubcontractor(
-  id: string,
-  data: Partial<SubcontractorInput>
-): Promise<Subcontractor> {
-  return fetch(`${API_BASE}/subcontractors/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateSubcontractor(id: string, data: Partial<SubcontractorInput>, was?: object): Promise<Subcontractor> {
+  return saveEdit(`${API_BASE}/subcontractors/${id}`, data, was);
 }
 
 export function deleteSubcontractor(id: string): Promise<void> {
@@ -1448,15 +1315,8 @@ export function createContract(
   }).then((res) => handle(res));
 }
 
-export function updateContract(
-  id: string,
-  data: Partial<ContractRecordInput>
-): Promise<ContractRecord> {
-  return fetch(`${API_BASE}/contracts/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateContract(id: string, data: Partial<ContractRecordInput>, was?: object): Promise<ContractRecord> {
+  return saveEdit(`${API_BASE}/contracts/${id}`, data, was);
 }
 
 export function deleteContract(id: string): Promise<void> {
@@ -1478,15 +1338,8 @@ export function createMeetingMinutes(
   }).then((res) => handle(res));
 }
 
-export function updateMeetingMinutes(
-  id: string,
-  data: Partial<MeetingMinutesInput>
-): Promise<MeetingMinutes> {
-  return fetch(`${API_BASE}/meeting-minutes/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateMeetingMinutes(id: string, data: Partial<MeetingMinutesInput>, was?: object): Promise<MeetingMinutes> {
+  return saveEdit(`${API_BASE}/meeting-minutes/${id}`, data, was);
 }
 
 export function deleteMeetingMinutes(id: string): Promise<void> {
@@ -1555,15 +1408,8 @@ export function createCorrespondence(
   }).then((res) => handle(res));
 }
 
-export function updateCorrespondence(
-  id: string,
-  data: Partial<CorrespondenceInput>
-): Promise<Correspondence> {
-  return fetch(`${API_BASE}/correspondence/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateCorrespondence(id: string, data: Partial<CorrespondenceInput>, was?: object): Promise<Correspondence> {
+  return saveEdit(`${API_BASE}/correspondence/${id}`, data, was);
 }
 
 export function deleteCorrespondence(id: string): Promise<void> {
@@ -1591,15 +1437,8 @@ export function createTrainingRecord(
   }).then((res) => handle(res));
 }
 
-export function updateTrainingRecord(
-  id: string,
-  data: Partial<TrainingRecordInput>
-): Promise<TrainingRecord> {
-  return fetch(`${API_BASE}/training-records/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateTrainingRecord(id: string, data: Partial<TrainingRecordInput>, was?: object): Promise<TrainingRecord> {
+  return saveEdit(`${API_BASE}/training-records/${id}`, data, was);
 }
 
 export function deleteTrainingRecord(id: string): Promise<void> {
@@ -1629,15 +1468,8 @@ export function createPerformanceReview(
   }).then((res) => handle(res));
 }
 
-export function updatePerformanceReview(
-  id: string,
-  data: Partial<PerformanceReviewInput>
-): Promise<PerformanceReview> {
-  return fetch(`${API_BASE}/performance-reviews/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updatePerformanceReview(id: string, data: Partial<PerformanceReviewInput>, was?: object): Promise<PerformanceReview> {
+  return saveEdit(`${API_BASE}/performance-reviews/${id}`, data, was);
 }
 
 export function deletePerformanceReview(id: string): Promise<void> {
@@ -1661,15 +1493,8 @@ export function createToolboxTalk(
   }).then((res) => handle(res));
 }
 
-export function updateToolboxTalk(
-  id: string,
-  data: Partial<ToolboxTalkInput>
-): Promise<ToolboxTalk> {
-  return fetch(`${API_BASE}/toolbox-talks/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateToolboxTalk(id: string, data: Partial<ToolboxTalkInput>, was?: object): Promise<ToolboxTalk> {
+  return saveEdit(`${API_BASE}/toolbox-talks/${id}`, data, was);
 }
 
 export function deleteToolboxTalk(id: string): Promise<void> {
@@ -1699,15 +1524,8 @@ export function createEnvironmentalMonitoring(
   }).then((res) => handle(res));
 }
 
-export function updateEnvironmentalMonitoring(
-  id: string,
-  data: Partial<EnvironmentalMonitoringRecordInput>
-): Promise<EnvironmentalMonitoringRecord> {
-  return fetch(`${API_BASE}/environmental-monitoring/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateEnvironmentalMonitoring(id: string, data: Partial<EnvironmentalMonitoringRecordInput>, was?: object): Promise<EnvironmentalMonitoringRecord> {
+  return saveEdit(`${API_BASE}/environmental-monitoring/${id}`, data, was);
 }
 
 export function deleteEnvironmentalMonitoring(id: string): Promise<void> {
@@ -1735,15 +1553,8 @@ export function createSafetyInspection(
   }).then((res) => handle(res));
 }
 
-export function updateSafetyInspection(
-  id: string,
-  data: Partial<SafetyInspectionInput>
-): Promise<SafetyInspection> {
-  return fetch(`${API_BASE}/safety-inspections/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateSafetyInspection(id: string, data: Partial<SafetyInspectionInput>, was?: object): Promise<SafetyInspection> {
+  return saveEdit(`${API_BASE}/safety-inspections/${id}`, data, was);
 }
 
 export function deleteSafetyInspection(id: string): Promise<void> {
@@ -1771,15 +1582,8 @@ export function createTenderPackage(
   }).then((res) => handle(res));
 }
 
-export function updateTenderPackage(
-  id: string,
-  data: Partial<TenderPackageInput>
-): Promise<TenderPackage> {
-  return fetch(`${API_BASE}/tender-packages/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateTenderPackage(id: string, data: Partial<TenderPackageInput>, was?: object): Promise<TenderPackage> {
+  return saveEdit(`${API_BASE}/tender-packages/${id}`, data, was);
 }
 
 export function deleteTenderPackage(id: string): Promise<void> {
@@ -1950,12 +1754,8 @@ export function importProjectNotes(projectId: string, notes: Partial<ProjectNote
   }).then((res) => handle(res));
 }
 
-export function updateProjectNote(id: string, data: Partial<ProjectNoteInput>): Promise<ProjectNote> {
-  return fetch(`${API_BASE}/notes/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  }).then((res) => handle(res));
+export function updateProjectNote(id: string, data: Partial<ProjectNoteInput>, was?: object): Promise<ProjectNote> {
+  return saveEdit(`${API_BASE}/notes/${id}`, data, was);
 }
 
 export function deleteProjectNote(id: string): Promise<void> {

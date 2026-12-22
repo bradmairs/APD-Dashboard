@@ -4,6 +4,9 @@ import { batchRouter } from "./routes/batch";
 import approvalsRouter from "./routes/approvals";
 import commentsRouter from "./routes/comments";
 import historyRouter from "./routes/history";
+import recycleBinRouter from "./routes/recycleBin";
+import { backUp } from "./backup";
+import { purgeExpired } from "./recycleBin";
 import notesRouter from "./routes/notes";
 import governanceRouter from "./routes/governance";
 import shareLinksRouter from "./routes/shareLinks";
@@ -63,6 +66,7 @@ import { amendmentsRouter } from "./routes/projectHistory";
 import sharePointRouter from "./routes/sharepoint";
 import { prisma } from "./prisma";
 import { rejectImpossibleDates } from "./requestBody";
+import { mergeEdits } from "./editClash";
 import { requireAuth } from "./middleware/requireAuth";
 import { requireAdmin } from "./middleware/requireAdmin";
 import { blockViewerMutations } from "./middleware/blockViewerMutations";
@@ -140,41 +144,41 @@ const readOnlyGuarded = [requireAuth, blockViewerMutations];
 app.use("/api/auth", authRouter);
 // Contractor share links: no sign-in, one record per link (5.3).
 app.use("/api/share", publicShareRouter);
-app.use("/api/projects", readOnlyGuarded, projectsRouter);
-app.use("/api/tasks", readOnlyGuarded, tasksRouter);
+app.use("/api/projects", readOnlyGuarded, mergeEdits("Project"), projectsRouter);
+app.use("/api/tasks", readOnlyGuarded, mergeEdits("Task"), tasksRouter);
 app.use("/api/reports", readOnlyGuarded, reportsRouter);
-app.use("/api/milestones", readOnlyGuarded, milestonesRouter);
+app.use("/api/milestones", readOnlyGuarded, mergeEdits("Milestone"), milestonesRouter);
 app.use("/api/cashflow", readOnlyGuarded, cashFlowRouter);
-app.use("/api/site-visits", readOnlyGuarded, siteVisitsRouter);
+app.use("/api/site-visits", readOnlyGuarded, mergeEdits("SiteVisit"), siteVisitsRouter);
 app.use("/api/site-visit-photos", readOnlyGuarded, siteVisitPhotosRouter);
-app.use("/api/variations", readOnlyGuarded, variationsRouter);
-app.use("/api/risks", readOnlyGuarded, risksRouter);
-app.use("/api/action-items", readOnlyGuarded, actionItemsRouter);
-app.use("/api/stakeholders", readOnlyGuarded, stakeholdersRouter);
-app.use("/api/permits", readOnlyGuarded, permitsRouter);
-app.use("/api/lessons-learned", readOnlyGuarded, lessonsLearnedRouter);
-app.use("/api/sqe", readOnlyGuarded, sqeRouter);
-app.use("/api/eot-claims", readOnlyGuarded, eotClaimsRouter);
-app.use("/api/delays", readOnlyGuarded, delaysRouter);
-app.use("/api/checklist-items", readOnlyGuarded, checklistItemsRouter);
-app.use("/api/defects", readOnlyGuarded, defectsRouter);
-app.use("/api/payment-claims", readOnlyGuarded, paymentClaimsRouter);
-app.use("/api/insurance-warranties", readOnlyGuarded, insuranceWarrantiesRouter);
-app.use("/api/rfis", readOnlyGuarded, rfisRouter);
-app.use("/api/documents", readOnlyGuarded, documentsRouter);
-app.use("/api/community-enquiries", readOnlyGuarded, communityEnquiriesRouter);
-app.use("/api/subcontractors", readOnlyGuarded, subcontractorsRouter);
-app.use("/api/contracts", readOnlyGuarded, contractsRouter);
-app.use("/api/meeting-minutes", readOnlyGuarded, meetingMinutesRouter);
-app.use("/api/correspondence", readOnlyGuarded, correspondenceRouter);
-app.use("/api/training-records", readOnlyGuarded, trainingRecordsRouter);
-app.use("/api/performance-reviews", readOnlyGuarded, performanceReviewsRouter);
-app.use("/api/toolbox-talks", readOnlyGuarded, toolboxTalksRouter);
-app.use("/api/environmental-monitoring", readOnlyGuarded, environmentalMonitoringRouter);
-app.use("/api/safety-inspections", readOnlyGuarded, safetyInspectionsRouter);
-app.use("/api/tender-packages", readOnlyGuarded, tenderPackagesRouter);
+app.use("/api/variations", readOnlyGuarded, mergeEdits("Variation"), variationsRouter);
+app.use("/api/risks", readOnlyGuarded, mergeEdits("Risk"), risksRouter);
+app.use("/api/action-items", readOnlyGuarded, mergeEdits("ActionItem"), actionItemsRouter);
+app.use("/api/stakeholders", readOnlyGuarded, mergeEdits("Stakeholder"), stakeholdersRouter);
+app.use("/api/permits", readOnlyGuarded, mergeEdits("Permit"), permitsRouter);
+app.use("/api/lessons-learned", readOnlyGuarded, mergeEdits("LessonLearned"), lessonsLearnedRouter);
+app.use("/api/sqe", readOnlyGuarded, mergeEdits("SqeRecord"), sqeRouter);
+app.use("/api/eot-claims", readOnlyGuarded, mergeEdits("EotClaim"), eotClaimsRouter);
+app.use("/api/delays", readOnlyGuarded, mergeEdits("Delay"), delaysRouter);
+app.use("/api/checklist-items", readOnlyGuarded, mergeEdits("ChecklistItem"), checklistItemsRouter);
+app.use("/api/defects", readOnlyGuarded, mergeEdits("DefectItem"), defectsRouter);
+app.use("/api/payment-claims", readOnlyGuarded, mergeEdits("PaymentClaim"), paymentClaimsRouter);
+app.use("/api/insurance-warranties", readOnlyGuarded, mergeEdits("InsuranceWarranty"), insuranceWarrantiesRouter);
+app.use("/api/rfis", readOnlyGuarded, mergeEdits("Rfi"), rfisRouter);
+app.use("/api/documents", readOnlyGuarded, mergeEdits("DocumentRecord"), documentsRouter);
+app.use("/api/community-enquiries", readOnlyGuarded, mergeEdits("CommunityEnquiry"), communityEnquiriesRouter);
+app.use("/api/subcontractors", readOnlyGuarded, mergeEdits("Subcontractor"), subcontractorsRouter);
+app.use("/api/contracts", readOnlyGuarded, mergeEdits("ContractRecord"), contractsRouter);
+app.use("/api/meeting-minutes", readOnlyGuarded, mergeEdits("MeetingMinutes"), meetingMinutesRouter);
+app.use("/api/correspondence", readOnlyGuarded, mergeEdits("Correspondence"), correspondenceRouter);
+app.use("/api/training-records", readOnlyGuarded, mergeEdits("TrainingRecord"), trainingRecordsRouter);
+app.use("/api/performance-reviews", readOnlyGuarded, mergeEdits("PerformanceReview"), performanceReviewsRouter);
+app.use("/api/toolbox-talks", readOnlyGuarded, mergeEdits("ToolboxTalk"), toolboxTalksRouter);
+app.use("/api/environmental-monitoring", readOnlyGuarded, mergeEdits("EnvironmentalMonitoringRecord"), environmentalMonitoringRouter);
+app.use("/api/safety-inspections", readOnlyGuarded, mergeEdits("SafetyInspection"), safetyInspectionsRouter);
+app.use("/api/tender-packages", readOnlyGuarded, mergeEdits("TenderPackage"), tenderPackagesRouter);
 app.use("/api/tender-submissions", readOnlyGuarded, tenderSubmissionsRouter);
-app.use("/api/amendments", readOnlyGuarded, amendmentsRouter);
+app.use("/api/amendments", readOnlyGuarded, mergeEdits("ProjectAmendment"), amendmentsRouter);
 app.use("/api/trim-links", readOnlyGuarded, trimLinksRouter);
 app.use("/api/search", requireAuth, searchRouter);
 app.use("/api/archive-links", readOnlyGuarded, archiveLinksRouter);
@@ -195,7 +199,11 @@ app.use("/api/batch", requireAuth, batchRouter(port));
 app.use("/api/approvals", readOnlyGuarded, approvalsRouter);
 app.use("/api/comments", readOnlyGuarded, commentsRouter);
 app.use("/api/history", requireAuth, historyRouter);
-app.use("/api/notes", readOnlyGuarded, notesRouter);
+app.use("/api/recycle-bin", readOnlyGuarded, recycleBinRouter);
+app.use("/api/notes", readOnlyGuarded, mergeEdits("ProjectNote"), notesRouter);
+for (const [path, model] of [["benefits", "Benefit"], ["quality", "QualityRequirement"], ["land", "LandIssue"]] as const) {
+  app.use(`/api/governance/${path}`, readOnlyGuarded, mergeEdits(model));
+}
 app.use("/api/governance", readOnlyGuarded, governanceRouter);
 
 // Turns anything thrown by a route (upload rejections, invalid values,
@@ -220,6 +228,14 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
     setTimeout(() => process.exit(0), 8000).unref();
   });
 }
+
+// Overnight housekeeping: back up, then empty what's been in the recycle bin
+// for 30 days (in that order, so the backup still has it).
+const backupCron = cron.validate(process.env.BACKUP_CRON || "") ? process.env.BACKUP_CRON! : "15 1 * * *";
+cron.schedule(backupCron, async () => {
+  await backUp().catch(() => {}); // recorded for Admin settings
+  await purgeExpired().catch((err) => console.error("Emptying the recycle bin failed:", err));
+}, { timezone: "Australia/Melbourne" });
 
 // Fires every day at the configured time (server-local time zone, default
 // 7am) and no-ops unless SMTP_HOST is set — see digest.ts. A bad

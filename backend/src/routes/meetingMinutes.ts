@@ -1,4 +1,4 @@
-import { deleteWithFiles } from "../attachmentFiles";
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { addMinutesActions } from "../minutesActionImport";
 import { prisma } from "../prisma";
@@ -682,7 +682,7 @@ meetingMinutesRouter.delete("/:id", async (req, res) => {
       ? `deleted meeting minutes "${meeting.title}"`
       : `deleted meeting minutes${meeting.meetingType ? ` for a ${meeting.meetingType}` : ""}`,
   });
-  await deleteWithFiles({ meetingMinutesId: meeting.id }, () => prisma.meetingMinutes.delete({ where: { id: meeting.id } }));
+  await recycle("meetingMinutes", meeting.id, req.user!);
   res.status(204).send();
 });
 

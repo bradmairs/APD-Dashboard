@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Router } from "express";
 import { ToolSuggestionCategory, ToolSuggestionStatus } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -116,7 +117,7 @@ router.delete("/:id", async (req, res) => {
       .status(403)
       .json({ error: "Only the person who made this suggestion or an admin can delete it" });
   }
-  await prisma.toolSuggestion.delete({ where: { id: req.params.id } });
+  await recycle("toolSuggestion", req.params.id, req.user!);
   res.status(204).send();
 });
 

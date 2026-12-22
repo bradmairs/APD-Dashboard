@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
@@ -86,7 +87,7 @@ archiveLinksRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `removed the Engineering Archive link "${link.label}"`,
   });
-  await prisma.archiveLink.delete({ where: { id: req.params.id } });
+  await recycle("archiveLink", req.params.id, req.user!);
   res.status(204).send();
 });
 

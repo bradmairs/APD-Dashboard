@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
@@ -191,7 +192,7 @@ cashFlowRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `removed the ${formatMonth(entry.month)} ${TYPE_LABELS[entry.type]} entry`,
   });
-  await prisma.cashFlowEntry.delete({ where: { id: req.params.id } });
+  await recycle("cashFlowEntry", req.params.id, req.user!);
   res.status(204).send();
 });
 

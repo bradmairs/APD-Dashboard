@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { LimitType } from "@prisma/client";
 import { prisma } from "../prisma";
@@ -215,7 +216,7 @@ environmentalMonitoringRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the environmental monitoring reading for "${record.parameter}"`,
   });
-  await prisma.environmentalMonitoringRecord.delete({ where: { id: req.params.id } });
+  await recycle("environmentalMonitoringRecord", req.params.id, req.user!);
   res.status(204).send();
 });
 

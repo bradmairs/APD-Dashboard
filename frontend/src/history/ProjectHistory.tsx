@@ -235,7 +235,7 @@ export default function ProjectHistory({ projectId, readOnly }: { projectId: str
           onClose={() => setEditing(null)}
           onSave={async (data) => {
             if (editing === "new") await createAmendment(projectId, data);
-            else await updateAmendment(editing.id, data);
+            else await updateAmendment(editing.id, data, editing);
             setEditing(null);
             await load();
           }}

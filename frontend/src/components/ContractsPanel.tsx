@@ -60,7 +60,7 @@ export default function ContractsPanel({
   const confirm = useConfirm();
 
   async function handleDelete(contract: ContractRecord) {
-    if (!await confirm(`Delete the contract with "${contract.partyName}"? This cannot be undone.`))
+    if (!await confirm(`Delete the contract with "${contract.partyName}"? It stays in the recycle bin for 30 days.`))
       return;
     await onDelete(contract);
   }

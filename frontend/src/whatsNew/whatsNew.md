@@ -1,28 +1,26 @@
-<!-- version: 5.4.1 -->
-<!-- label: Faster to find, safer to edit -->
-<!-- date: 2026-12-21 -->
+<!-- version: 5.6.0 -->
+<!-- label: Recycle bin and safer editing -->
+<!-- date: 2026-12-22 -->
 # What's new in the dashboard
 
-**Search and links now take you straight to the right section, and you won't lose your typing if you get signed out.**
+**Deleted something by mistake? You now have 30 days to get it back. And two people can work on the same record without overwriting each other.**
 
-## Straight to the right place
+## Recycle bin
 
-- Pick a result in **Search** (Ctrl+K, or ⌘K on a Mac) and the project opens at that section, such as its RFIs or variations.
-- **Search** now finds **Ideas & Notes** too, by title, text or tag.
-- Clicking an item in the dashboard lists, **My week** or your notifications does the same.
-- Open a link while signed out and you'll go to that page once you've signed in.
+Anything you delete now goes to the **Recycle bin**, near the bottom of the left menu. Find it by name, project or person, then press **Restore**. It comes back exactly as it was, with its files, photos and comments.
 
-## Signed out while filling in a form?
+![The recycle bin, listing deleted records with a Restore button beside each](recycle-bin.webp)
 
-A message now appears at the top of the page. Click **Sign in**, which opens in a new tab, then come back and press **Save** again. What you typed is still there.
+- You can restore any record deleted from a project's registers, whoever deleted it.
+- A whole project can be restored too, by the person who deleted it or an admin.
+- **Undo**, which appears just after you delete something, now brings back the files and comments as well.
 
-![The signed-out message above a half-filled risk form, with a Sign in button](signed-out-message.webp)
+## Two people editing the same record
 
-## Clearer messages
+If someone else saves a record while you have it open, both sets of changes are kept. Only when you've both changed the **same field** will the dashboard ask which one to keep.
 
-- If a date or amount can't be right, such as the year 202 instead of 2026, the form tells you what to check.
-- If a page can't load, you'll see what to do next instead of a blank screen.
+![A message showing their title and yours side by side, with buttons to keep theirs or use mine](edit-clash.webp)
 
-## View-only accounts
+## Changing your password
 
-If you have a view-only account, you no longer see the add, edit and delete buttons. You can still open and read everything.
+Changing your password now signs you out on every other phone and computer. If you think someone knows your password, change it and they're out straight away.

@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -832,7 +833,7 @@ reportsRouter.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: `deleted the ${formatReportMonth(report.reportingMonth)} monthly report`,
   });
-  await prisma.monthlyReport.delete({ where: { id: req.params.id } });
+  await recycle("monthlyReport", req.params.id, req.user!);
   res.status(204).send();
 });
 

@@ -3,7 +3,7 @@ import { createContext, ReactNode, useCallback, useContext, useRef, useState } f
 interface UndoEntry {
   id: number;
   message: string;
-  onUndo: () => Promise<void>;
+  onUndo: (() => Promise<void>) | null; // null: a message only
 }
 
 interface UndoContextValue {
@@ -41,7 +41,13 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
 
   async function handleUndo(entry: UndoEntry) {
     dismiss(entry.id);
-    await entry.onUndo();
+    try {
+      await entry.onUndo?.();
+    } catch (err) {
+      const id = nextId.current++;
+      setEntries((prev) => [...prev, { id, message: err instanceof Error ? err.message : "Couldn't undo that.", onUndo: null }]);
+      setTimeout(() => dismiss(id), DISMISS_AFTER_MS);
+    }
   }
 
   return (
@@ -55,12 +61,14 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
               className="pointer-events-auto flex items-center gap-3 bg-slate-900 dark:bg-slate-700 text-white text-sm rounded-lg shadow-lg px-4 py-2.5 max-w-full"
             >
               <span className="truncate">{entry.message}</span>
-              <button
-                onClick={() => handleUndo(entry)}
-                className="shrink-0 font-medium text-blue-300 hover:text-blue-200 underline underline-offset-2"
-              >
-                Undo
-              </button>
+              {entry.onUndo && (
+                <button
+                  onClick={() => handleUndo(entry)}
+                  className="shrink-0 font-medium text-blue-300 hover:text-blue-200 underline underline-offset-2"
+                >
+                  Undo
+                </button>
+              )}
               <button
                 onClick={() => dismiss(entry.id)}
                 aria-label="Dismiss"

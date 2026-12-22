@@ -99,7 +99,7 @@ export default function TenderPackagesPanel({
   }
 
   async function handleDelete(tenderPackage: TenderPackage) {
-    if (!await confirm(`Delete "${tenderPackage.title}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${tenderPackage.title}"? It stays in the recycle bin for 30 days.`)) return;
     await onDelete(tenderPackage);
   }
 

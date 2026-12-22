@@ -1,4 +1,4 @@
-import fs from "fs";
+import { recycle } from "../recycleBin";
 import { Router } from "express";
 import { prisma } from "../prisma";
 import { attachmentFilePath } from "../upload";
@@ -25,10 +25,7 @@ router.delete("/:id", async (req, res) => {
   });
   if (!attachment) return res.status(404).json({ error: "Attachment not found" });
 
-  await prisma.attachment.delete({ where: { id: req.params.id } });
-
-  const filePath = attachmentFilePath(attachment.projectId, attachment.storedFilename);
-  fs.unlink(filePath, () => {});
+  await recycle("attachment", req.params.id, req.user!);
 
   await logActivity({
     projectId: attachment.project.id,

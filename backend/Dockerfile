@@ -1,6 +1,7 @@
 FROM node:24-alpine
 
-RUN apk add --no-cache openssl
+# postgresql-client: for the nightly backup. Must be as new as the db or newer.
+RUN apk add --no-cache openssl postgresql-client
 
 WORKDIR /app
 

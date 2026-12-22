@@ -304,6 +304,7 @@ import {
 import ProjectSectionMenu from "../components/ProjectSectionMenu";
 import { useAuth } from "../auth/AuthContext";
 import SectionJumpNav, { JumpSection } from "../components/SectionJumpNav";
+import { restoreDeleted } from "../recycleBin";
 import { useUndoToast } from "../undo/UndoToastContext";
 import { useConfirm } from "../confirm/ConfirmContext";
 
@@ -701,7 +702,7 @@ export default function ProjectDetailPage() {
 
   async function handleSave(data: Partial<ProjectInput>) {
     if (!project) return;
-    await updateProject(project.id, data);
+    await updateProject(project.id, data, project);
     setShowModal(false);
     await load();
   }
@@ -710,7 +711,7 @@ export default function ProjectDetailPage() {
 
   async function handleDeleteProject() {
     if (!project) return;
-    if (!await confirm(`Delete "${project.name}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${project.name}"? It stays in the recycle bin for 30 days.`)) return;
     await deleteProject(project.id);
     if (user) forgetRecentProject(user.id, project.id);
     navigate("/");
@@ -733,17 +734,21 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdateTask(task: Task, changes: Partial<TaskInput>) {
-    await updateTask(task.id, changes);
+    await updateTask(task.id, changes, task);
+    await load();
+  }
+
+  // Undo: the record comes back out of the recycle bin just as it was, with
+  // its files and comments.
+  async function putBack(id: string) {
+    await restoreDeleted(id);
     await load();
   }
 
   async function handleDeleteTask(task: Task) {
     await deleteTask(task.id);
     await load();
-    notifyUndo(`Task "${task.title}" deleted.`, async () => {
-      await createTask(project!.id, task);
-      await load();
-    });
+    notifyUndo(`Task "${task.title}" deleted.`, () => putBack(task.id));
   }
 
   async function handleApplyTaskTemplate(templateId: string) {
@@ -771,7 +776,7 @@ export default function ProjectDetailPage() {
   }
 
   async function handleDeleteAttachment(attachment: Attachment) {
-    if (!await confirm(`Delete "${attachment.originalName}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete "${attachment.originalName}"? It stays in the recycle bin for 30 days.`)) return;
     await deleteAttachment(attachment.id);
     await load();
   }
@@ -790,13 +795,7 @@ export default function ProjectDetailPage() {
     if (!await confirm(`Remove the link to "${link.label}"? This only removes the link, not the item itself in the Archive.`, { confirmLabel: "Remove" })) return;
     await deleteArchiveLink(link.id);
     await load();
-    notifyUndo(`Archive link "${link.label}" removed.`, () =>
-      handleCreateArchiveLink({
-        archiveType: link.archiveType,
-        archiveId: link.archiveId,
-        label: link.label,
-      })
-    );
+    notifyUndo(`Archive link "${link.label}" removed.`, () => putBack(link.id));
   }
 
   async function handleSyncPhotoToArchive(photoId: string) {
@@ -814,16 +813,14 @@ export default function ProjectDetailPage() {
     milestone: Milestone,
     data: Partial<MilestoneInput>
   ) {
-    await updateMilestone(milestone.id, data);
+    await updateMilestone(milestone.id, data, milestone);
     await load();
   }
 
   async function handleDeleteMilestone(milestone: Milestone) {
     await deleteMilestone(milestone.id);
     await load();
-    notifyUndo(`Milestone "${milestone.taskActivity}" deleted.`, () =>
-      handleCreateMilestone(milestone)
-    );
+    notifyUndo(`Milestone "${milestone.taskActivity}" deleted.`, () => putBack(milestone.id));
   }
 
   async function handleReorderMilestone(
@@ -899,10 +896,7 @@ export default function ProjectDetailPage() {
   async function handleDeleteCashFlowEntry(entry: CashFlowEntry) {
     await deleteCashFlowEntry(entry.id);
     await refreshCashFlow();
-    notifyUndo(
-      `${formatReportMonth(entry.month)} ${entry.type.toLowerCase()} entry deleted.`,
-      () => handleUpsertCashFlowEntry(entry)
-    );
+    notifyUndo(`${formatReportMonth(entry.month)} ${entry.type.toLowerCase()} entry deleted.`, () => putBack(entry.id));
   }
 
   async function handleCreateSiteVisit(data: Partial<SiteVisitInput>) {
@@ -916,16 +910,14 @@ export default function ProjectDetailPage() {
     siteVisit: SiteVisit,
     data: Partial<SiteVisitInput>
   ) {
-    await updateSiteVisit(siteVisit.id, data);
+    await updateSiteVisit(siteVisit.id, data, siteVisit);
     await load();
   }
 
   async function handleDeleteSiteVisit(siteVisit: SiteVisit) {
     await deleteSiteVisit(siteVisit.id);
     await load();
-    notifyUndo(`Site visit at "${siteVisit.location}" deleted.`, async () => {
-      await handleCreateSiteVisit(siteVisit);
-    });
+    notifyUndo(`Site visit at "${siteVisit.location}" deleted.`, () => putBack(siteVisit.id));
   }
 
   async function handleUploadSiteVisitPhotos(siteVisit: SiteVisit, files: File[]) {
@@ -948,16 +940,14 @@ export default function ProjectDetailPage() {
     variation: Variation,
     data: Partial<VariationInput>
   ) {
-    await updateVariation(variation.id, data);
+    await updateVariation(variation.id, data, variation);
     await load();
   }
 
   async function handleDeleteVariation(variation: Variation) {
     await deleteVariation(variation.id);
     await load();
-    notifyUndo(`Variation "${variation.title}" deleted.`, () =>
-      handleCreateVariation(variation)
-    );
+    notifyUndo(`Variation "${variation.title}" deleted.`, () => putBack(variation.id));
   }
 
   async function handleCreateRisk(data: Partial<RiskInput>) {
@@ -967,14 +957,14 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdateRisk(risk: Risk, data: Partial<RiskInput>) {
-    await updateRisk(risk.id, data);
+    await updateRisk(risk.id, data, risk);
     await load();
   }
 
   async function handleDeleteRisk(risk: Risk) {
     await deleteRisk(risk.id);
     await load();
-    notifyUndo(`Risk "${risk.title}" deleted.`, () => handleCreateRisk(risk));
+    notifyUndo(`Risk "${risk.title}" deleted.`, () => putBack(risk.id));
   }
 
   async function handleCreateActionItem(data: Partial<ActionItemInput>) {
@@ -987,14 +977,14 @@ export default function ProjectDetailPage() {
     actionItem: ActionItem,
     data: Partial<ActionItemInput>
   ) {
-    await updateActionItem(actionItem.id, data);
+    await updateActionItem(actionItem.id, data, actionItem);
     await load();
   }
 
   async function handleDeleteActionItem(actionItem: ActionItem) {
     await deleteActionItem(actionItem.id);
     await load();
-    notifyUndo(`"${actionItem.title}" deleted.`, () => handleCreateActionItem(actionItem));
+    notifyUndo(`"${actionItem.title}" deleted.`, () => putBack(actionItem.id));
   }
 
   async function handleCreateStakeholder(data: Partial<StakeholderInput>) {
@@ -1007,16 +997,14 @@ export default function ProjectDetailPage() {
     stakeholder: Stakeholder,
     data: Partial<StakeholderInput>
   ) {
-    await updateStakeholder(stakeholder.id, data);
+    await updateStakeholder(stakeholder.id, data, stakeholder);
     await load();
   }
 
   async function handleDeleteStakeholder(stakeholder: Stakeholder) {
     await deleteStakeholder(stakeholder.id);
     await load();
-    notifyUndo(`Stakeholder "${stakeholder.name}" deleted.`, () =>
-      handleCreateStakeholder(stakeholder)
-    );
+    notifyUndo(`Stakeholder "${stakeholder.name}" deleted.`, () => putBack(stakeholder.id));
   }
 
   async function handleCreatePermit(data: Partial<PermitInput>) {
@@ -1026,14 +1014,14 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdatePermit(permit: Permit, data: Partial<PermitInput>) {
-    await updatePermit(permit.id, data);
+    await updatePermit(permit.id, data, permit);
     await load();
   }
 
   async function handleDeletePermit(permit: Permit) {
     await deletePermit(permit.id);
     await load();
-    notifyUndo(`Permit "${permit.title}" deleted.`, () => handleCreatePermit(permit));
+    notifyUndo(`Permit "${permit.title}" deleted.`, () => putBack(permit.id));
   }
 
   async function handleCreateLesson(data: Partial<LessonLearnedInput>) {
@@ -1046,14 +1034,14 @@ export default function ProjectDetailPage() {
     lesson: LessonLearned,
     data: Partial<LessonLearnedInput>
   ) {
-    await updateLessonLearned(lesson.id, data);
+    await updateLessonLearned(lesson.id, data, lesson);
     await load();
   }
 
   async function handleDeleteLesson(lesson: LessonLearned) {
     await deleteLessonLearned(lesson.id);
     await load();
-    notifyUndo(`Lesson "${lesson.title}" deleted.`, () => handleCreateLesson(lesson));
+    notifyUndo(`Lesson "${lesson.title}" deleted.`, () => putBack(lesson.id));
   }
 
   async function handleCreateSqeRecord(data: Partial<SqeRecordInput>) {
@@ -1066,14 +1054,14 @@ export default function ProjectDetailPage() {
     record: SqeRecord,
     data: Partial<SqeRecordInput>
   ) {
-    await updateSqeRecord(record.id, data);
+    await updateSqeRecord(record.id, data, record);
     await load();
   }
 
   async function handleDeleteSqeRecord(record: SqeRecord) {
     await deleteSqeRecord(record.id);
     await load();
-    notifyUndo(`SQE record "${record.title}" deleted.`, () => handleCreateSqeRecord(record));
+    notifyUndo(`SQE record "${record.title}" deleted.`, () => putBack(record.id));
   }
 
   async function handleCreateEnvironmentalMonitoring(
@@ -1088,16 +1076,14 @@ export default function ProjectDetailPage() {
     record: EnvironmentalMonitoringRecord,
     data: Partial<EnvironmentalMonitoringRecordInput>
   ) {
-    await updateEnvironmentalMonitoring(record.id, data);
+    await updateEnvironmentalMonitoring(record.id, data, record);
     await load();
   }
 
   async function handleDeleteEnvironmentalMonitoring(record: EnvironmentalMonitoringRecord) {
     await deleteEnvironmentalMonitoring(record.id);
     await load();
-    notifyUndo(`"${record.parameter}" reading deleted.`, () =>
-      handleCreateEnvironmentalMonitoring(record)
-    );
+    notifyUndo(`"${record.parameter}" reading deleted.`, () => putBack(record.id));
   }
 
   async function handleCreateSafetyInspection(data: Partial<SafetyInspectionInput>) {
@@ -1110,16 +1096,14 @@ export default function ProjectDetailPage() {
     inspection: SafetyInspection,
     data: Partial<SafetyInspectionInput>
   ) {
-    await updateSafetyInspection(inspection.id, data);
+    await updateSafetyInspection(inspection.id, data, inspection);
     await load();
   }
 
   async function handleDeleteSafetyInspection(inspection: SafetyInspection) {
     await deleteSafetyInspection(inspection.id);
     await load();
-    notifyUndo(`"${inspection.inspectionType}" inspection deleted.`, () =>
-      handleCreateSafetyInspection(inspection)
-    );
+    notifyUndo(`"${inspection.inspectionType}" inspection deleted.`, () => putBack(inspection.id));
   }
 
   async function handleCreateTenderPackage(data: Partial<TenderPackageInput>) {
@@ -1132,16 +1116,14 @@ export default function ProjectDetailPage() {
     tenderPackage: TenderPackage,
     data: Partial<TenderPackageInput>
   ) {
-    await updateTenderPackage(tenderPackage.id, data);
+    await updateTenderPackage(tenderPackage.id, data, tenderPackage);
     await load();
   }
 
   async function handleDeleteTenderPackage(tenderPackage: TenderPackage) {
     await deleteTenderPackage(tenderPackage.id);
     await load();
-    notifyUndo(`Tender package "${tenderPackage.title}" deleted.`, () =>
-      handleCreateTenderPackage(tenderPackage)
-    );
+    notifyUndo(`Tender package "${tenderPackage.title}" deleted.`, () => putBack(tenderPackage.id));
   }
 
   async function handleCreateDelay(data: Partial<DelayInput>) {
@@ -1151,14 +1133,14 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdateDelay(delay: Delay, data: Partial<DelayInput>) {
-    await updateDelay(delay.id, data);
+    await updateDelay(delay.id, data, delay);
     await load();
   }
 
   async function handleDeleteDelay(delay: Delay) {
     await deleteDelay(delay.id);
     await load();
-    notifyUndo(`Delay "${delay.title}" deleted.`, () => handleCreateDelay(delay));
+    notifyUndo(`Delay "${delay.title}" deleted.`, () => putBack(delay.id));
   }
 
   async function handleCreateEotClaim(data: Partial<EotClaimInput>) {
@@ -1168,14 +1150,14 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdateEotClaim(claim: EotClaim, data: Partial<EotClaimInput>) {
-    await updateEotClaim(claim.id, data);
+    await updateEotClaim(claim.id, data, claim);
     await load();
   }
 
   async function handleDeleteEotClaim(claim: EotClaim) {
     await deleteEotClaim(claim.id);
     await load();
-    notifyUndo(`EOT claim "${claim.title}" deleted.`, () => handleCreateEotClaim(claim));
+    notifyUndo(`EOT claim "${claim.title}" deleted.`, () => putBack(claim.id));
   }
 
   async function handleCreateChecklistItem(data: Partial<ChecklistItemInput>) {
@@ -1218,33 +1200,18 @@ export default function ProjectDetailPage() {
   async function handleDeleteTenderSubmission(submission: TenderSubmission) {
     await deleteTenderSubmission(submission.id);
     await load();
-    const tenderPackage = tenderPackages.find((p) => p.id === submission.tenderPackageId);
-    notifyUndo(`Submission from ${submission.tendererName} deleted.`, async () => {
-      if (!tenderPackage) return;
-      await handleCreateTenderSubmission(tenderPackage, {
-        tendererName: submission.tendererName,
-        dateReceived: submission.dateReceived,
-        tenderPrice: submission.tenderPrice,
-        conforming: submission.conforming,
-        score: submission.score,
-        rank: submission.rank === null ? null : String(submission.rank),
-        recommended: submission.recommended,
-        notes: submission.notes,
-      });
-    });
+    notifyUndo(`Submission from ${submission.tendererName} deleted.`, () => putBack(submission.id));
   }
 
   async function handleUpdateChecklistItem(item: ChecklistItem, data: Partial<ChecklistItemInput>) {
-    await updateChecklistItem(item.id, data);
+    await updateChecklistItem(item.id, data, item);
     await load();
   }
 
   async function handleDeleteChecklistItem(item: ChecklistItem) {
     await deleteChecklistItem(item.id);
     await load();
-    notifyUndo(`Checklist item "${item.title}" deleted.`, () =>
-      handleCreateChecklistItem(item)
-    );
+    notifyUndo(`Checklist item "${item.title}" deleted.`, () => putBack(item.id));
   }
 
   async function handleCreateDefect(data: Partial<DefectItemInput>) {
@@ -1254,14 +1221,14 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdateDefect(defect: DefectItem, data: Partial<DefectItemInput>) {
-    await updateDefect(defect.id, data);
+    await updateDefect(defect.id, data, defect);
     await load();
   }
 
   async function handleDeleteDefect(defect: DefectItem) {
     await deleteDefect(defect.id);
     await load();
-    notifyUndo(`Defect "${defect.title}" deleted.`, () => handleCreateDefect(defect));
+    notifyUndo(`Defect "${defect.title}" deleted.`, () => putBack(defect.id));
   }
 
   async function handleCreatePaymentClaim(data: Partial<PaymentClaimInput>) {
@@ -1274,16 +1241,14 @@ export default function ProjectDetailPage() {
     claim: PaymentClaim,
     data: Partial<PaymentClaimInput>
   ) {
-    await updatePaymentClaim(claim.id, data);
+    await updatePaymentClaim(claim.id, data, claim);
     await load();
   }
 
   async function handleDeletePaymentClaim(claim: PaymentClaim) {
     await deletePaymentClaim(claim.id);
     await load();
-    notifyUndo(`Payment claim "${claim.claimNumber}" deleted.`, () =>
-      handleCreatePaymentClaim(claim)
-    );
+    notifyUndo(`Payment claim "${claim.claimNumber}" deleted.`, () => putBack(claim.id));
   }
 
   async function handleCreateInsuranceWarranty(data: Partial<InsuranceWarrantyInput>) {
@@ -1296,14 +1261,14 @@ export default function ProjectDetailPage() {
     item: InsuranceWarranty,
     data: Partial<InsuranceWarrantyInput>
   ) {
-    await updateInsuranceWarranty(item.id, data);
+    await updateInsuranceWarranty(item.id, data, item);
     await load();
   }
 
   async function handleDeleteInsuranceWarranty(item: InsuranceWarranty) {
     await deleteInsuranceWarranty(item.id);
     await load();
-    notifyUndo(`"${item.title}" deleted.`, () => handleCreateInsuranceWarranty(item));
+    notifyUndo(`"${item.title}" deleted.`, () => putBack(item.id));
   }
 
   async function handleCreateRfi(data: Partial<RfiInput>) {
@@ -1313,14 +1278,14 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdateRfi(rfi: Rfi, data: Partial<RfiInput>) {
-    await updateRfi(rfi.id, data);
+    await updateRfi(rfi.id, data, rfi);
     await load();
   }
 
   async function handleDeleteRfi(rfi: Rfi) {
     await deleteRfi(rfi.id);
     await load();
-    notifyUndo(`RFI "${rfi.subject}" deleted.`, () => handleCreateRfi(rfi));
+    notifyUndo(`RFI "${rfi.subject}" deleted.`, () => putBack(rfi.id));
   }
 
   async function handleCreateCorrespondence(data: Partial<CorrespondenceInput>) {
@@ -1333,16 +1298,14 @@ export default function ProjectDetailPage() {
     item: Correspondence,
     data: Partial<CorrespondenceInput>
   ) {
-    await updateCorrespondence(item.id, data);
+    await updateCorrespondence(item.id, data, item);
     await load();
   }
 
   async function handleDeleteCorrespondence(item: Correspondence) {
     await deleteCorrespondence(item.id);
     await load();
-    notifyUndo(`Correspondence "${item.subject}" deleted.`, () =>
-      handleCreateCorrespondence(item)
-    );
+    notifyUndo(`Correspondence "${item.subject}" deleted.`, () => putBack(item.id));
   }
 
   async function handleCreateTrainingRecord(data: Partial<TrainingRecordInput>) {
@@ -1355,16 +1318,14 @@ export default function ProjectDetailPage() {
     item: TrainingRecord,
     data: Partial<TrainingRecordInput>
   ) {
-    await updateTrainingRecord(item.id, data);
+    await updateTrainingRecord(item.id, data, item);
     await load();
   }
 
   async function handleDeleteTrainingRecord(item: TrainingRecord) {
     await deleteTrainingRecord(item.id);
     await load();
-    notifyUndo(`Training record for "${item.personName}" deleted.`, () =>
-      handleCreateTrainingRecord(item)
-    );
+    notifyUndo(`Training record for "${item.personName}" deleted.`, () => putBack(item.id));
   }
 
   async function handleCreatePerformanceReview(data: Partial<PerformanceReviewInput>) {
@@ -1377,16 +1338,14 @@ export default function ProjectDetailPage() {
     item: PerformanceReview,
     data: Partial<PerformanceReviewInput>
   ) {
-    await updatePerformanceReview(item.id, data);
+    await updatePerformanceReview(item.id, data, item);
     await load();
   }
 
   async function handleDeletePerformanceReview(item: PerformanceReview) {
     await deletePerformanceReview(item.id);
     await load();
-    notifyUndo(`Performance review for "${item.revieweeName}" deleted.`, () =>
-      handleCreatePerformanceReview(item)
-    );
+    notifyUndo(`Performance review for "${item.revieweeName}" deleted.`, () => putBack(item.id));
   }
 
   async function handleCreateToolboxTalk(data: Partial<ToolboxTalkInput>) {
@@ -1396,14 +1355,14 @@ export default function ProjectDetailPage() {
   }
 
   async function handleUpdateToolboxTalk(item: ToolboxTalk, data: Partial<ToolboxTalkInput>) {
-    await updateToolboxTalk(item.id, data);
+    await updateToolboxTalk(item.id, data, item);
     await load();
   }
 
   async function handleDeleteToolboxTalk(item: ToolboxTalk) {
     await deleteToolboxTalk(item.id);
     await load();
-    notifyUndo(`Toolbox talk "${item.topic}" deleted.`, () => handleCreateToolboxTalk(item));
+    notifyUndo(`Toolbox talk "${item.topic}" deleted.`, () => putBack(item.id));
   }
 
   async function handleCreateDocument(data: Partial<DocumentRecordInput>) {
@@ -1416,14 +1375,14 @@ export default function ProjectDetailPage() {
     document: DocumentRecord,
     data: Partial<DocumentRecordInput>
   ) {
-    await updateDocument(document.id, data);
+    await updateDocument(document.id, data, document);
     await load();
   }
 
   async function handleDeleteDocument(document: DocumentRecord) {
     await deleteDocument(document.id);
     await load();
-    notifyUndo(`Document "${document.title}" deleted.`, () => handleCreateDocument(document));
+    notifyUndo(`Document "${document.title}" deleted.`, () => putBack(document.id));
   }
 
   async function handleCreateCommunityEnquiry(data: Partial<CommunityEnquiryInput>) {
@@ -1436,16 +1395,14 @@ export default function ProjectDetailPage() {
     enquiry: CommunityEnquiry,
     data: Partial<CommunityEnquiryInput>
   ) {
-    await updateCommunityEnquiry(enquiry.id, data);
+    await updateCommunityEnquiry(enquiry.id, data, enquiry);
     await load();
   }
 
   async function handleDeleteCommunityEnquiry(enquiry: CommunityEnquiry) {
     await deleteCommunityEnquiry(enquiry.id);
     await load();
-    notifyUndo(`Community enquiry "${enquiry.reference ?? enquiry.description}" deleted.`, () =>
-      handleCreateCommunityEnquiry(enquiry)
-    );
+    notifyUndo(`Community enquiry "${enquiry.reference ?? enquiry.description}" deleted.`, () => putBack(enquiry.id));
   }
 
   async function handleCreateSubcontractor(data: Partial<SubcontractorInput>) {
@@ -1458,16 +1415,14 @@ export default function ProjectDetailPage() {
     subcontractor: Subcontractor,
     data: Partial<SubcontractorInput>
   ) {
-    await updateSubcontractor(subcontractor.id, data);
+    await updateSubcontractor(subcontractor.id, data, subcontractor);
     await load();
   }
 
   async function handleDeleteSubcontractor(subcontractor: Subcontractor) {
     await deleteSubcontractor(subcontractor.id);
     await load();
-    notifyUndo(`Subcontractor "${subcontractor.companyName}" deleted.`, () =>
-      handleCreateSubcontractor(subcontractor)
-    );
+    notifyUndo(`Subcontractor "${subcontractor.companyName}" deleted.`, () => putBack(subcontractor.id));
   }
 
   async function handleCreateContract(data: Partial<ContractRecordInput>) {
@@ -1480,16 +1435,14 @@ export default function ProjectDetailPage() {
     contract: ContractRecord,
     data: Partial<ContractRecordInput>
   ) {
-    await updateContract(contract.id, data);
+    await updateContract(contract.id, data, contract);
     await load();
   }
 
   async function handleDeleteContract(contract: ContractRecord) {
     await deleteContract(contract.id);
     await load();
-    notifyUndo(`Contract with "${contract.partyName}" deleted.`, () =>
-      handleCreateContract(contract)
-    );
+    notifyUndo(`Contract with "${contract.partyName}" deleted.`, () => putBack(contract.id));
   }
 
   async function handleCreateMeetingMinutes(
@@ -1505,7 +1458,7 @@ export default function ProjectDetailPage() {
     meeting: MeetingMinutes,
     data: Partial<MeetingMinutesInput>
   ): Promise<MeetingMinutes> {
-    const updated = await updateMeetingMinutes(meeting.id, data);
+    const updated = await updateMeetingMinutes(meeting.id, data, meeting);
     await load();
     return updated;
   }
@@ -1513,12 +1466,7 @@ export default function ProjectDetailPage() {
   async function handleDeleteMeetingMinutes(meeting: MeetingMinutes) {
     await deleteMeetingMinutes(meeting.id);
     await load();
-    notifyUndo(
-      `Meeting minutes for ${formatDate(meeting.meetingDate)} deleted (any attachments and linked actions are not restored).`,
-      async () => {
-        await handleCreateMeetingMinutes(meeting);
-      }
-    );
+    notifyUndo(`Meeting minutes for ${formatDate(meeting.meetingDate)} deleted.`, () => putBack(meeting.id));
   }
 
   async function handleUploadMeetingAttachment(meetingId: string, file: File) {
@@ -1957,7 +1905,7 @@ export default function ProjectDetailPage() {
                     return created;
                   }}
                   onUpdate={async (note, data) => {
-                    await updateProjectNote(note.id, data);
+                    await updateProjectNote(note.id, data, note);
                     await load();
                   }}
                   onDelete={async (note) => {

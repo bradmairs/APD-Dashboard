@@ -213,7 +213,7 @@ export default function MonthlyReportingPanel({ project, reports, currentUser, o
 
   async function remove() {
     if (!saved) return;
-    if (!(await confirm(`Delete the ${monthLabel(saved.reportingMonth.slice(0, 7))} report? This cannot be undone.`))) return;
+    if (!(await confirm(`Delete the ${monthLabel(saved.reportingMonth.slice(0, 7))} report? It stays in the recycle bin for 30 days.`))) return;
     await run("Deleting…", async () => {
       await deleteMonthlyReport(saved.id);
       setSelection(null);

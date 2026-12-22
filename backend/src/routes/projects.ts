@@ -1,3 +1,4 @@
+import { recycle } from "../recycleBin";
 import { recordChanges } from "../fieldHistory";
 import fs from "fs";
 import path from "path";
@@ -44,7 +45,7 @@ import projectTenderPackagesRouter from "./tenderPackages";
 import { projectTenderSubmissionsRouter } from "./tenderSubmissions";
 import projectArchiveLinksRouter from "./archiveLinks";
 import { describeProjectChanges, logActivity } from "../activityLog";
-import { projectUploadDir, upload } from "../upload";
+import { upload } from "../upload";
 import { canModifyProject } from "../permissions";
 
 const router = Router();
@@ -360,11 +361,7 @@ router.delete("/:id", async (req, res) => {
     userName: req.user!.name,
     action: "deleted the project",
   });
-  await prisma.project.delete({ where: { id: req.params.id } });
-
-  // Attachment rows cascade-deleted above; the files on disk don't, so
-  // remove the whole per-project upload directory now.
-  fs.rm(projectUploadDir(req.params.id), { recursive: true, force: true }, () => {});
+  await recycle("project", req.params.id, req.user!);
 
   res.status(204).send();
 });
