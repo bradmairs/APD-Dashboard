@@ -277,6 +277,8 @@ export interface Milestone {
   updatedAt: string;
 }
 
+export type UpcomingMilestone = Pick<Milestone, "id" | "projectId" | "taskActivity" | "originalCompletion" | "forecastedCompletion">;
+
 // A milestone read from a programme: with an id it updates that one.
 export type MilestoneImportRow = { id?: string; programmeUid: string } & Partial<Omit<MilestoneInput, "notes">>;
 

@@ -34,12 +34,14 @@ export function toCsv(columns: { header: string; key: string }[], rows: Record<s
 }
 
 export function downloadCsv(filename: string, columns: { header: string; key: string }[], rows: Record<string, unknown>[]) {
-  const csv = toCsv(columns, rows);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  saveFile(new Blob([toCsv(columns, rows)], { type: "text/csv;charset=utf-8" }), filename.endsWith(".csv") ? filename : `${filename}.csv`);
+}
+
+export function saveFile(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

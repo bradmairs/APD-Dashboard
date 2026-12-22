@@ -1622,7 +1622,7 @@ export default function ProjectDetailPage() {
     <AppLayout
       title={project.isDemo ? <>{project.name} <DemoBadge className="ml-1" /></> : project.name}
       subtitle={
-        <span className="flex items-center gap-2 flex-wrap">
+        <span className="flex items-center gap-2 flex-wrap" data-project-name={project.name}>
           {project.projectNumber && <span>{project.projectNumber}</span>}
           <span
             className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
