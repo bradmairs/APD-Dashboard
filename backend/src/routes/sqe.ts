@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { SqeCategory, SqeSeverity, SqeStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeSqeUpdate, logActivity } from "../activityLog";
 
 const CATEGORIES = ["SAFETY", "QUALITY", "ENVIRONMENT"];
@@ -96,6 +97,9 @@ export const sqeRouter = Router();
 // SQE Issues panel on the dashboard — avoids one request per project.
 sqeRouter.get("/", async (_req, res) => {
   const records = await prisma.sqeRecord.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "CLOSED" } },
+    omit: slim("SqeRecord"),
     orderBy: { dateOccurred: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { Rfi } from "../types";
+import { Link } from "react-router";
+import { Rfi, Slim } from "../types";
 import { formatDate } from "../format";
 import { isRfiOverdue } from "../rfiMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  rfis: Rfi[];
+  rfis: Slim<Rfi>[];
   limit?: number;
 }
 

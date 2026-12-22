@@ -1,4 +1,4 @@
-import { Subcontractor, SubcontractorStatus } from "./types";
+import { Subcontractor, SubcontractorStatus, Slim } from "./types";
 
 export const SUBCONTRACTOR_STATUS_LABELS: Record<SubcontractorStatus, string> = {
   ENGAGED: "Engaged",
@@ -50,14 +50,14 @@ const EXPIRING_SOON_DAYS = 60;
 // from the date against the current time rather than stored, so it never
 // drifts stale. Only an Engaged or Active subcontractor's insurance still
 // matters — a Completed or Terminated one is no longer on site.
-export function isSubcontractorInsuranceExpired(subcontractor: Subcontractor): boolean {
+export function isSubcontractorInsuranceExpired(subcontractor: Slim<Subcontractor>): boolean {
   if (!subcontractor.insuranceExpiry) return false;
   if (subcontractor.status !== "ENGAGED" && subcontractor.status !== "ACTIVE") return false;
   return new Date(subcontractor.insuranceExpiry) < new Date();
 }
 
 export function isSubcontractorInsuranceExpiringSoon(
-  subcontractor: Subcontractor,
+  subcontractor: Slim<Subcontractor>,
   withinDays = EXPIRING_SOON_DAYS
 ): boolean {
   if (!subcontractor.insuranceExpiry) return false;

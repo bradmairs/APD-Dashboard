@@ -1,4 +1,4 @@
-import { CashFlowEntry, Project, Variation } from "../types";
+import { CashFlowEntry, Project, Variation, Slim } from "../types";
 import { formatCurrency } from "../format";
 import { effectiveBudget } from "../variations";
 import { BUDGET_LATEST_APPROVED, CHART_TEXT_MUTED } from "./palette";
@@ -15,7 +15,7 @@ import {
 interface Props {
   projects: Project[];
   entries: CashFlowEntry[];
-  variations?: Variation[];
+  variations?: Slim<Variation>[];
 }
 
 // The portfolio-wide version of each project's own Spend vs Budget Over Time
@@ -37,7 +37,7 @@ export default function PortfolioCumulativeSpendChart({
     entriesByProject.set(entry.projectId, list);
   }
 
-  const variationsByProject = new Map<string, Variation[]>();
+  const variationsByProject = new Map<string, Slim<Variation>[]>();
   for (const variation of variations) {
     const list = variationsByProject.get(variation.projectId) ?? [];
     list.push(variation);

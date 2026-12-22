@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import AppLayout from "../components/AppLayout";
 
 export default function NotFoundPage() {

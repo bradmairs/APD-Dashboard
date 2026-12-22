@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { DefectStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeDefectUpdate, logActivity } from "../activityLog";
 
 const STATUSES = ["OPEN", "RECTIFIED", "VERIFIED", "DISPUTED"];
@@ -103,6 +104,9 @@ export const defectsRouter = Router();
 // panel on the dashboard — avoids one request per project.
 defectsRouter.get("/", async (_req, res) => {
   const defects = await prisma.defectItem.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "VERIFIED" } },
+    omit: slim("DefectItem"),
     orderBy: { dateRaised: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

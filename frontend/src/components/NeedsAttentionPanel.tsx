@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Project } from "../types";
 import { ProjectHealth } from "../health";
 import { RAG_COLORS, RAG_LABELS } from "../ragMeta";

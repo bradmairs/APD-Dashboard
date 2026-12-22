@@ -1,4 +1,4 @@
-import { PerformanceReview } from "./types";
+import { PerformanceReview, Slim } from "./types";
 
 export const RATING_LABELS: Record<number, string> = {
   1: "Poor",
@@ -13,7 +13,7 @@ export const ALL_RATINGS = [1, 2, 3, 4, 5];
 // The overall score is computed client-side as the average of the four
 // dimension ratings — never stored — the same computed-not-stored pattern
 // Risk's likelihood x consequence score uses.
-export function overallScore(review: PerformanceReview): number {
+export function overallScore(review: Slim<PerformanceReview>): number {
   const total =
     review.qualityRating +
     review.safetyRating +
@@ -42,6 +42,6 @@ const LOW_SCORE_THRESHOLD = 2.5;
 
 // Flags a review as needing attention on the portfolio-wide dashboard
 // panel — anything scoring below "Satisfactory".
-export function isLowPerforming(review: PerformanceReview): boolean {
+export function isLowPerforming(review: Slim<PerformanceReview>): boolean {
   return overallScore(review) < LOW_SCORE_THRESHOLD;
 }

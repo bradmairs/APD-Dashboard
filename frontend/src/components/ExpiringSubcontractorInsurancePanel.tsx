@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { Subcontractor } from "../types";
+import { Link } from "react-router";
+import { Subcontractor, Slim } from "../types";
 import { formatDate } from "../format";
 import {
   isSubcontractorInsuranceExpired,
@@ -8,7 +8,7 @@ import {
 import EmptyState from "./EmptyState";
 
 interface Props {
-  subcontractors: Subcontractor[];
+  subcontractors: Slim<Subcontractor>[];
   limit?: number;
 }
 

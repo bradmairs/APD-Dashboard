@@ -1,12 +1,12 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { previewText } from "../richText";
-import { CommunityEnquiry } from "../types";
+import { CommunityEnquiry, Slim, SlimEnquiry } from "../types";
 import { ENQUIRY_STATUS_COLORS, ENQUIRY_STATUS_LABELS, enquiryStatusRank } from "../enquiryMeta";
 import { formatDate } from "../format";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  enquiries: CommunityEnquiry[];
+  enquiries: SlimEnquiry[];
   limit?: number;
 }
 

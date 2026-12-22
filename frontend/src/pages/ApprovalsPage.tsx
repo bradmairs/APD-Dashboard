@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { cancelApproval, decideApproval, getApprovals } from "../api";
 import { ApprovalRequest } from "../types";
 import { formatCurrency, formatDate } from "../format";

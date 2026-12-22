@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { Permit } from "../types";
+import { Link } from "react-router";
+import { Permit, Slim } from "../types";
 import { formatDate } from "../format";
 import { isPermitExpired, isPermitExpiringSoon } from "../permitMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  permits: Permit[];
+  permits: Slim<Permit>[];
   limit?: number;
 }
 

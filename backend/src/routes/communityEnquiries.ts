@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { EnquiryCategory, EnquiryStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeCommunityEnquiryUpdate, logActivity } from "../activityLog";
 
 const CATEGORIES = ["NOISE", "TRAFFIC", "DUST", "ACCESS", "OTHER"];
@@ -102,6 +103,9 @@ export const communityEnquiriesRouter = Router();
 // panel on the dashboard — avoids one request per project.
 communityEnquiriesRouter.get("/", async (_req, res) => {
   const enquiries = await prisma.communityEnquiry.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "CLOSED" } },
+    omit: slim("CommunityEnquiry", ["description"]),
     orderBy: { dateReceived: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

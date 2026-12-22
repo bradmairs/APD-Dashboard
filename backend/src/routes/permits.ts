@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { PermitStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describePermitUpdate, logActivity } from "../activityLog";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED"];
@@ -85,6 +86,7 @@ export const permitsRouter = Router();
 // Permits panel on the dashboard — avoids one request per project.
 permitsRouter.get("/", async (_req, res) => {
   const permits = await prisma.permit.findMany({
+    omit: slim("Permit"),
     orderBy: { createdAt: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

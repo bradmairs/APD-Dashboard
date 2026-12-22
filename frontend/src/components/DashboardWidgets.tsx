@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ActionItem, Project, RagStatus, ReportStatus, Task } from "../types";
+import { Link } from "react-router";
+import { Slim, ActionItem, Project, RagStatus, ReportStatus, Task } from "../types";
 import { ProjectHealth } from "../health";
 import { formatDate } from "../format";
 import { Icon } from "./icons";
@@ -116,7 +116,7 @@ export function UpcomingCompletionsWidget({ projects }: { projects: Project[] })
 
 // This month at a glance: a calendar with a dot on each day something
 // (a task or action) is due; pick a day to list what's due then.
-export function DueCalendarWidget({ tasks, actionItems }: { tasks: Task[]; actionItems: ActionItem[] }) {
+export function DueCalendarWidget({ tasks, actionItems }: { tasks: Task[]; actionItems: Slim<ActionItem>[] }) {
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);

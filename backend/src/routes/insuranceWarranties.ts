@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { InsuranceWarrantyType } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeInsuranceWarrantyUpdate, logActivity } from "../activityLog";
 
 const TYPES = ["INSURANCE", "WARRANTY"];
@@ -84,6 +85,7 @@ export const insuranceWarrantiesRouter = Router();
 // request per project.
 insuranceWarrantiesRouter.get("/", async (_req, res) => {
   const items = await prisma.insuranceWarranty.findMany({
+    omit: slim("InsuranceWarranty"),
     orderBy: { createdAt: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

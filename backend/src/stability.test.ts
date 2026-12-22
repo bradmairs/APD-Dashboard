@@ -1,9 +1,8 @@
-import "./asyncErrors";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import { Prisma } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { describeError, errorHandler, UploadRejectedError } from "./asyncErrors";
+import { describeError, errorHandler, UploadRejectedError } from "./errors";
 import { findImpossibleDate, pickFields, PROJECT_FIELDS, TASK_FIELDS } from "./requestBody";
 import { nextDueDate } from "./routes/tasks";
 

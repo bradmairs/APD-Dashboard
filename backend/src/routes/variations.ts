@@ -9,6 +9,7 @@ async function contractOnProject(projectId: string, contractId: unknown): Promis
 import { recordChanges } from "../fieldHistory";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeVariationUpdate, logActivity } from "../activityLog";
 
 function parseDate(value: unknown): Date | null | undefined {
@@ -113,6 +114,7 @@ export const variationsRouter = Router();
 // chart's revised-budget calculation — avoids one request per project.
 variationsRouter.get("/", async (_req, res) => {
   const variations = await prisma.variation.findMany({
+    omit: slim("Variation"),
     orderBy: { dateRaised: "desc" },
   });
   res.json(variations);

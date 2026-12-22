@@ -1,18 +1,18 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
-import { ActionItem, InsuranceWarranty, PaymentClaim, Permit, Project, Task } from "../types";
+import { Link } from "react-router";
+import { ActionItem, InsuranceWarranty, PaymentClaim, Permit, Project, Task, Slim } from "../types";
 import { useAuth } from "../auth/AuthContext";
 import { formatCurrency, formatDate } from "../format";
 
 interface Props {
   projects: Project[];
   tasks: Task[];
-  actionItems: ActionItem[];
-  permits: Permit[];
-  insuranceWarranties: InsuranceWarranty[];
-  paymentClaims: PaymentClaim[];
+  actionItems: Slim<ActionItem>[];
+  permits: Slim<Permit>[];
+  insuranceWarranties: Slim<InsuranceWarranty>[];
+  paymentClaims: Slim<PaymentClaim>[];
   onCompleteTask: (task: Task) => void;
-  onCompleteAction: (actionItem: ActionItem) => void;
+  onCompleteAction: (actionItem: Slim<ActionItem>) => void;
 }
 
 const DAY = 24 * 60 * 60 * 1000;

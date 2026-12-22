@@ -1,4 +1,4 @@
-import { InsuranceWarranty, InsuranceWarrantyType } from "./types";
+import { InsuranceWarranty, InsuranceWarrantyType, Slim } from "./types";
 
 export const INSURANCE_WARRANTY_TYPE_LABELS: Record<InsuranceWarrantyType, string> = {
   INSURANCE: "Insurance",
@@ -19,13 +19,13 @@ const EXPIRING_SOON_DAYS = 60;
 // stored — the same reasoning as isPermitExpired/isPermitExpiringSoon —
 // so it never drifts stale. Unlike a permit there's no status gate:
 // a policy or warranty is in force from the moment it's entered.
-export function isInsuranceWarrantyExpired(item: InsuranceWarranty): boolean {
+export function isInsuranceWarrantyExpired(item: Slim<InsuranceWarranty>): boolean {
   if (!item.expiryDate) return false;
   return new Date(item.expiryDate) < new Date();
 }
 
 export function isInsuranceWarrantyExpiringSoon(
-  item: InsuranceWarranty,
+  item: Slim<InsuranceWarranty>,
   withinDays = EXPIRING_SOON_DAYS
 ): boolean {
   if (!item.expiryDate || isInsuranceWarrantyExpired(item)) return false;

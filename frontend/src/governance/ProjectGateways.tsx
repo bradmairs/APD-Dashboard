@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useGovernance } from "./api";
 import AuditChecklist from "./AuditChecklist";
 import SizingCard from "./SizingCard";

@@ -79,6 +79,8 @@ import {
   SiteVisit,
   SiteVisitInput,
   SiteVisitPhoto,
+  Slim,
+  SlimEnquiry,
   SqeRecord,
   SqeRecordInput,
   Stakeholder,
@@ -840,7 +842,7 @@ export function getVariations(projectId: string): Promise<Variation[]> {
   );
 }
 
-export function getAllVariations(): Promise<Variation[]> {
+export function getAllVariations(): Promise<Slim<Variation>[]> {
   return fetch(`${API_BASE}/variations`).then((res) => handle(res));
 }
 
@@ -876,7 +878,7 @@ export function getRisks(projectId: string): Promise<Risk[]> {
   return fetch(`${API_BASE}/projects/${projectId}/risks`).then((res) => handle(res));
 }
 
-export function getAllRisks(): Promise<Risk[]> {
+export function getAllRisks(): Promise<Slim<Risk>[]> {
   return fetch(`${API_BASE}/risks`).then((res) => handle(res));
 }
 
@@ -911,7 +913,7 @@ export function getActionItems(projectId: string): Promise<ActionItem[]> {
   );
 }
 
-export function getAllActionItems(): Promise<ActionItem[]> {
+export function getAllActionItems(): Promise<Slim<ActionItem>[]> {
   return fetch(`${API_BASE}/action-items`).then((res) => handle(res));
 }
 
@@ -981,7 +983,7 @@ export function getPermits(projectId: string): Promise<Permit[]> {
   return fetch(`${API_BASE}/projects/${projectId}/permits`).then((res) => handle(res));
 }
 
-export function getAllPermits(): Promise<Permit[]> {
+export function getAllPermits(): Promise<Slim<Permit>[]> {
   return fetch(`${API_BASE}/permits`).then((res) => handle(res));
 }
 
@@ -1063,7 +1065,7 @@ export function getSqeRecords(projectId: string): Promise<SqeRecord[]> {
   return fetch(`${API_BASE}/projects/${projectId}/sqe`).then((res) => handle(res));
 }
 
-export function getAllSqeRecords(): Promise<SqeRecord[]> {
+export function getAllSqeRecords(): Promise<Slim<SqeRecord>[]> {
   return fetch(`${API_BASE}/sqe`).then((res) => handle(res));
 }
 
@@ -1097,7 +1099,7 @@ export function getEotClaims(projectId: string): Promise<EotClaim[]> {
   return fetch(`${API_BASE}/projects/${projectId}/eot-claims`).then((res) => handle(res));
 }
 
-export function getAllEotClaims(): Promise<EotClaim[]> {
+export function getAllEotClaims(): Promise<Slim<EotClaim>[]> {
   return fetch(`${API_BASE}/eot-claims`).then((res) => handle(res));
 }
 
@@ -1191,7 +1193,7 @@ export function getDefects(projectId: string): Promise<DefectItem[]> {
   return fetch(`${API_BASE}/projects/${projectId}/defects`).then((res) => handle(res));
 }
 
-export function getAllDefects(): Promise<DefectItem[]> {
+export function getAllDefects(): Promise<Slim<DefectItem>[]> {
   return fetch(`${API_BASE}/defects`).then((res) => handle(res));
 }
 
@@ -1225,7 +1227,7 @@ export function getPaymentClaims(projectId: string): Promise<PaymentClaim[]> {
   return fetch(`${API_BASE}/projects/${projectId}/payment-claims`).then((res) => handle(res));
 }
 
-export function getAllPaymentClaims(): Promise<PaymentClaim[]> {
+export function getAllPaymentClaims(): Promise<Slim<PaymentClaim>[]> {
   return fetch(`${API_BASE}/payment-claims`).then((res) => handle(res));
 }
 
@@ -1263,7 +1265,7 @@ export function getInsuranceWarranties(projectId: string): Promise<InsuranceWarr
   );
 }
 
-export function getAllInsuranceWarranties(): Promise<InsuranceWarranty[]> {
+export function getAllInsuranceWarranties(): Promise<Slim<InsuranceWarranty>[]> {
   return fetch(`${API_BASE}/insurance-warranties`).then((res) => handle(res));
 }
 
@@ -1299,7 +1301,7 @@ export function getRfis(projectId: string): Promise<Rfi[]> {
   return fetch(`${API_BASE}/projects/${projectId}/rfis`).then((res) => handle(res));
 }
 
-export function getAllRfis(): Promise<Rfi[]> {
+export function getAllRfis(): Promise<Slim<Rfi>[]> {
   return fetch(`${API_BASE}/rfis`).then((res) => handle(res));
 }
 
@@ -1363,7 +1365,7 @@ export function getCommunityEnquiries(projectId: string): Promise<CommunityEnqui
   );
 }
 
-export function getAllCommunityEnquiries(): Promise<CommunityEnquiry[]> {
+export function getAllCommunityEnquiries(): Promise<SlimEnquiry[]> {
   return fetch(`${API_BASE}/community-enquiries`).then((res) => handle(res));
 }
 
@@ -1399,7 +1401,7 @@ export function getSubcontractors(projectId: string): Promise<Subcontractor[]> {
   return fetch(`${API_BASE}/projects/${projectId}/subcontractors`).then((res) => handle(res));
 }
 
-export function getAllSubcontractors(): Promise<Subcontractor[]> {
+export function getAllSubcontractors(): Promise<Slim<Subcontractor>[]> {
   return fetch(`${API_BASE}/subcontractors`).then((res) => handle(res));
 }
 
@@ -1538,7 +1540,7 @@ export function getCorrespondence(projectId: string): Promise<Correspondence[]> 
   return fetch(`${API_BASE}/projects/${projectId}/correspondence`).then((res) => handle(res));
 }
 
-export function getAllCorrespondence(): Promise<Correspondence[]> {
+export function getAllCorrespondence(): Promise<Slim<Correspondence>[]> {
   return fetch(`${API_BASE}/correspondence`).then((res) => handle(res));
 }
 
@@ -1574,7 +1576,7 @@ export function getTrainingRecords(projectId: string): Promise<TrainingRecord[]>
   return fetch(`${API_BASE}/projects/${projectId}/training-records`).then((res) => handle(res));
 }
 
-export function getAllTrainingRecords(): Promise<TrainingRecord[]> {
+export function getAllTrainingRecords(): Promise<Slim<TrainingRecord>[]> {
   return fetch(`${API_BASE}/training-records`).then((res) => handle(res));
 }
 
@@ -1612,7 +1614,7 @@ export function getPerformanceReviews(projectId: string): Promise<PerformanceRev
   );
 }
 
-export function getAllPerformanceReviews(): Promise<PerformanceReview[]> {
+export function getAllPerformanceReviews(): Promise<Slim<PerformanceReview>[]> {
   return fetch(`${API_BASE}/performance-reviews`).then((res) => handle(res));
 }
 
@@ -1682,7 +1684,7 @@ export function getEnvironmentalMonitoring(
   );
 }
 
-export function getAllEnvironmentalMonitoring(): Promise<EnvironmentalMonitoringRecord[]> {
+export function getAllEnvironmentalMonitoring(): Promise<Slim<EnvironmentalMonitoringRecord>[]> {
   return fetch(`${API_BASE}/environmental-monitoring`).then((res) => handle(res));
 }
 
@@ -1718,7 +1720,7 @@ export function getSafetyInspections(projectId: string): Promise<SafetyInspectio
   return fetch(`${API_BASE}/projects/${projectId}/safety-inspections`).then((res) => handle(res));
 }
 
-export function getAllSafetyInspections(): Promise<SafetyInspection[]> {
+export function getAllSafetyInspections(): Promise<Slim<SafetyInspection>[]> {
   return fetch(`${API_BASE}/safety-inspections`).then((res) => handle(res));
 }
 
@@ -1754,7 +1756,7 @@ export function getTenderPackages(projectId: string): Promise<TenderPackage[]> {
   return fetch(`${API_BASE}/projects/${projectId}/tender-packages`).then((res) => handle(res));
 }
 
-export function getAllTenderPackages(): Promise<TenderPackage[]> {
+export function getAllTenderPackages(): Promise<Slim<TenderPackage>[]> {
   return fetch(`${API_BASE}/tender-packages`).then((res) => handle(res));
 }
 

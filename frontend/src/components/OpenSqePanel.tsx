@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { SqeRecord } from "../types";
+import { Link } from "react-router";
+import { SqeRecord, Slim } from "../types";
 import {
   SQE_CATEGORY_COLORS,
   SQE_CATEGORY_LABELS,
@@ -10,7 +10,7 @@ import {
 import EmptyState from "./EmptyState";
 
 interface Props {
-  records: SqeRecord[];
+  records: Slim<SqeRecord>[];
   limit?: number;
 }
 

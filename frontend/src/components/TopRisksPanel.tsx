@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { Risk } from "../types";
+import { Link } from "react-router";
+import { Risk, Slim } from "../types";
 import { riskBand, riskScore, RISK_BAND_COLORS } from "../riskScoring";
 import { RISK_TYPE_COLORS, RISK_TYPE_LABELS } from "../riskMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  risks: Risk[];
+  risks: Slim<Risk>[];
   limit?: number;
 }
 

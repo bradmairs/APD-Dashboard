@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import Sidebar, { Icon } from "./Sidebar";
 import UserMenu, { SHOW_SHORTCUTS_EVENT } from "./UserMenu";
 import QuickAddMenu from "./QuickAdd";

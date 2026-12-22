@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import { useTabParam } from "../useTabParam";
 import { batched } from "../batch";
 import {
@@ -28,8 +28,7 @@ import {
   TenderPackage,
   PerformanceReview,
   TrainingRecord,
-  Variation,
-} from "../types";
+  Variation, Slim, SlimEnquiry } from "../types";
 import {
   createPortfolioTask,
   createProject,
@@ -182,6 +181,16 @@ function parseDashboardView(raw: unknown): Partial<DashboardViewState> | null {
   return view;
 }
 
+function byProject<T extends { projectId: string }>(items: T[]): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const group = groups.get(item.projectId);
+    if (group) group.push(item);
+    else groups.set(item.projectId, [item]);
+  }
+  return groups;
+}
+
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user, isViewer, patchUser } = useAuth();
@@ -193,26 +202,26 @@ export default function DashboardPage() {
   const [portfolioTasks, setPortfolioTasks] = useState<Task[]>([]);
   const [recentActivity, setRecentActivity] = useState<ActivityLogEntry[]>([]);
   const [cashFlowEntries, setCashFlowEntries] = useState<CashFlowEntry[]>([]);
-  const [variations, setVariations] = useState<Variation[]>([]);
-  const [risks, setRisks] = useState<Risk[]>([]);
-  const [actionItems, setActionItems] = useState<ActionItem[]>([]);
-  const [permits, setPermits] = useState<Permit[]>([]);
-  const [sqeRecords, setSqeRecords] = useState<SqeRecord[]>([]);
-  const [eotClaims, setEotClaims] = useState<EotClaim[]>([]);
-  const [defects, setDefects] = useState<DefectItem[]>([]);
-  const [paymentClaims, setPaymentClaims] = useState<PaymentClaim[]>([]);
-  const [insuranceWarranties, setInsuranceWarranties] = useState<InsuranceWarranty[]>([]);
-  const [rfis, setRfis] = useState<Rfi[]>([]);
-  const [communityEnquiries, setCommunityEnquiries] = useState<CommunityEnquiry[]>([]);
-  const [subcontractors, setSubcontractors] = useState<Subcontractor[]>([]);
-  const [correspondence, setCorrespondence] = useState<Correspondence[]>([]);
-  const [trainingRecords, setTrainingRecords] = useState<TrainingRecord[]>([]);
-  const [performanceReviews, setPerformanceReviews] = useState<PerformanceReview[]>([]);
+  const [variations, setVariations] = useState<Slim<Variation>[]>([]);
+  const [risks, setRisks] = useState<Slim<Risk>[]>([]);
+  const [actionItems, setActionItems] = useState<Slim<ActionItem>[]>([]);
+  const [permits, setPermits] = useState<Slim<Permit>[]>([]);
+  const [sqeRecords, setSqeRecords] = useState<Slim<SqeRecord>[]>([]);
+  const [eotClaims, setEotClaims] = useState<Slim<EotClaim>[]>([]);
+  const [defects, setDefects] = useState<Slim<DefectItem>[]>([]);
+  const [paymentClaims, setPaymentClaims] = useState<Slim<PaymentClaim>[]>([]);
+  const [insuranceWarranties, setInsuranceWarranties] = useState<Slim<InsuranceWarranty>[]>([]);
+  const [rfis, setRfis] = useState<Slim<Rfi>[]>([]);
+  const [communityEnquiries, setCommunityEnquiries] = useState<SlimEnquiry[]>([]);
+  const [subcontractors, setSubcontractors] = useState<Slim<Subcontractor>[]>([]);
+  const [correspondence, setCorrespondence] = useState<Slim<Correspondence>[]>([]);
+  const [trainingRecords, setTrainingRecords] = useState<Slim<TrainingRecord>[]>([]);
+  const [performanceReviews, setPerformanceReviews] = useState<Slim<PerformanceReview>[]>([]);
   const [environmentalMonitoring, setEnvironmentalMonitoring] = useState<
-    EnvironmentalMonitoringRecord[]
+    Slim<EnvironmentalMonitoringRecord>[]
   >([]);
-  const [safetyInspections, setSafetyInspections] = useState<SafetyInspection[]>([]);
-  const [tenderPackages, setTenderPackages] = useState<TenderPackage[]>([]);
+  const [safetyInspections, setSafetyInspections] = useState<Slim<SafetyInspection>[]>([]);
+  const [tenderPackages, setTenderPackages] = useState<Slim<TenderPackage>[]>([]);
   const [healthHistory, setHealthHistory] = useState<Record<string, HealthHistoryPoint[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -451,18 +460,19 @@ export default function DashboardPage() {
   );
 
   const healthByProjectId: Record<string, ProjectHealth> = useMemo(() => {
+    // Grouped once, rather than searching every list again for each project.
+    const entriesBy = byProject(cashFlowEntries);
+    const variationsBy = byProject(variations);
+    const risksBy = byProject(risks);
+    const eotBy = byProject(eotClaims);
     const result: Record<string, ProjectHealth> = {};
     for (const project of projects) {
-      const projectEntries = cashFlowEntries.filter((e) => e.projectId === project.id);
-      const projectVariations = variations.filter((v) => v.projectId === project.id);
-      const projectRisks = risks.filter((r) => r.projectId === project.id);
-      const projectEotClaims = eotClaims.filter((c) => c.projectId === project.id);
       result[project.id] = computeProjectHealth(
         project,
-        projectEntries,
-        projectVariations,
-        projectRisks,
-        projectEotClaims
+        entriesBy.get(project.id) ?? [],
+        variationsBy.get(project.id) ?? [],
+        risksBy.get(project.id) ?? [],
+        eotBy.get(project.id) ?? []
       );
     }
     return result;
@@ -608,7 +618,7 @@ export default function DashboardPage() {
   // save each, then a single refresh.
   async function handleBulkUpdate(
     tasks: Task[],
-    actions: ActionItem[],
+    actions: Slim<ActionItem>[],
     change: { complete?: boolean; dueDate?: string | null }
   ) {
     await Promise.all([
@@ -628,12 +638,12 @@ export default function DashboardPage() {
     await loadData();
   }
 
-  async function handleCompleteAction(actionItem: ActionItem) {
+  async function handleCompleteAction(actionItem: Slim<ActionItem>) {
     await updateActionItem(actionItem.id, { status: "DONE" });
     await loadData();
   }
 
-  async function handleUpdateActionDueDate(actionItem: ActionItem, dueDate: string | null) {
+  async function handleUpdateActionDueDate(actionItem: Slim<ActionItem>, dueDate: string | null) {
     await updateActionItem(actionItem.id, { dueDate });
     await loadData();
   }

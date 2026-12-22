@@ -1,8 +1,8 @@
-import { Project, Variation } from "./types";
+import { Project, Variation, Slim } from "./types";
 
 // Only an APPROVED variation counts toward the budget — a Proposed one
 // hasn't been agreed yet, and a Rejected one never happened.
-export function approvedVariationsTotal(variations: Variation[]): number {
+export function approvedVariationsTotal(variations: Slim<Variation>[]): number {
   return variations
     .filter((v) => v.status === "APPROVED")
     .reduce((sum, v) => sum + Number(v.costImpact), 0);
@@ -12,7 +12,7 @@ export function approvedVariationsTotal(variations: Variation[]): number {
 // project has no budget set at all — there's nothing to revise.
 export function revisedBudget(
   project: Pick<Project, "budget">,
-  variations: Variation[]
+  variations: Slim<Variation>[]
 ): number | null {
   if (project.budget === null) return null;
   return Number(project.budget) + approvedVariationsTotal(variations);
@@ -25,7 +25,7 @@ export function revisedBudget(
 // otherwise.
 export function effectiveBudget(
   project: Pick<Project, "budget" | "latestApprovedBudget">,
-  variations: Variation[]
+  variations: Slim<Variation>[]
 ): number | null {
   if (project.latestApprovedBudget !== null) return Number(project.latestApprovedBudget);
   return revisedBudget(project, variations);

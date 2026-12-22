@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Risk } from "../types";
+import { Link } from "react-router";
+import { Risk, Slim } from "../types";
 import {
   ALL_CONSEQUENCES,
   ALL_LIKELIHOODS,
@@ -22,17 +22,17 @@ const BAND_CELL: Record<string, string> = {
 // The 5×5 risk matrix: likelihood up the side (most likely at the top),
 // consequence along the bottom, the number of open risks in each cell.
 // Click a cell to list its risks. Inherent or residual rating.
-export default function RiskHeatMap({ risks, showProject = false }: { risks: Risk[]; showProject?: boolean }) {
+export default function RiskHeatMap({ risks, showProject = false }: { risks: Slim<Risk>[]; showProject?: boolean }) {
   const [mode, setMode] = useState<"inherent" | "residual">("inherent");
   const [picked, setPicked] = useState<string | null>(null);
   const open = risks.filter((r) => r.status !== "CLOSED");
 
-  const cellOf = (r: Risk) => {
+  const cellOf = (r: Slim<Risk>) => {
     const l = mode === "residual" ? r.residualLikelihood ?? r.inherentLikelihood : r.inherentLikelihood;
     const c = mode === "residual" ? r.residualConsequence ?? r.inherentConsequence : r.inherentConsequence;
     return `${l}|${c}`;
   };
-  const byCell = new Map<string, Risk[]>();
+  const byCell = new Map<string, Slim<Risk>[]>();
   for (const r of open) {
     const k = cellOf(r);
     byCell.set(k, [...(byCell.get(k) ?? []), r]);

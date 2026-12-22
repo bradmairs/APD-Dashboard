@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { ActionItemStatus, ActionType } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeActionItemUpdate, logActivity } from "../activityLog";
 
 const ACTION_TYPES = ["ACTION", "DECISION"];
@@ -108,6 +109,9 @@ export const actionItemsRouter = Router();
 // Actions panel on the dashboard — avoids one request per project.
 actionItemsRouter.get("/", async (_req, res) => {
   const actionItems = await prisma.actionItem.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "DONE" } },
+    omit: slim("ActionItem"),
     orderBy: { dateRaised: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

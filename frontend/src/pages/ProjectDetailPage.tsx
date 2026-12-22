@@ -1,6 +1,6 @@
 import { lazy, ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import FormattedText from "../components/FormattedText";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useTabParam } from "../useTabParam";
 import { DemoBadge } from "../admin/DemoBanner";
 import { LandIssuesPanel, QualityPlanPanel } from "../governance/Registers";

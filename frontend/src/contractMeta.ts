@@ -1,4 +1,4 @@
-import { ContractPartyType, ContractRecord, ContractStatus, PaymentClaim } from "./types";
+import { ContractPartyType, ContractRecord, ContractStatus, PaymentClaim, Slim } from "./types";
 
 export const ALL_CONTRACT_PARTY_TYPES: ContractPartyType[] = ["CONSULTANT", "CONTRACTOR"];
 
@@ -70,7 +70,7 @@ export function contractStatusRank(status: ContractStatus): number {
 // Returns null when the contract has no value on record to draw down.
 export function remainingContractValue(
   contract: ContractRecord,
-  claims: PaymentClaim[]
+  claims: Slim<PaymentClaim>[]
 ): number | null {
   if (!contract.contractValue) return null;
   const claimedToDate = claims

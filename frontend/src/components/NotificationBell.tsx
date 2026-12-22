@@ -1,9 +1,9 @@
 import { batched } from "../batch";
 import { getApprovals, getMentions, getReportStatus, updateNotificationState } from "../api";
-import { ApprovalRequest, RecordComment, ReportStatus } from "../types";
+import { ApprovalRequest, RecordComment, ReportStatus, Slim } from "../types";
 import { currentMonthKey } from "./DashboardWidgets";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import {
   getAllInsuranceWarranties,
   getAllPermits,
@@ -63,9 +63,9 @@ export default function NotificationBell() {
   const { user } = useAuth();
   const [myProjectIds, setMyProjectIds] = useState<Set<string>>(new Set());
   const [allTasks, setTasks] = useState<Task[]>([]);
-  const [allPermits, setPermits] = useState<Permit[]>([]);
-  const [allInsuranceWarranties, setInsuranceWarranties] = useState<InsuranceWarranty[]>([]);
-  const [allRfis, setRfis] = useState<Rfi[]>([]);
+  const [allPermits, setPermits] = useState<Slim<Permit>[]>([]);
+  const [allInsuranceWarranties, setInsuranceWarranties] = useState<Slim<InsuranceWarranty>[]>([]);
+  const [allRfis, setRfis] = useState<Slim<Rfi>[]>([]);
   const [open, setOpen] = useState(false);
   const { refreshUser } = useAuth();
   const [mentions, setMentions] = useState<RecordComment[]>([]);

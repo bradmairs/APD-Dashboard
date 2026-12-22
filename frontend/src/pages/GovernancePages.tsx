@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import AppLayout from "../components/AppLayout";
 import { SkeletonTable } from "../components/Skeleton";
 import { useAuth } from "../auth/AuthContext";

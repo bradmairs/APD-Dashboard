@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { recordVisit } from "../api";
 import { ActivityLogEntry, Project } from "../types";
 import { useAuth } from "../auth/AuthContext";

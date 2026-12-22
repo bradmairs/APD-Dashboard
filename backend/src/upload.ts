@@ -2,7 +2,7 @@ import crypto from "crypto";
 import fs from "fs";
 import multer from "multer";
 import path from "path";
-import { UploadRejectedError } from "./asyncErrors";
+import { UploadRejectedError } from "./errors";
 
 export const UPLOAD_DIR = process.env.UPLOAD_DIR
   ? path.resolve(process.env.UPLOAD_DIR)
@@ -44,7 +44,7 @@ export function attachmentFilePath(projectId: string, storedFilename: string): s
 
 const storage = multer.diskStorage({
   destination: (req, _file, cb) => {
-    const dir = projectUploadDir(req.params.id);
+    const dir = projectUploadDir(String(req.params.id));
     fs.mkdirSync(dir, { recursive: true });
     cb(null, dir);
   },

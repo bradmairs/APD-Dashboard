@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { CashFlowEntry, Project } from "../types";
 import { getAllCashFlowEntries, getProjects } from "../api";
 import { batched } from "../batch";

@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { EotStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeEotClaimUpdate, logActivity } from "../activityLog";
 
 const STATUSES = ["SUBMITTED", "APPROVED", "REJECTED"];
@@ -109,6 +110,7 @@ export const eotClaimsRouter = Router();
 // without one request per project.
 eotClaimsRouter.get("/", async (_req, res) => {
   const claims = await prisma.eotClaim.findMany({
+    omit: slim("EotClaim"),
     orderBy: { dateSubmitted: "desc" },
   });
   res.json(claims);

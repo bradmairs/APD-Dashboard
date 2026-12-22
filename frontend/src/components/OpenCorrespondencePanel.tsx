@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
-import { Correspondence } from "../types";
+import { Link } from "react-router";
+import { Correspondence, Slim } from "../types";
 import { formatDate } from "../format";
 import { isCorrespondenceOverdue } from "../correspondenceMeta";
 import EmptyState from "./EmptyState";
 
 interface Props {
-  items: Correspondence[];
+  items: Slim<Correspondence>[];
   limit?: number;
 }
 

@@ -1,4 +1,4 @@
-import { CashFlowEntry, EotClaim, Project, RagStatus, Risk, Variation } from "./types";
+import { CashFlowEntry, EotClaim, Project, RagStatus, Risk, Variation, Slim } from "./types";
 import { STATUS_LABELS, STATUSES_EXEMPT_FROM_OVERDUE } from "./statusMeta";
 import { formatCurrency, formatDate } from "./format";
 import { forecastAtCompletion } from "./cashflow";
@@ -67,7 +67,7 @@ interface RagResult {
 // planned duration (project start to the effective target) — not a
 // days-until-target countdown — so a short project and a long one are
 // judged on the same scale relative to their own timeframe.
-function scheduleHealth(project: Project, eotClaims: EotClaim[]): RagResult {
+function scheduleHealth(project: Project, eotClaims: Slim<EotClaim>[]): RagResult {
   const effectiveTarget = revisedCompletionDate(project, eotClaims);
   if (!effectiveTarget || !project.startDate) {
     return { status: "GREEN", reason: "No approved completion target set." };
@@ -104,7 +104,7 @@ function scheduleHealth(project: Project, eotClaims: EotClaim[]): RagResult {
 function budgetHealth(
   project: Project,
   entries: CashFlowEntry[],
-  variations: Variation[]
+  variations: Slim<Variation>[]
 ): RagResult {
   const budget = effectiveBudget(project, variations);
   if (budget === null || budget <= 0) {
@@ -124,7 +124,7 @@ function budgetHealth(
   };
 }
 
-function riskHealth(risks: Risk[]): RagResult {
+function riskHealth(risks: Slim<Risk>[]): RagResult {
   let worst: RagStatus = "GREEN";
   let critical = 0;
   let high = 0;
@@ -166,9 +166,9 @@ function riskHealth(risks: Risk[]): RagResult {
 export function computeProjectHealth(
   project: Project,
   entries: CashFlowEntry[],
-  variations: Variation[],
-  risks: Risk[],
-  eotClaims: EotClaim[] = []
+  variations: Slim<Variation>[],
+  risks: Slim<Risk>[],
+  eotClaims: Slim<EotClaim>[] = []
 ): ProjectHealth {
   const schedule = scheduleHealth(project, eotClaims);
   const budget = budgetHealth(project, entries, variations);

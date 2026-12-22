@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { CorrespondenceDirection, CorrespondenceStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { slim } from "../portfolioLists";
 import { describeCorrespondenceUpdate, logActivity } from "../activityLog";
 
 const DIRECTIONS = ["INCOMING", "OUTGOING"];
@@ -100,6 +101,9 @@ export const correspondenceRouter = Router();
 // project.
 correspondenceRouter.get("/", async (_req, res) => {
   const items = await prisma.correspondence.findMany({
+    // The dashboard only lists what's still open.
+    where: { status: { not: "CLOSED" } },
+    omit: slim("Correspondence"),
     orderBy: { dateSent: "desc" },
     include: { project: { select: { id: true, name: true } } },
   });

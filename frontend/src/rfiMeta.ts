@@ -1,4 +1,4 @@
-import { Rfi, RfiStatus } from "./types";
+import { Rfi, RfiStatus, Slim } from "./types";
 
 export const RFI_STATUS_LABELS: Record<RfiStatus, string> = {
   OPEN: "Open",
@@ -31,12 +31,12 @@ export function rfiStatusRank(status: RfiStatus): number {
 // response is due — distinct from dateRaised, the same role
 // Task.dueDate plays for tasks. Only an OPEN RFI can be overdue or due
 // soon; once answered or closed, the deadline no longer matters.
-export function isRfiOverdue(rfi: Rfi): boolean {
+export function isRfiOverdue(rfi: Slim<Rfi>): boolean {
   if (!rfi.dateRequired || rfi.status !== "OPEN") return false;
   return new Date(rfi.dateRequired) < new Date();
 }
 
-export function isRfiDueSoon(rfi: Rfi, withinDays = 7): boolean {
+export function isRfiDueSoon(rfi: Slim<Rfi>, withinDays = 7): boolean {
   if (!rfi.dateRequired || rfi.status !== "OPEN" || isRfiOverdue(rfi)) return false;
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() + withinDays);
