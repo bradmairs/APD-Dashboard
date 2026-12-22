@@ -49,8 +49,14 @@ test("being signed out keeps what was typed", async ({ browser }) => {
 
 test("a page that won't load says so and recovers", async ({ browser }) => {
   const { context, page } = await open(browser, "admin");
-  await page.route(/assets\/ReportsPage/, (r) => r.abort());
+  let tries = 0;
+  await page.route(/assets\/ReportsPage/, (r) => {
+    tries++;
+    return r.abort();
+  });
   await page.goto("/reports");
+  // It reloads itself once first, in case the app was just updated.
+  await expect.poll(() => tries).toBe(2);
   await expect(page.getByText("couldn't load this page")).toBeVisible();
   await page.unroute(/assets\/ReportsPage/);
   await page.getByText("Reload", { exact: true }).click();

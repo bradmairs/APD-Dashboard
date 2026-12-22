@@ -3,7 +3,10 @@ import { expect } from "@playwright/test";
 
 export const API = "http://localhost:4010";
 export const PASSWORD = "ChangeMe123!";
-export const VERSION = readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
+// The latest What's new notes, marked as read so they don't cover the page.
+const WHATS_NEW = /version: ([\d.]+)/.exec(
+  readFileSync(new URL("../../frontend/src/whatsNew/whatsNew.md", import.meta.url), "utf8")
+)[1];
 
 export async function login(email, password = PASSWORD) {
   const res = await fetch(`${API}/api/auth/login`, {
@@ -55,7 +58,7 @@ export async function open(browser, name, options = {}) {
     const [key, value] = (await login(`${name}@example.com`)).split("=");
     await context.addCookies([{ name: key, value, url: "http://localhost:5174" }]);
   }
-  await context.addInitScript((v) => localStorage.setItem("apd.whatsNewSeen", v), VERSION);
+  await context.addInitScript((v) => localStorage.setItem("apd.whatsNewSeen", v), WHATS_NEW);
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   const problems = [];
