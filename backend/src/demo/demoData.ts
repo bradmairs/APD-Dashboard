@@ -12,7 +12,7 @@ import { demoProjects, LEGACY_SAMPLE_PROJECTS, DemoContext, DemoUsers, DEMO_GLOB
 
 export const DEMO_SETTING_KEY = "demoData";
 // Bump when the demo set changes, so "Reset demo data" picks it up.
-export const DEMO_VERSION = "1";
+export const DEMO_VERSION = "2";
 export const DEMO_PASSWORD = "ChangeMe123!";
 
 export interface DemoState {
@@ -125,6 +125,7 @@ export async function turnDemoOff(prisma: PrismaClient, by: { id: string; name: 
     prisma.taskTemplate.deleteMany({ where: { isDemo: true } }),
     prisma.lessonLearned.deleteMany({ where: { isDemo: true } }),
     prisma.recycledItem.deleteMany({ where: { OR: [{ isDemo: true }, { projectId: { in: ids } }] } }),
+    prisma.contractorAccount.deleteMany({ where: { isDemo: true } }),
     prisma.user.deleteMany({ where: { isDemo: true, id: { not: by.id } } }),
   ]);
   for (const id of ids) fs.rmSync(projectUploadDir(id), { recursive: true, force: true });

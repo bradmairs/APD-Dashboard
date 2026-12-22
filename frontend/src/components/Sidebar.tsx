@@ -89,6 +89,7 @@ export default function Sidebar({ collapsed: collapsedPref, onToggleCollapsed, o
         { label: "Dashboard", icon: "home", to: "/?tab=projects", tab: "projects", badge: counts?.projects, shortcut: "G D" },
         { label: "Today & Upcoming", icon: "clock", to: "/?tab=today", tab: "today", badge: counts?.due, shortcut: "G T" },
         { label: "My week", icon: "calendar", to: "/?tab=week", tab: "week", shortcut: "G W" },
+        ...(user && user.role !== "VIEWER" ? [{ label: "Site mode", icon: "camera", to: "/site" }] : []),
         { label: "Alerts", icon: "alert", to: "/?tab=alerts", tab: "alerts", shortcut: "G A" },
         { label: "Approvals", icon: "checkCircle", to: "/approvals", badge: counts?.approvals, shortcut: "G P" },
         { label: "Charts", icon: "chart", to: "/?tab=charts", tab: "charts", shortcut: "G C" },
@@ -120,6 +121,7 @@ export default function Sidebar({ collapsed: collapsedPref, onToggleCollapsed, o
         ...(user?.role === "ADMIN"
           ? [
               { label: "Users", icon: "users", to: "/admin/users" },
+              { label: "Contractors", icon: "hardhat", to: "/admin/contractors" },
               { label: "Admin settings", icon: "sliders", to: "/admin/settings" },
             ]
           : []),

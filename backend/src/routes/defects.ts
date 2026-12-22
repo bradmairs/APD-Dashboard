@@ -1,3 +1,5 @@
+import { sentBefore } from "../clientId";
+import { sharedWith } from "../contractors";
 import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { DefectStatus } from "@prisma/client";
@@ -69,8 +71,16 @@ projectDefectsRouter.post("/", async (req: Request<ProjectParams>, res: Response
 
   const resolvedStatus = (status as DefectStatus) ?? "OPEN";
 
+  const { id, earlier, error } = await sentBefore("defectItem", req.body.id);
+  if (error) return res.status(400).json({ error });
+  if (earlier) return res.json(earlier);
+  const shared = await sharedWith(req.params.id, req.body.contractorId);
+  if (shared.error) return res.status(400).json({ error: shared.error });
+
   const defect = await prisma.defectItem.create({
     data: {
+      id,
+      contractorId: shared.contractorId,
       projectId: req.params.id,
       title: title.trim(),
       description: (description as string) || null,
@@ -152,6 +162,9 @@ defectsRouter.put("/:id", async (req, res) => {
   if (raised !== undefined) data.dateRaised = raised ?? before.dateRaised;
   if (retentionHeld !== undefined) data.retentionHeld = parseOptionalNumber(retentionHeld);
   if (notes !== undefined) data.notes = notes || null;
+  const shared = await sharedWith(before.projectId, req.body.contractorId, before.contractorId);
+  if (shared.error) return res.status(400).json({ error: shared.error });
+  if (shared.contractorId !== undefined) data.contractorId = shared.contractorId;
   if (status !== undefined) {
     if (!STATUSES.includes(status as string)) {
       return res

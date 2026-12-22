@@ -5,7 +5,7 @@ import { as, check, northvale, open } from "./helpers.js";
 // no script errors, failed requests, sideways scrolling or broken figures.
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const TABS = ["overview", "schedule", "budget", "procurement", "quality", "site", "monthly-reporting", "gateways", "history"];
-const SHARED = ["/", "/recycle-bin", "/reports", "/capital-works", "/capital-works?view=month", "/approvals", "/gateways", "/auditing", "/lessons-learned", "/tool-suggestions", "/task-templates", "/nowhere"];
+const SHARED = ["/", "/recycle-bin", "/reports", "/capital-works", "/capital-works?view=month", "/approvals", "/gateways", "/auditing", "/lessons-learned", "/tool-suggestions", "/task-templates", "/site", "/nowhere"];
 
 for (const [label, who, options] of [
   ["admin", "admin", {}],
@@ -23,7 +23,7 @@ for (const [label, who, options] of [
     const { context, page, problems } = await open(browser, who, options);
     const paths = [
       ...SHARED,
-      ...(who === "admin" ? ["/admin/settings", "/admin/users"] : []),
+      ...(who === "admin" ? ["/admin/settings", "/admin/users", "/admin/contractors"] : []),
       ...TABS.map((t) => `/projects/${P}?tab=${t}`),
       `/projects/${P}/summary`,
       `/projects/${P}/closeout-report`,

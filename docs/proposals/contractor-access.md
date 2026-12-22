@@ -2,8 +2,15 @@
 
 Tool suggestion, 1 Dec 2026: *"Investigate how contractors could access select
 parts of a project during the implementation stage."* This is the
-investigation. **Option A (share links for RFIs and defects) was built in 5.3.0**;
-options B and C are not built.
+investigation. **Option A (share links for RFIs and defects) was built in 5.3.0.
+A contractor portal, a narrower version of option B, was built in 5.8.0**;
+option C is not built.
+
+The portal has separate contractor accounts rather than a fourth role, so no
+existing route can reach or be reached by one. It covers RFIs, defects and
+(view only) payment claims. Still to settle before contractors use it from
+outside GVW: publishing the app over HTTPS and the cyber security check (see
+"Exposure"), and two-factor sign-in for contractors, which it doesn't have.
 
 ## Where the dashboard is today
 

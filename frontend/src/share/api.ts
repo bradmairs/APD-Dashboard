@@ -12,7 +12,7 @@ export interface ShareLinkView {
   state: "active" | "expired" | "revoked";
 }
 
-async function handle<T>(res: Response): Promise<T> {
+export async function handle<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((body as { error?: string }).error ?? `Request failed (${res.status})`);
@@ -29,7 +29,7 @@ export const createShareLink = (data: { entityType: string; entityId: string; re
 
 export const revokeShareLink = (id: string) => fetch(`/api/share-links/${id}`, { method: "DELETE" }).then((r) => handle<void>(r));
 
-// Public (no sign-in).
+// What a contractor sees, by share link or in the contractor portal.
 export interface SharedRecord {
   kind: "rfi" | "defect";
   projectName: string;
@@ -40,9 +40,11 @@ export interface SharedRecord {
   doneLabel: string;
   files: { id: string; originalName: string; size: number }[];
   responses: { body: string; authorName: string; createdAt: string }[];
+}
+export interface SharedLinkRecord extends SharedRecord {
   recipientName: string;
   expiresAt: string;
 }
-export const getSharedRecord = (token: string) => fetch(`/api/share/${token}`).then((r) => handle<SharedRecord>(r));
+export const getSharedRecord = (token: string) => fetch(`/api/share/${token}`).then((r) => handle<SharedLinkRecord>(r));
 export const respondToShared = (token: string, form: FormData) =>
   fetch(`/api/share/${token}/respond`, { method: "POST", body: form }).then((r) => handle<{ ok: boolean; files: number; marked: boolean }>(r));

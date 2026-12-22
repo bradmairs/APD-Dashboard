@@ -1,3 +1,5 @@
+import fs from "fs";
+import { sentBefore } from "../clientId";
 import { recycle } from "../recycleBin";
 import { NextFunction, Request, Response, Router } from "express";
 import { prisma } from "../prisma";
@@ -85,6 +87,12 @@ projectSiteVisitPhotosRouter.post(
     if (files.length === 0) {
       return res.status(400).json({ error: "No photos uploaded" });
     }
+    // Site mode sends one photo at a time, with its own id.
+    const { id, earlier, error } = await sentBefore("siteVisitPhoto", files.length === 1 ? req.body.id : undefined);
+    if (earlier || error) {
+      fs.unlink(files[0].path, () => {});
+      return error ? res.status(400).json({ error }) : res.json([earlier]);
+    }
     const siteVisit = res.locals.siteVisit as { id: string; project: { id: string; name: string } };
 
     const photos = await Promise.all(
@@ -94,6 +102,7 @@ projectSiteVisitPhotosRouter.post(
         );
         return prisma.siteVisitPhoto.create({
           data: {
+            id,
             siteVisitId: siteVisit.id,
             storedFilename: file.filename,
             originalName: file.originalname,

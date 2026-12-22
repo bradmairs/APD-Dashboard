@@ -153,6 +153,7 @@ export interface Attachment {
   mimeType: string;
   size: number;
   meetingMinutesId: string | null;
+  defectId: string | null;
   rfiId?: string | null;
   taskId?: string | null;
   uploadedById: string | null;
@@ -743,6 +744,8 @@ export interface DefectItem {
   retentionHeld: number | null;
   raisedById: string | null;
   raisedByName: string;
+  // Whose contractor portal it shows in.
+  contractorId: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -838,6 +841,8 @@ export interface Rfi {
   subject: string;
   question: string;
   response: string | null;
+  // Whose contractor portal it shows in.
+  contractorId: string | null;
   raisedTo: string | null;
   status: RfiStatus;
   dateRaised: string;

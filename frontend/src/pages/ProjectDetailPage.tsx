@@ -769,6 +769,12 @@ export default function ProjectDetailPage() {
     await load();
   }
 
+  async function handleUploadDefectAttachment(defect: DefectItem, file: File) {
+    if (!project) return;
+    await uploadAttachment(project.id, file, undefined, { defectId: defect.id });
+    await load();
+  }
+
   async function handleAttachTaskImage(task: Task, file: File) {
     if (!project) return;
     await uploadAttachment(project.id, file, undefined, { taskId: task.id });
@@ -2188,6 +2194,10 @@ export default function ProjectDetailPage() {
 
               <CollapsibleSection {...section("defects")}>
                 <DefectsPanel
+                  projectId={project.id}
+                  attachments={attachments}
+                  onUploadAttachment={handleUploadDefectAttachment}
+                  onDeleteAttachment={handleDeleteAttachment}
                   defects={defects}
                   onCreate={handleCreateDefect}
                   onUpdate={handleUpdateDefect}
@@ -2197,6 +2207,7 @@ export default function ProjectDetailPage() {
 
               <CollapsibleSection {...section("rfis")}>
                 <RfisPanel
+                  projectId={project.id}
                   rfis={rfis}
                   onCreate={handleCreateRfi}
                   onUpdate={handleUpdateRfi}

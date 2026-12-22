@@ -1,24 +1,30 @@
-<!-- version: 5.7.0 -->
-<!-- label: Cash flow by month, approval limits -->
+<!-- version: 5.8.0 -->
+<!-- label: Site mode, contractor portal -->
 <!-- date: 2026-12-22 -->
 # What's new in the dashboard
 
-**See the whole program's spend month by month, and send each variation to someone who can approve its value.**
+**Record site visits and defects without signal, and give contractors one place to see and answer what's theirs.**
 
-## Cash flow by month
+## Site mode
 
-Open **Capital works** in the left menu and press **By month**. Choose a financial year to see every project's planned and actual spend for each month, added up across the program.
+On your phone, open **Site mode** in the left menu. Press **Site visit** or **Defect**, fill it in and add photos. It's all saved on your phone, then sent to the project as soon as there's signal.
 
-![Capital works by month: four totals for the year, a chart of planned and actual spend, and a table of projects](cash-flow-by-month.webp)
+![Site mode on a phone with no signal: one visit not finished, one defect waiting to send, and the defect form with a photo](site-mode.webp)
 
-- **Expected by 30 June** adds what's been spent to the forecast for the months still to come, so you can see early if the year is heading over or under plan.
-- If a past month has a forecast but no actual, the page tells you which project and month to fill in.
-- Choose a project manager to see just their projects, and **Export CSV** for a spreadsheet of what's on screen.
+- **Before you go to site**, open Site mode once with signal. When it says *Ready to open without signal*, you can close it and open it again anywhere. Add it to your home screen to find it quickly.
+- Everything is saved as you type, so a flat battery won't lose it. Unfinished ones wait under **Not finished**.
+- When you're back in signal, open Site mode or the dashboard on the same phone and check that **Waiting to send** is empty. Until then, it's only on your phone.
 
-## Approval limits for variations
+## Contractor portal
 
-Your admin can now set the value of variation each person can approve. When you press **Request approval**, the right person for that value is already chosen, and only people who can approve it are listed.
+Contractors can now have one sign-in for all their projects with GVW. They see the RFIs and defects you share with them, reply with files, mark work done, and follow their payment claims.
 
-![The Request approval box with a person already chosen and a note that only people whose limit covers the value are listed](approval-limit-request.webp)
+To share an RFI or defect, edit it and choose the contractor under **Show in contractor portal**. The choice appears once your admin has set that contractor up for the project.
 
-If a variation's value changes while it's waiting, the person approving it sees the new value before they decide.
+![The Edit Defect form with Example Civil chosen under Show in contractor portal](contractor-portal-field.webp)
+
+They never see notes, comments, budgets or anything you haven't shared. Their reply arrives as a comment and notifies the project manager. For a one-off, you can still send a link with **Share with a contractor**.
+
+## Photos on defects
+
+Open a defect to add **Photos and files** to it. Contractors see them with the defect, and photos they send back are kept there too.

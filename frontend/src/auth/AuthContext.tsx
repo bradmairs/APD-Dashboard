@@ -1,4 +1,5 @@
 import { clearBatchCache } from "../batch";
+import { forgetSite } from "../site/store";
 import {
   createContext,
   ReactNode,
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     await apiLogout();
     clearBatchCache();
+    forgetSite();
     try {
       sessionStorage.removeItem("apd.sinceVisit");
       sessionStorage.removeItem("apd.sinceVisitDismissed");

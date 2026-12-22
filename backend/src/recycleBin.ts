@@ -49,7 +49,7 @@ const NOUNS: Record<string, string> = {
 export const nounFor = (model: string) => NOUNS[model] ?? model;
 
 const LABEL_FIELDS = [
-  "title", "taskActivity", "subject", "name", "originalName", "label", "companyName", "partyName", "tendererName", "personName",
+  "title", "taskActivity", "subject", "name", "originalName", "label", "companyName", "partyName", "company", "tendererName", "personName",
   "revieweeName", "claimNumber", "inspectionType", "topic", "parameter", "location", "deliverable", "landowner", "reference",
   "description",
 ];

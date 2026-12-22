@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { DemoContext, activity, at, cashFlow, day, endorsedGateway, milestones, monthlyReports, pdfAttachment, siteVisit, sizing, trackerDocs } from "./builders";
 import { demoPhotoPng, writeDemoFile } from "./files";
@@ -260,6 +261,23 @@ export async function buildNorthvale(c: DemoContext) {
     { ...P, title: "Honeycombing on clarifier wall (east)", location: "Clarifier 1", category: "Concrete", assignedTo: "Example Civil", dueDate: day(now, 14), status: "OPEN", dateRaised: day(now, -24), raisedById: pm.id, raisedByName: pm.name },
     { ...P, title: "Missing kick plate on walkway", location: "Clarifier 1 bridge", category: "Safety", assignedTo: "Example Civil", status: "RECTIFIED", dateRaised: day(now, -24), raisedById: pm.id, raisedByName: pm.name },
   ] });
+  // The builder's portal account (contractor@example.com, the demo password),
+  // with two RFIs and both defects shared.
+  const contractor = await prisma.contractorAccount.upsert({
+    where: { email: "contractor@example.com" },
+    update: {},
+    create: { company: "Example Civil", contactName: "T. Morgan", email: "contractor@example.com", passwordHash: await bcrypt.hash("ChangeMe123!", 10), isDemo: true, createdByName: pm.name },
+  });
+  await prisma.contractorAccess.create({ data: { contractorId: contractor.id, contractId: builder.id } });
+  await prisma.rfi.updateMany({ where: { ...P, rfiNumber: "RFI-023" }, data: { contractorId: contractor.id } });
+  await prisma.rfi.create({
+    data: { ...P, rfiNumber: "RFI-026", subject: "Crane access for blower lift", question: "Please confirm the crane size and set-up area for the blower lift, and the hours River Road needs to be closed.", raisedTo: "Example Civil", contractorId: contractor.id, status: "OPEN", dateRaised: day(now, -2), dateRequired: day(now, 7), raisedById: pm.id, raisedByName: pm.name },
+  });
+  await prisma.defectItem.updateMany({ where: { ...P, assignedTo: "Example Civil" }, data: { contractorId: contractor.id } });
+  const wall = await prisma.defectItem.findFirst({ where: { ...P, title: { startsWith: "Honeycombing" } } });
+  await prisma.attachment.create({
+    data: { ...P, ...writeDemoFile(p.id, ".png", demoPhotoPng(47)), originalName: "Clarifier wall east.png", mimeType: "image/png", defectId: wall!.id, uploadedById: pm.id, uploadedByName: pm.name },
+  });
   await prisma.checklistItem.createMany({ data: [
     { ...P, phase: "COMMISSIONING", title: "Blower FAT witnessed", responsible: pm.name, dueDate: day(now, 30), status: "NOT_STARTED", createdById: pm.id, createdByName: pm.name },
     { ...P, phase: "COMMISSIONING", title: "SCADA point-to-point checks", responsible: "Apex Automation", dueDate: day(now, 120), status: "NOT_STARTED", createdById: pm.id, createdByName: pm.name },

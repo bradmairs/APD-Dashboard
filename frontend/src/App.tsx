@@ -8,6 +8,7 @@ import { ConfirmProvider } from "./confirm/ConfirmContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 import EditClashDialog from "./components/EditClashDialog";
 import SessionEndedBar from "./components/SessionEndedBar";
+import SiteSync from "./site/SiteSync";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import AdminRoute from "./auth/AdminRoute";
 import LoginPage from "./pages/LoginPage";
@@ -22,6 +23,11 @@ const ProjectSummaryPage = lazy(() => import("./pages/ProjectSummaryPage"));
 const CapitalWorksPage = lazy(() => import("./pages/CapitalWorksPage"));
 const AdminSettingsPage = lazy(() => import("./pages/AdminSettingsPage"));
 const SharedRecordPage = lazy(() => import("./pages/SharedRecordPage"));
+const ContractorPortalPage = lazy(() => import("./contractor/PortalPages").then((m) => ({ default: m.ContractorPortalPage })));
+const ContractorRecordPage = lazy(() => import("./contractor/PortalPages").then((m) => ({ default: m.ContractorRecordPage })));
+const ContractorSetupPage = lazy(() => import("./contractor/PortalPages").then((m) => ({ default: m.ContractorSetupPage })));
+const AdminContractorsPage = lazy(() => import("./contractor/AdminContractorsPage"));
+const SitePage = lazy(() => import("./site/SitePage"));
 const ApprovalsPage = lazy(() => import("./pages/ApprovalsPage"));
 const GatewayChecklistsPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.GatewayChecklistsPage })));
 const AuditingChecklistPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.AuditingChecklistPage })));
@@ -63,6 +69,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <SiteSync />
         <UndoToastProvider>
           <ConfirmProvider>
             <ScrollToTop />
@@ -73,6 +80,12 @@ export default function App() {
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/share/:token" element={<SharedRecordPage />} />
+                <Route path="/contractor" element={<ContractorPortalPage />} />
+                <Route path="/contractor/setup/:token" element={<ContractorSetupPage />} />
+                <Route path="/contractor/:type/:id" element={<ContractorRecordPage />} />
+                {/* Site mode checks the sign-in itself: it has to open without signal. */}
+                <Route path="/site" element={<SitePage />} />
+                <Route path="/admin/contractors" element={<AdminRoute><AdminContractorsPage /></AdminRoute>} />
                 <Route path="/" element={<Protected><DashboardPage /></Protected>} />
                 <Route
                   path="/projects/:id"
