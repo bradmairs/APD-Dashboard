@@ -473,24 +473,6 @@ export type ActionItemInput = Omit<
   | "project"
 >;
 
-export interface SuggestedAction {
-  title: string;
-  ownerName: string | null;
-  dueDateHint: string | null;
-}
-
-// What the AI transcript-to-minutes endpoint returns — a draft to review
-// and edit before it's saved as a real MeetingMinutes record, using the
-// same SuggestedAction shape the existing extract-actions feature returns.
-export interface MeetingMinutesDraft {
-  title: string | null;
-  meetingType: string | null;
-  summary: string | null;
-  attendees: string | null;
-  notes: string | null;
-  actions: SuggestedAction[];
-}
-
 export interface Stakeholder {
   id: string;
   projectId: string;
@@ -1330,17 +1312,24 @@ export interface TenderSubmissionInput {
   notes: string | null;
 }
 
-// Returned with a Word (.docx) file attached to a meeting: the project
-// manager's actions read from the document's action table, for them to
-// confirm before anything is added.
+// Returned with minutes (Word or PDF) attached to a meeting: the actions
+// and decisions in the document, compared with what's on the project, to
+// confirm before anything is added or changed.
+export type ActionDestination = "task" | "action" | "decision";
+
 export interface ActionCandidate {
   action: string;
   ownerInMinutes: string;
+  // The same people by full name, where the attendees show who they are.
+  owner: string;
   dueText: string;
   dueDate: string | null;
-  // The project manager's own actions go to Tasks; others' to Actions & Decisions.
-  destination?: "task" | "action";
-  state: "new" | "duplicate" | "closed";
+  // The project manager's own go to Tasks, others' to Actions & Decisions.
+  destination: ActionDestination;
+  state: "new" | "update" | "duplicate" | "closed";
+  // What it repeats on the project, and what the minutes change about it.
+  existing?: { kind: "task" | "action"; id: string; title: string; status: string; dueDate: string | null };
+  changes?: { status?: "IN_PROGRESS" | "DONE"; dueDate?: string };
 }
 
 export interface ActionImportPreview {
@@ -1348,7 +1337,33 @@ export interface ActionImportPreview {
   fileName: string;
   found: number;
   candidates: ActionCandidate[];
-  skippedOthers: number;
+}
+
+// One ticked item sent back to be added, or to update what it repeats.
+export interface ActionImportItem {
+  action: string;
+  owner: string;
+  dueText: string;
+  dueDate: string | null;
+  destination: ActionDestination;
+  closed: boolean;
+  update?: { kind: "task" | "action"; id: string; status?: "IN_PROGRESS" | "DONE"; dueDate?: string };
+}
+
+// What was read from a minutes document to fill in the New Meeting form.
+export interface MinutesDocumentRead {
+  details: {
+    title: string | null;
+    meetingDate: string | null;
+    meetingType: string | null;
+    location: string | null;
+    attendees: string | null;
+    nextMeetingDate: string | null;
+    summary: string | null;
+    notes: string | null;
+  };
+  actions: number;
+  decisions: number;
 }
 
 export type AttachmentUploadResult = Attachment & {

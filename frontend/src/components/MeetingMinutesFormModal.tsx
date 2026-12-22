@@ -1,43 +1,19 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import RichTextArea from "./RichTextArea";
-import {
-  ActionItemInput,
-  MeetingMinutes,
-  MeetingMinutesDraft,
-  MeetingMinutesInput,
-  SuggestedAction,
-  TaskInput,
-} from "../types";
-import { useAuth } from "../auth/AuthContext";
-import {
-  SuggestionDestination,
-  defaultDestinations,
-  meetingLabel,
-  suggestionToAction,
-  suggestionToTask,
-} from "../meetingActionRouting";
-import SuggestedActionList from "./SuggestedActionList";
+import { MeetingMinutes, MeetingMinutesInput, MinutesDocumentRead } from "../types";
 import DateInput from "./DateInput";
 
 interface Props {
-  projectName: string;
-  projectManager?: string | null;
   meeting: MeetingMinutes | null;
   onClose: () => void;
   onSave: (data: Partial<MeetingMinutesInput>) => Promise<MeetingMinutes>;
-  onGenerateDraft: (input: {
-    text?: string;
-    file?: File;
-    onProgress?: (message: string) => void;
-  }) => Promise<MeetingMinutesDraft>;
-  onCreateAction: (data: Partial<ActionItemInput>) => Promise<void>;
-  onCreateTask: (data: Partial<TaskInput>) => Promise<void>;
+  // Reads a Word or PDF minutes document, to fill in the form from it.
+  onReadDocument: (file: File) => Promise<MinutesDocumentRead>;
   onUploadAttachment: (meetingId: string, file: File) => Promise<unknown>;
 }
 
 // The Type dropdown's options. Anything else can still be typed in via
-// "Other", and a meeting saved with a type not in this list (typed in, or
-// suggested by the AI draft) shows as that custom type.
+// "Other", and a meeting saved with a type not in this list shows as that custom type.
 const MEETING_TYPES = [
   "General Meeting",
   "Progress Meeting",
@@ -69,20 +45,16 @@ function toDateInputValue(value: string | null): string {
 }
 
 export default function MeetingMinutesFormModal({
-  projectName,
-  projectManager,
   meeting,
   onClose,
   onSave,
-  onGenerateDraft,
-  onCreateAction,
-  onCreateTask,
+  onReadDocument,
   onUploadAttachment,
 }: Props) {
-  const { user } = useAuth();
-  const [meetingDate, setMeetingDate] = useState(
-    toDateInputValue(meeting?.meetingDate ?? null) || new Date().toISOString().substring(0, 10)
+  const [startDate] = useState(
+    () => toDateInputValue(meeting?.meetingDate ?? null) || new Date().toISOString().substring(0, 10)
   );
+  const [meetingDate, setMeetingDate] = useState(startDate);
   const [title, setTitle] = useState(meeting?.title ?? "");
   const [meetingType, setMeetingType] = useState(meeting?.meetingType ?? "");
   // True when the type isn't one of MEETING_TYPES, so it's typed in instead.
@@ -100,60 +72,70 @@ export default function MeetingMinutesFormModal({
   const [error, setError] = useState<string | null>(null);
   const [minutesFile, setMinutesFile] = useState<File | null>(null);
 
-  // Generate-from-transcript state — kept separate from the form fields
-  // above so a generated draft is a proposal the PM reviews (and the
-  // fields above stay editable afterwards), not something applied blindly.
-  const [showTranscript, setShowTranscript] = useState(false);
-  const [transcriptText, setTranscriptText] = useState("");
-  const [transcriptFile, setTranscriptFile] = useState<File | null>(null);
-  const [generating, setGenerating] = useState(false);
-  const [generateError, setGenerateError] = useState<string | null>(null);
-  const [generateProgress, setGenerateProgress] = useState<string | null>(null);
-  const [draftActions, setDraftActions] = useState<SuggestedAction[] | null>(null);
-  const [selectedActions, setSelectedActions] = useState<Set<number>>(new Set());
-  const [actionDestinations, setActionDestinations] = useState<SuggestionDestination[]>([]);
-  const [wasGenerated, setWasGenerated] = useState(false);
+  // The fields as they are when the document has been read, not when it was chosen.
+  const now = useRef({ title, meetingDate, meetingType, location, attendees, summary, nextMeetingDate, notes });
+  now.current = { title, meetingDate, meetingType, location, attendees, summary, nextMeetingDate, notes };
+  // What the chosen document filled in, so a second document (or the wrong
+  // one, swapped) replaces that but never something typed.
+  const filled = useRef<Partial<Record<keyof typeof now.current, string>>>({});
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const latestFile = useRef<File | null>(null);
 
-  async function handleGenerate() {
-    if (!transcriptText.trim() && !transcriptFile) {
-      setGenerateError("Paste a transcript or choose a file/photo first");
-      return;
-    }
-    setGenerating(true);
-    setGenerateError(null);
+  // Fills in whatever is still blank from the minutes document.
+  async function chooseFile(file: File | null) {
+    setMinutesFile(file);
+    latestFile.current = file;
+    setReadNote(null);
+    if (!file || !/\.(docx|pdf)$/i.test(file.name)) return;
+    setReading(true);
     try {
-      const draft = await onGenerateDraft({
-        text: transcriptText.trim() || undefined,
-        file: transcriptFile ?? undefined,
-        onProgress: setGenerateProgress,
+      const { details, actions, decisions } = await onReadDocument(file);
+      if (latestFile.current !== file) return;
+      const names: string[] = [];
+      const fill = (name: string, field: keyof typeof now.current, found: string | null, set: (v: string) => void, blank = "") => {
+        const current = now.current[field];
+        const untouched = current === blank || current === filled.current[field];
+        if (!untouched || current === (found ?? blank)) return;
+        // Nothing in this document: don't leave the last one's details behind.
+        set(found ?? blank);
+        if (!found) return;
+        filled.current[field] = found;
+        names.push(name);
+      };
+      fill("title", "title", details.title, setTitle);
+      // A new meeting starts on today's date, which counts as blank.
+      if (!meeting) fill("date", "meetingDate", details.meetingDate, setMeetingDate, startDate);
+      fill("type", "meetingType", details.meetingType, (v) => {
+        setMeetingType(v);
+        setCustomMeetingType(!!v && !MEETING_TYPES.includes(v));
       });
-      if (draft.title && !title.trim()) setTitle(draft.title);
-      if (draft.meetingType) {
-        setMeetingType(draft.meetingType);
-        setCustomMeetingType(!MEETING_TYPES.includes(draft.meetingType));
-      }
-      if (draft.attendees) setAttendees(draft.attendees);
-      if (draft.summary) setSummary(draft.summary);
-      if (draft.notes) setNotes(draft.notes);
-      setDraftActions(draft.actions);
-      setSelectedActions(new Set(draft.actions.map((_, i) => i)));
-      setActionDestinations(defaultDestinations(draft.actions, projectManager || user?.name));
-      setWasGenerated(true);
+      fill("location", "location", details.location, setLocation);
+      fill("attendees", "attendees", details.attendees, setAttendees);
+      fill("summary", "summary", details.summary, setSummary);
+      fill("next meeting date", "nextMeetingDate", details.nextMeetingDate, setNextMeetingDate);
+      fill("notes", "notes", details.notes, setNotes);
+      const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+      const counts = [actions && plural(actions, "action"), decisions && plural(decisions, "decision")].filter(Boolean).join(" and ");
+      setReadNote({
+        ok: names.length > 0 || !!counts,
+        text: [
+          names.length
+            ? `Filled in the ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ` : ""}${names[names.length - 1]}. Check them before saving.`
+            : meeting
+              ? "Nothing new to fill in: what you've already entered is kept."
+              : "Couldn't pick out the details from this document, so fill them in below.",
+          counts ? `Found ${counts} to check after you save.` : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      });
     } catch (err) {
-      setGenerateError(err instanceof Error ? err.message : "Failed to generate from transcript");
+      if (latestFile.current !== file) return;
+      setReadNote({ ok: false, text: err instanceof Error ? err.message : "Couldn't read this document" });
     } finally {
-      setGenerating(false);
-      setGenerateProgress(null);
+      if (latestFile.current === file) setReading(false);
     }
-  }
-
-  function toggleSelectedAction(i: number) {
-    setSelectedActions((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -174,46 +156,6 @@ export default function MeetingMinutesFormModal({
 
       if (minutesFile) {
         await onUploadAttachment(saved.id, minutesFile);
-      }
-
-      const chosenIndexes = (draftActions ?? [])
-        .map((_, i) => i)
-        .filter((i) => selectedActions.has(i));
-      const chosenActions = chosenIndexes.map((i) => draftActions![i]);
-
-      for (const i of chosenIndexes) {
-        const action = draftActions![i];
-        if (actionDestinations[i] === "TASK") {
-          await onCreateTask(suggestionToTask(action, saved.id, meetingLabel(saved)));
-        } else {
-          await onCreateAction(suggestionToAction(action, saved.id, saved.meetingDate));
-        }
-      }
-
-      // The one-click "transcript in, saved minutes out" flow: when this
-      // record came from a generated draft, also build a PDF summary of
-      // the (possibly hand-edited) final content and attach it to the
-      // meeting, so there's a shareable document alongside the structured
-      // fields without a separate export step.
-      if (wasGenerated) {
-        // Loaded only when needed: the PDF library is large.
-        const { buildMeetingMinutesPdf } = await import("../meetingMinutesPdf");
-        const pdfBlob = buildMeetingMinutesPdf(projectName, {
-          title: title.trim() || null,
-          meetingDate: saved.meetingDate,
-          meetingType: meetingType || null,
-          location: location || null,
-          attendees: attendees || null,
-          summary: summary || null,
-          notes: notes || null,
-          actions: chosenActions,
-        });
-        const pdfFile = new File(
-          [pdfBlob],
-          `meeting-minutes-${saved.meetingDate.slice(0, 10)}.pdf`,
-          { type: "application/pdf" }
-        );
-        await onUploadAttachment(saved.id, pdfFile);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save meeting minutes");
@@ -243,89 +185,29 @@ export default function MeetingMinutesFormModal({
             <input
               type="file"
               accept=".pdf,.doc,.docx"
-              onChange={(e) => setMinutesFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => void chooseFile(e.target.files?.[0] ?? null)}
               className="w-full text-sm text-slate-700 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-sm file:bg-slate-100 dark:file:bg-slate-700 file:text-slate-700 dark:file:text-slate-300"
             />
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Optional — attach an existing signed minutes document. For a Word (.docx) file, the
-              project manager's actions in its action table are listed for you to tick and add. You
-              can also attach files (or more than one) after saving, from the meeting's
-              Attachments section.
-            </p>
-          </div>
-
-          {!meeting && (
-            <div className="border border-dashed border-slate-300 dark:border-slate-600 rounded p-3">
-              <button
-                type="button"
-                onClick={() => setShowTranscript((s) => !s)}
-                className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+            {reading || readNote ? (
+              <p
+                role="status"
+                className={`text-xs mt-2 rounded p-2 ${
+                  reading
+                    ? "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    : readNote!.ok
+                      ? "bg-green-50 dark:bg-green-900/30 text-green-800 dark:text-green-300"
+                      : "bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300"
+                }`}
               >
-                {showTranscript ? "− Hide" : "+ Generate from Transcript (AI)"}
-              </button>
-
-              {showTranscript && (
-                <div className="mt-3 space-y-2">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Paste a transcript, or upload a .txt/.docx/.pdf file or a photo of handwritten
-                    notes — the fields below and a suggested action list will be filled in for
-                    you to review before saving. Saving will also attach a PDF summary to this
-                    meeting.
-                  </p>
-                  <textarea
-                    value={transcriptText}
-                    onChange={(e) => setTranscriptText(e.target.value)}
-                    rows={4}
-                    placeholder="Paste transcript text here…"
-                    className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
-                  />
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <input
-                      type="file"
-                      accept=".txt,.docx,.pdf,.png,.jpg,.jpeg"
-                      onChange={(e) => setTranscriptFile(e.target.files?.[0] ?? null)}
-                      className="text-xs text-slate-700 dark:text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-slate-100 dark:file:bg-slate-700 file:text-slate-700 dark:file:text-slate-300"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleGenerate}
-                      disabled={generating}
-                      className="text-xs px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 shrink-0 ml-auto"
-                    >
-                      {generating ? "Generating…" : "Generate"}
-                    </button>
-                  </div>
-
-                  {generating && generateProgress && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{generateProgress}</p>
-                  )}
-
-                  {generateError && (
-                    <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-xs rounded p-2">
-                      {generateError}
-                    </div>
-                  )}
-
-                  {draftActions && draftActions.length > 0 && (
-                    <div className="border border-slate-200 dark:border-slate-600 rounded p-2 space-y-1.5">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                        Suggested actions (added when you save)
-                      </div>
-                      <SuggestedActionList
-                        suggestions={draftActions}
-                        selected={selectedActions}
-                        destinations={actionDestinations}
-                        onToggleSelected={toggleSelectedAction}
-                        onChangeDestination={(i, d) =>
-                          setActionDestinations((prev) => prev.map((v, j) => (j === i ? d : v)))
-                        }
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                {reading ? "Reading the document…" : readNote!.text}
+              </p>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Optional. Choose a Word (.docx) or PDF file first and the form below is filled in from it.
+                Its actions and decisions are listed for you to check after you save.
+              </p>
+            )}
+          </div>
 
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -456,7 +338,7 @@ export default function MeetingMinutesFormModal({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || reading}
               className="px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save"}

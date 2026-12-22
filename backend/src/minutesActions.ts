@@ -1,135 +1,10 @@
-// Reads the action table out of a Word meeting-minutes document — no AI.
-//
-// Minutes come in many layouts, but the actions are almost always in a
-// table whose header row names an action column and an owner column, e.g.
-// "No. | Action | Owner | Due | Status" or "Item | Action Required |
-// Responsible | By When". mammoth turns the .docx into simple HTML that
-// keeps those tables, so this finds every table with such a header and
-// reads its rows. Narrative "Brad will…" sentences are deliberately not
-// guessed at: only tabled actions are imported.
+// The rules for reading people, dates and statuses in meeting minutes — no
+// AI. minutesReader.ts finds the actions, decisions and details in the
+// document and uses these to understand them.
 
-export interface ActionRow {
-  action: string;
-  owner: string;
-  due: string;
-  status: string;
-}
+// ---- Owners ------------------------------------------------------------------
 
-// ---- HTML tables -----------------------------------------------------------
-
-function decodeEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&amp;/g, "&");
-}
-
-// A cell's text: paragraphs and line breaks become newlines, tags dropped.
-function cellText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|li|h\d)>/gi, "\n")
-      .replace(/<[^>]+>/g, "")
-  )
-    .split("\n")
-    .map((l) => l.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join("\n");
-}
-
-// Top-level tables as rows of cell text. Tables nested inside a cell are
-// left to their own pass (a nested table's rows aren't the outer table's).
-export function parseTables(html: string): string[][][] {
-  const tables: string[][][] = [];
-  const tagRe = /<(\/?)(table|tr|td|th)\b[^>]*>/gi;
-  type Frame = { rows: string[][]; row: string[] | null; cellStart: number; cellDepth: number };
-  const stack: Frame[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = tagRe.exec(html))) {
-    const closing = m[1] === "/";
-    const tag = m[2].toLowerCase();
-    const top = stack[stack.length - 1];
-    if (tag === "table") {
-      if (!closing) stack.push({ rows: [], row: null, cellStart: -1, cellDepth: 0 });
-      else if (top) {
-        stack.pop();
-        tables.push(top.rows);
-      }
-      continue;
-    }
-    if (!top) continue;
-    if (tag === "tr") {
-      if (!closing) top.row = [];
-      else if (top.row) {
-        top.rows.push(top.row);
-        top.row = null;
-      }
-    } else if (!closing) {
-      top.cellStart = tagRe.lastIndex;
-    } else if (top.row && top.cellStart >= 0) {
-      top.row.push(cellText(html.slice(top.cellStart, m.index)));
-      top.cellStart = -1;
-    }
-  }
-  return tables;
-}
-
-// ---- Finding the action table ---------------------------------------------
-
-const ACTION_HEADER = /^(actions?|action items?|action required|actions? required|tasks?|description|item|details|actions? \/ decisions?)$/;
-const OWNER_HEADER = /^(owner|owners|responsible|responsibility|resp\.?|who|by whom|assigned( to)?|action (by|owner|officer)|person responsible|lead)$/;
-const DUE_HEADER = /^(due|due date|date due|by when|when|target( date)?|deadline|timing|completion date|date)$/;
-const STATUS_HEADER = /^(status|state|progress|complete|open\s*\/\s*closed)$/;
-
-function normHeader(text: string): string {
-  return text.toLowerCase().replace(/[:*]/g, "").replace(/\s+/g, " ").trim();
-}
-
-// The action rows of every table that has both an action and an owner
-// column (header row: the first row whose cells name both).
-export function extractActionRows(html: string): ActionRow[] {
-  const rows: ActionRow[] = [];
-  for (const table of parseTables(html)) {
-    const headerIndex = table.findIndex(
-      (r) => r.some((c) => ACTION_HEADER.test(normHeader(c))) && r.some((c) => OWNER_HEADER.test(normHeader(c)))
-    );
-    if (headerIndex < 0) continue;
-    const header = table[headerIndex].map(normHeader);
-    // Prefer an "Action…" column, then Task/Description/Details, and only
-    // then "Item" — which is often just the numbering column.
-    const actionCol = [
-      (h: string) => /^action/.test(h) && !OWNER_HEADER.test(h),
-      (h: string) => /^(tasks?|description|details)$/.test(h),
-      (h: string) => ACTION_HEADER.test(h),
-    ]
-      .map((test) => header.findIndex(test))
-      .find((i) => i >= 0) ?? -1;
-    const ownerCol = header.findIndex((h) => OWNER_HEADER.test(h));
-    const dueCol = header.findIndex((h) => DUE_HEADER.test(h));
-    const statusCol = header.findIndex((h) => STATUS_HEADER.test(h));
-    if (actionCol < 0 || ownerCol < 0) continue;
-    for (const r of table.slice(headerIndex + 1)) {
-      const action = (r[actionCol] ?? "").trim();
-      if (!action) continue;
-      rows.push({
-        action,
-        owner: (r[ownerCol] ?? "").trim(),
-        due: dueCol >= 0 ? (r[dueCol] ?? "").trim() : "",
-        status: statusCol >= 0 ? (r[statusCol] ?? "").trim() : "",
-      });
-    }
-  }
-  return rows;
-}
-
-// ---- Matching the owner to the project manager -----------------------------
-
-function normName(text: string): string {
+export function normName(text: string): string {
   return text
     .toLowerCase()
     .replace(/\([^)]*\)/g, " ") // "Brad Mairs (CMP)"
@@ -139,9 +14,10 @@ function normName(text: string): string {
 }
 
 // An owner cell can name several people: "Brad / Lachlan", "BM, JE".
-function ownerParts(owner: string): string[] {
+export function ownerParts(owner: string): string[] {
   return owner
-    .split(/[,;/&+\n]|\band\b/i)
+    .replace(/\([^)]*\)/g, " ")
+    .split(/[,;/&+\n]|\b(?:and|with)\b/i)
     .map(normName)
     .filter(Boolean);
 }
@@ -193,27 +69,13 @@ export function ownerMatches(owner: string, managerNames: string[], allOwners: s
 
 // ---- Due dates ----------------------------------------------------------------
 
-const MONTHS: Record<string, number> = {
-  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11,
-};
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const DAY_MS = 86_400_000;
 
-// "5 Nov 2026", "5 November 2026", "05/11/2026" (Australian day/month),
-// "5/11/26", "2026-11-05". Anything else ("TBC", "ASAP", "Ongoing") is no
-// due date.
-export function parseDueDate(text: string): Date | null {
-  const t = text.trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, "$1");
-  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
-  if (m) return utc(+m[1], +m[2] - 1, +m[3]);
-  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b/.exec(t);
-  if (m) return utc(year(+m[3]), +m[2] - 1, +m[1]);
-  m = /^(?:[a-z]+,?\s+)?(\d{1,2})\s+([a-z]{3,9})\.?,?\s+(\d{2,4})\b/.exec(t);
-  if (m && MONTHS[m[2].slice(0, 4)] !== undefined) return utc(year(+m[3]), MONTHS[m[2].slice(0, 4)], +m[1]);
-  if (m && MONTHS[m[2].slice(0, 3)] !== undefined) return utc(year(+m[3]), MONTHS[m[2].slice(0, 3)], +m[1]);
-  return null;
-}
-
-function year(y: number): number {
-  return y < 100 ? 2000 + y : y;
+// What a date without a year, or "Friday", is counted from.
+export interface DateContext {
+  meetingDate?: Date | null;
+  nextMeetingDate?: Date | null;
 }
 
 function utc(y: number, monthIndex: number, d: number): Date | null {
@@ -221,8 +83,140 @@ function utc(y: number, monthIndex: number, d: number): Date | null {
   return date.getUTCMonth() === monthIndex && date.getUTCDate() === d ? date : null;
 }
 
-const CLOSED_STATUS = /^(closed|complete|completed|done|finished|n\/?a)$/i;
+const year = (y: number) => (y < 100 ? 2000 + y : y);
+
+function month(word: string): number {
+  const full = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  const w = word.toLowerCase();
+  if (w.length < 3) return -1;
+  return full.findIndex((m) => m.startsWith(w) || (w === "sept" && m === "september"));
+}
+
+// "5 Nov" in minutes of a meeting on 20 October 2026 is 5 November 2026;
+// "10 Jan" is January 2027. A little before the meeting is an overdue
+// action, not next year's.
+function withoutYear(monthIndex: number, d: number, from?: Date | null): Date | null {
+  if (!from) return null;
+  const thisYear = utc(from.getUTCFullYear(), monthIndex, d);
+  if (!thisYear) return null;
+  const days = (thisYear.getTime() - from.getTime()) / DAY_MS;
+  if (days < -120) return utc(from.getUTCFullYear() + 1, monthIndex, d);
+  if (days > 245) return utc(from.getUTCFullYear() - 1, monthIndex, d);
+  return thisYear;
+}
+
+// "5 Nov 2026", "5 November 2026", "November 5, 2026", "05/11/2026"
+// (Australian day/month), "5/11/26", "2026-11-05"; and, counted from the
+// meeting, "5 Nov", "5/11", "Friday", "end of November", "next meeting",
+// "2 weeks". Anything else ("TBC", "ASAP", "Ongoing") is no due date.
+export function parseDueDate(text: string, context: DateContext = {}): Date | null {
+  // A date that was moved is often written under the old one: the last counts.
+  const lines = text.split("\n").filter((l) => l.trim());
+  if (lines.length > 1) {
+    for (const l of lines.reverse()) {
+      const date = parseDueDate(l, context);
+      if (date) return date;
+    }
+    return parseDueDate(lines.join(" "), context);
+  }
+  const from = context.meetingDate ?? null;
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/(\d)(st|nd|rd|th)\b/g, "$1")
+    .replace(/^(?:due|required|complete|completed)?\s*(?:by|before|on|no later than|cob|close of business)?\s*:?\s*(?:cob\s+)?/, "")
+    .replace(/[.;,]+$/, "");
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  if (m) return utc(+m[1], +m[2] - 1, +m[3]);
+  // The weekday in front of a date adds nothing.
+  const d = t.replace(/^(?:mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?|sun)(?:day)?\.?,?\s+(?=\d)/, "");
+  m = /^(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4}|\d{2})\b/.exec(d);
+  if (m) return utc(year(+m[3]), +m[2] - 1, +m[1]);
+  m = /^(\d{1,2})[\s-]*(?:of\s+)?([a-z]{3,9})\.?,?[\s-]*(\d{4}|\d{2})\b(?!\s*(?::|am|pm))/.exec(d);
+  if (m && month(m[2]) >= 0) return utc(year(+m[3]), month(m[2]), +m[1]);
+  m = /^([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b/.exec(d);
+  if (m && month(m[1]) >= 0) return utc(+m[3], month(m[1]), +m[2]);
+  m = /^(\d{1,2})[\s-]*(?:of\s+)?([a-z]{3,9})\b/.exec(d);
+  if (m && month(m[2]) >= 0) return withoutYear(month(m[2]), +m[1], from);
+  m = /^(\d{1,2})\/(\d{1,2})$/.exec(d);
+  if (m) return withoutYear(+m[2] - 1, +m[1], from);
+
+  m = /^(?:the\s+)?(?:end|late)\s+(?:of\s+)?([a-z]{3,9})(?:\s+(\d{4}))?$/.exec(d) ?? /^([a-z]{3,9})\s+(\d{4})$/.exec(d);
+  if (m && month(m[1]) >= 0) {
+    const last = (y: number) => new Date(Date.UTC(y, month(m![1]) + 1, 0));
+    if (m[2]) return last(+m[2]);
+    if (!from) return null;
+    const end = last(from.getUTCFullYear());
+    return end.getTime() < from.getTime() ? last(from.getUTCFullYear() + 1) : end;
+  }
+  if (/^(?:the\s+)?next\s+(?:\w+\s+)?meeting$/.test(d)) return context.nextMeetingDate ?? null;
+  if (!from) return null;
+  const after = (days: number) => new Date(from.getTime() + days * DAY_MS);
+  if (/^tomorrow$/.test(d)) return after(1);
+  if (/^(?:eom|end\s+of\s+(?:the\s+|this\s+)?month)$/.test(d)) {
+    return new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 0));
+  }
+  if (/^(?:eow|end\s+of\s+(?:the\s+|this\s+)?week)$/.test(d)) return after((5 - from.getUTCDay() + 7) % 7);
+  if (/^next\s+week$/.test(d)) return after(((5 - from.getUTCDay() + 7) % 7) + 7);
+  m = /^(?:in\s+|within\s+)?(\d{1,2}|one|two|three|four)\s+(day|week|month)s?(?:\s+time)?$/.exec(d);
+  if (m) {
+    const n = { one: 1, two: 2, three: 3, four: 4 }[m[1]] ?? +m[1];
+    if (m[2] !== "month") return after(n * (m[2] === "week" ? 7 : 1));
+    const date = new Date(from);
+    date.setUTCMonth(date.getUTCMonth() + n);
+    return date;
+  }
+  m = /^(?:this\s+|next\s+)?(mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday|s|r|rs)?$/.exec(d);
+  if (m) return after((WEEKDAYS.indexOf(m[1]) - from.getUTCDay() + 7) % 7 || 7);
+  return null;
+}
+
+// ---- Statuses ------------------------------------------------------------------
+
+const CLOSED_STATUS = /^(closed|complete|completed|done|finished|resolved|cancelled|superseded|100\s*%|n\/?a)(?![a-z])/i;
+const STARTED_STATUS = /^(in[\s-]progress|on[\s-]?going|under\s?way|started|commenced|partial)/i;
 
 export function isClosedStatus(status: string): boolean {
   return CLOSED_STATUS.test(status.trim());
+}
+
+export function isStartedStatus(status: string): boolean {
+  return STARTED_STATUS.test(status.trim());
+}
+
+// ---- The same action, in other words -------------------------------------------
+
+const STOPWORDS = new Set(["the", "and", "for", "with", "from", "that", "this", "into", "about", "then", "will", "all", "any", "are", "has", "have"]);
+const SYNONYMS: Record<string, string> = {
+  issue: "send", email: "send", forward: "send", submit: "send", provide: "send",
+  phone: "call", ring: "call", contact: "call",
+  finalize: "finalise", organize: "organise", arrange: "organise",
+};
+
+function words(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((w) => (w.length > 2 || /\d/.test(w)) && !STOPWORDS.has(w))
+      .map((w) => (/\d/.test(w) ? w : SYNONYMS[w] ?? (w.length > 4 ? w.replace(/s$/, "") : w)))
+  );
+}
+
+// How alike two actions are worded, 0 to 1. Minutes repeat an open action
+// from meeting to meeting with small changes ("Issue RFI 12" / "Issue RFI 12
+// to designer"); different numbers mean different actions ("RFI 13").
+export function sameActionScore(a: string, b: string): number {
+  const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (plain(a) === plain(b)) return 1;
+  const [wa, wb] = [words(a), words(b)];
+  const numbers = (w: Set<string>) => [...w].filter((x) => /\d/.test(x)).sort().join(" ");
+  if (numbers(wa) !== numbers(wb)) return 0;
+  const small = Math.min(wa.size, wb.size);
+  if (small < 3) return 0;
+  const shared = [...wa].filter((w) => wb.has(w)).length;
+  const contained = shared / small;
+  const overall = shared / (wa.size + wb.size - shared);
+  return contained >= 0.75 && overall >= 0.5 ? (contained + overall) / 2 : 0;
 }

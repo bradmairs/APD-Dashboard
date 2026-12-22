@@ -6,6 +6,7 @@ import path from "path";
 import { describeError } from "../errors";
 import { PROJECT_FIELDS, ProjectData, hasText, pickFields } from "../requestBody";
 import { ActionImportPreview, previewMinutesActions } from "../minutesActionImport";
+import { canReadMinutes, minutesHtml } from "../minutesReader";
 import { Router } from "express";
 import { prisma } from "../prisma";
 import sectionLocksRouter from "./sectionLocks";
@@ -257,17 +258,16 @@ router.post(
       action: `uploaded file "${attachment.originalName}"`,
     });
 
-    // A Word minutes document attached to a meeting: list the project
-    // manager's actions from its action table for them to confirm (nothing
-    // is added yet — see minutesActionImport.ts). Never fails the upload
-    // itself — a file it can't read just offers none.
+    // Minutes attached to a meeting: list the actions in them to be
+    // confirmed (nothing is added yet — see minutesActionImport.ts). Never
+    // fails the upload itself — a file it can't read just offers none.
     let actionImport: ActionImportPreview | { error: string } | undefined;
-    if (meetingMinutesId && path.extname(attachment.originalName).toLowerCase() === ".docx") {
+    if (meetingMinutesId && canReadMinutes(attachment.originalName)) {
       try {
         actionImport = await previewMinutesActions({
-          projectId: String(req.params.id),
-          filePath: req.file.path,
+          meetingId: meetingMinutesId,
           fileName: attachment.originalName,
+          html: await minutesHtml({ path: req.file.path }, attachment.originalName),
         });
       } catch (err) {
         console.error("Importing actions from minutes failed:", err);

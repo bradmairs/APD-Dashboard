@@ -134,22 +134,21 @@ export const photoUpload = multer({
   },
 });
 
-// A transcript upload (.txt/.docx/.pdf, or a photo of handwritten notes for
-// the vision model) that only exists in memory long enough to extract its
-// text — nothing is persisted to disk, unlike every other upload above.
-const TRANSCRIPT_EXTENSIONS = new Set([".txt", ".docx", ".pdf", ".png", ".jpg", ".jpeg"]);
-const MAX_TRANSCRIPT_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+// A minutes document read to fill in the New Meeting form. It is only in
+// memory long enough for that — nothing is saved to disk.
+const MINUTES_EXTENSIONS = new Set([".docx", ".pdf"]);
+const MAX_MINUTES_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
-export const transcriptUpload = multer({
+export const minutesUpload = multer({
   storage: multer.memoryStorage(),
   // Browsers send file names as UTF-8; multer assumes Latin-1 unless told,
   // which garbled names with accents or long dashes.
   defParamCharset: "utf8",
-  limits: { fileSize: MAX_TRANSCRIPT_FILE_SIZE },
+  limits: { fileSize: MAX_MINUTES_FILE_SIZE },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if (!TRANSCRIPT_EXTENSIONS.has(ext)) {
-      cb(new UploadRejectedError(`File type "${ext || "unknown"}" is not supported for transcripts`));
+    if (!MINUTES_EXTENSIONS.has(ext)) {
+      cb(new UploadRejectedError(`File type "${ext || "unknown"}" can't be read: use Word (.docx) or PDF`));
       return;
     }
     cb(null, true);

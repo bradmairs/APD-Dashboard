@@ -6,6 +6,8 @@ import {
   ArchiveLink,
   ArchiveSearchResult,
   Attachment,
+  ActionImportItem,
+  ActionImportPreview,
   AttachmentUploadResult,
   CashFlowEntry,
   CashFlowEntryInput,
@@ -38,7 +40,7 @@ import {
   UserOption,
   MeetingMinutes,
   MeetingMinutesInput,
-  MeetingMinutesDraft,
+  MinutesDocumentRead,
   Correspondence,
   CorrespondenceInput,
   Milestone,
@@ -86,7 +88,6 @@ import {
   SqeRecordInput,
   Stakeholder,
   StakeholderInput,
-  SuggestedAction,
   Subcontractor,
   SubcontractorInput,
   Task,
@@ -412,20 +413,41 @@ export function uploadAttachment(
 
 export interface MeetingActionImportResult {
   added: string[];
-  addedTasks?: string[];
-  addedActions?: string[];
+  addedTasks: string[];
+  addedActions: string[];
+  addedDecisions: string[];
+  updated: string[];
+  closed: string[];
   skippedDuplicates: number;
 }
 
 export function importMeetingActions(
   meetingId: string,
   fileName: string,
-  actions: { action: string; ownerInMinutes: string; dueText: string }[]
+  actions: ActionImportItem[]
 ): Promise<MeetingActionImportResult> {
   return fetch(`${API_BASE}/meeting-minutes/${meetingId}/import-actions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ fileName, actions }),
+  }).then((res) => handle(res));
+}
+
+// The actions in a file already on the meeting, or in its typed notes.
+export function readMeetingActions(meetingId: string, attachmentId?: string): Promise<ActionImportPreview> {
+  return fetch(`${API_BASE}/meeting-minutes/${meetingId}/read-actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ attachmentId }),
+  }).then((res) => handle(res));
+}
+
+export function readMinutesDocument(projectId: string, file: File): Promise<MinutesDocumentRead> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return fetch(`${API_BASE}/projects/${projectId}/meeting-minutes/read-document`, {
+    method: "POST",
+    body: formData,
   }).then((res) => handle(res));
 }
 
@@ -1348,47 +1370,6 @@ export function deleteMeetingMinutes(id: string): Promise<void> {
   return fetch(`${API_BASE}/meeting-minutes/${id}`, { method: "DELETE" }).then((res) =>
     handle(res)
   );
-}
-
-export function extractMeetingActions(
-  meetingId: string
-): Promise<{ actions: SuggestedAction[] }> {
-  return fetch(`${API_BASE}/meeting-minutes/${meetingId}/ai/extract-actions`, {
-    method: "POST",
-  }).then((res) => handle(res));
-}
-
-// Generation runs as a background job on the server (a long transcript takes
-// longer than a proxy will hold one request open), so this starts it and then
-// polls until it finishes — callers still just await a draft.
-export async function generateMeetingMinutesDraft(
-  projectId: string,
-  input: { text?: string; file?: File; onProgress?: (message: string) => void }
-): Promise<MeetingMinutesDraft> {
-  const formData = new FormData();
-  if (input.text) formData.append("text", input.text);
-  if (input.file) formData.append("file", input.file);
-  const base = `${API_BASE}/projects/${projectId}/meeting-minutes/ai/generate-draft`;
-  const { jobId } = await fetch(base, { method: "POST", body: formData }).then((res) =>
-    handle<{ jobId: string }>(res)
-  );
-
-  const deadline = Date.now() + 20 * 60 * 1000;
-  while (Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    const job = await fetch(`${base}/${jobId}`).then((res) =>
-      handle<{
-        status: "running" | "done" | "error";
-        progress: string;
-        draft?: MeetingMinutesDraft;
-        error?: string;
-      }>(res)
-    );
-    if (job.status === "done" && job.draft) return job.draft;
-    if (job.status === "error") throw new Error(job.error || "Failed to generate from transcript");
-    input.onProgress?.(job.progress);
-  }
-  throw new Error("Generating the minutes took too long — please try again");
 }
 
 export function getCorrespondence(projectId: string): Promise<Correspondence[]> {

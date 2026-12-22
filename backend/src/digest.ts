@@ -213,7 +213,7 @@ function getTransport() {
 }
 
 // The whole feature is opt-in at two levels: it does nothing unless SMTP_HOST
-// is configured (matching the Ollama/Engineering-Archive pattern of "unset
+// is configured (matching the Engineering-Archive pattern of "unset
 // env vars = integration disabled"), and even then only reaches users who've
 // flipped their own emailDigestOptIn on. Never throws — a misconfigured SMTP
 // server or transient send failure is logged, not allowed to crash whatever

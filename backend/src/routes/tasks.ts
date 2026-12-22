@@ -109,7 +109,7 @@ export function nextDueDate(from: Date | null, recurrence: TaskRecurrence): Date
   return next;
 }
 
-async function createNextOccurrence(
+export async function createNextOccurrence(
   before: Task,
   projectName: string,
   userId: string,
