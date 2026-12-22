@@ -19,12 +19,14 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { baseURL: "http://localhost:5174", trace: "off" },
   projects: [
-    { name: "app", testIgnore: /(pages|demo-data|backup)\.spec/ },
+    { name: "app", testIgnore: /(pages|approval-limits|demo-data|backup)\.spec/ },
     // Looks at the project the register tests write odd values to: after them.
     { name: "pages", testMatch: /pages/, dependencies: ["app"] },
-    // These switch the demo data off and on, and swap the whole database,
-    // which would pull it out from under the others: last, one at a time.
-    { name: "demo-data", testMatch: /demo-data/, dependencies: ["pages"] },
+    // These set approval limits, switch the demo data off and on, and swap
+    // the whole database, which would pull it out from under the others:
+    // last, one at a time.
+    { name: "approval-limits", testMatch: /approval-limits/, dependencies: ["pages"] },
+    { name: "demo-data", testMatch: /demo-data/, dependencies: ["approval-limits"] },
     { name: "backup", testMatch: /backup/, dependencies: ["demo-data"] },
   ],
   webServer: [

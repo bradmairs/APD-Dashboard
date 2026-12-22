@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.6.0** ([release notes](docs/releases/5.6.0.md), [all releases](docs/releases.md))
+**Version 5.7.0** ([release notes](docs/releases/5.7.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -185,7 +185,7 @@ Charts follow the data-viz palette in `frontend/src/charts/palette.ts`. Status c
 - **Comments** (`backend/src/routes/comments.ts`): on records, with @mentions stored as user ids. `GET /api/comments/mentions` feeds notifications.
 - **Notifications:** read and snoozed state is saved on the user (`notificationState`). "Since your last visit" uses `lastSeenAt` and `previousSeenAt` (`POST /api/auth/seen`).
 - **Monthly reports:** `GET /api/reports/status?month=YYYY-MM` and `POST /api/reports/draft-all` (admins). `POST /api/projects/:id/reports/:reportId/pdf` saves a PDF to `_PDFs` beside the SharePoint workbook. The email digest adds report reminders (from the 22nd) and pending approvals.
-- **Capital works** (`/capital-works`): cash flow grouped by Australian financial year, with forecast entries as planned and actual entries as actual.
+- **Capital works** (`/capital-works`): cash flow by Australian financial year, or by month within one, with forecast entries as planned and actual entries as actual.
 - Responses are gzip-compressed by the backend (`compression`).
 
 ## Data model (v1)

@@ -175,7 +175,7 @@ export default function GlobalSearch() {
       go("Tool Suggestions", "/tool-suggestions", "ideas feedback"),
       go("Reports", "/reports", "portfolio"),
       go("Approvals", "/approvals", "approve reject sign off"),
-      go("Capital works by financial year", "/capital-works", "fy budget program phasing"),
+      go("Capital works and cash flow", "/capital-works", "fy budget program phasing forecast month financial year"),
       go("Task Templates", "/task-templates"),
       ...(user?.role === "ADMIN" ? [go("Users", "/admin/users", "admin accounts")] : []),
       ...(isViewer

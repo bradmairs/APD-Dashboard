@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import { useConfirm } from "../confirm/ConfirmContext";
 import { formatDateTime } from "../format";
+import ApprovalLimitSettings from "../admin/ApprovalLimitSettings";
 import BackupSettings from "../admin/BackupSettings";
 import { DemoDataState, getDemoData, setDemoData } from "../admin/demoApi";
 
@@ -126,6 +127,7 @@ export default function AdminSettingsPage() {
             </div>
           )}
         </section>
+        <ApprovalLimitSettings />
         <BackupSettings />
       </div>
     </AppLayout>

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { cancelApproval, getUserOptions, requestApproval } from "../api";
+import { cancelApproval, getApprovalLimits, getUserOptions, requestApproval } from "../api";
 import { ApprovalEntityType, UserOption } from "../types";
 import { useAuth } from "../auth/AuthContext";
-import { formatDate } from "../format";
+import { formatCurrency, formatDate } from "../format";
 import { Icon } from "../components/icons";
 import { approvalsChanged, useProjectApprovals } from "./useApprovals";
 
@@ -13,10 +13,12 @@ export default function ApprovalControl({
   projectId,
   entityType,
   entityId,
+  amount,
 }: {
   projectId: string;
   entityType: ApprovalEntityType;
   entityId: string;
+  amount?: number; // a variation's value, checked against the approval limits
 }) {
   const { user, isViewer } = useAuth();
   const all = useProjectApprovals(projectId);
@@ -69,6 +71,7 @@ export default function ApprovalControl({
       {open &&
         createPortal(
           <RequestDialog
+            amount={amount}
             onClose={() => setOpen(false)}
             onSend={async (approverId, note) => {
               await requestApproval({ entityType, entityId, approverId, note });
@@ -82,23 +85,33 @@ export default function ApprovalControl({
   );
 }
 
-function RequestDialog({ onClose, onSend }: { onClose: () => void; onSend: (approverId: string, note: string) => Promise<void> }) {
+function RequestDialog({ amount, onClose, onSend }: { amount?: number; onClose: () => void; onSend: (approverId: string, note: string) => Promise<void> }) {
   const { user } = useAuth();
   const [users, setUsers] = useState<UserOption[]>([]);
+  const [limited, setLimited] = useState(false);
   const [approverId, setApproverId] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const first = useRef<HTMLSelectElement>(null);
   useEffect(() => {
-    getUserOptions()
-      .then((u) => setUsers(u.filter((x) => x.id !== user?.id)))
+    Promise.all([getUserOptions(), amount === undefined ? null : getApprovalLimits()])
+      .then(([everyone, limits]) => {
+        const others = everyone.filter((x) => x.id !== user?.id);
+        if (!limits?.on) return setUsers(others);
+        // Only people whose limit covers it, starting with the smallest.
+        const can = limits.people.filter((p) => p.limit === null || Math.abs(amount!) <= p.limit);
+        const choices = can.flatMap((p) => others.filter((o) => o.id === p.id));
+        setLimited(true);
+        setUsers(choices);
+        setApproverId(choices[0]?.id ?? "");
+      })
       .catch(() => setUsers([]));
     first.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, user?.id]);
+  }, [onClose, user?.id, amount]);
   return (
     <div className="fixed inset-0 bg-navy-800/40 backdrop-blur-[2px] flex items-center justify-center p-4 z-50 animate-fade-in" onMouseDown={onClose}>
       <form
@@ -139,6 +152,13 @@ function RequestDialog({ onClose, onSend }: { onClose: () => void; onSend: (appr
             ))}
           </select>
         </label>
+        {limited && (
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            {users.length > 0
+              ? `Only people whose approval limit covers ${formatCurrency(amount!)} are listed.`
+              : `No one else's approval limit covers ${formatCurrency(amount!)}. Ask an admin to set one.`}
+          </p>
+        )}
         <label className="block text-sm">
           <span className="text-slate-700 dark:text-slate-300">Note (optional)</span>
           <textarea

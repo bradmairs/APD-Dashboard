@@ -47,10 +47,19 @@ export default function VariationsPanel({ contracts,
   const approvedTotal = approvedVariationsTotal(variations);
   const proposedCount = variations.filter((v) => v.status === "PROPOSED").length;
 
-  async function handleBulkStatus(status: VariationStatus) {
-    for (const variation of variations.filter((v) => selection.isSelected(v.id))) {
-      await onUpdate(variation, { status });
+  // Changing the status in the list: say so if it's above their limit.
+  const [error, setError] = useState<string | null>(null);
+  async function changeStatus(changing: Variation[], status: VariationStatus) {
+    setError(null);
+    try {
+      for (const variation of changing) await onUpdate(variation, { status });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't change the status");
     }
+  }
+
+  async function handleBulkStatus(status: VariationStatus) {
+    await changeStatus(variations.filter((v) => selection.isSelected(v.id)), status);
     selection.clear();
   }
 
@@ -89,7 +98,7 @@ export default function VariationsPanel({ contracts,
   }
 
   async function handleStatusChange(variation: Variation, status: VariationStatus) {
-    await onUpdate(variation, { status });
+    await changeStatus([variation], status);
   }
 
   const shown = useShowMore(variations);
@@ -155,6 +164,8 @@ export default function VariationsPanel({ contracts,
           </button>
         </div>
       </div>
+
+      {error && <p role="alert" className="mb-3 rounded p-2 text-sm bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</p>}
 
       {selection.count > 0 && (
         <BulkActionsBar
@@ -246,7 +257,7 @@ export default function VariationsPanel({ contracts,
                           </option>
                         ))}
                       </select>
-                      <ApprovalControl projectId={variation.projectId} entityType="variation" entityId={variation.id} />
+                      <ApprovalControl projectId={variation.projectId} entityType="variation" entityId={variation.id} amount={Number(variation.costImpact)} />
                       <CommentsButton projectId={variation.projectId} entityType="variation" entityId={variation.id} label={variation.title} />
                       <button
                         onClick={() => openEdit(variation)}

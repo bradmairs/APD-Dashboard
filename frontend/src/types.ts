@@ -1352,6 +1352,12 @@ export type AttachmentUploadResult = Attachment & {
 
 // ---- 3.0: approvals, change history, comments ----------------------------------
 
+// Who can approve variations, and up to what value (null: any amount).
+export interface ApprovalLimits {
+  on: boolean;
+  people: { id: string; name: string; limit: number | null }[];
+}
+
 export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 export type ApprovalEntityType = "variation" | "paymentClaim";
 
