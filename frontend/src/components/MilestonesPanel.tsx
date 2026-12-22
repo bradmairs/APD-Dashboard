@@ -6,10 +6,12 @@ import { formatDate } from "../format";
 import MilestoneFormModal from "./MilestoneFormModal";
 import { useConfirm } from "../confirm/ConfirmContext";
 import AutoExportCsvButton from "./AutoExportCsvButton";
+import ProgrammeImportModal from "./ProgrammeImportModal";
 import EmptyState from "./EmptyState";
 import { Icon } from "./icons";
 
 interface Props {
+  projectId: string;
   milestones: Milestone[];
   onCreate: (data: Partial<MilestoneInput>) => Promise<void>;
   onUpdate: (
@@ -18,17 +20,22 @@ interface Props {
   ) => Promise<void>;
   onDelete: (milestone: Milestone) => Promise<void>;
   onReorder: (milestone: Milestone, direction: "up" | "down") => Promise<void>;
+  onImported: () => Promise<void>;
 }
 
 export default function MilestonesPanel({
+  projectId,
   milestones,
   onCreate,
   onUpdate,
   onDelete,
   onReorder,
+  onImported,
 }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Milestone | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState<string | null>(null);
 
   const overallPercent =
     milestones.length === 0
@@ -70,7 +77,7 @@ export default function MilestonesPanel({
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm p-4">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Milestones
@@ -81,8 +88,14 @@ export default function MilestonesPanel({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <AutoExportCsvButton filename="milestones" rows={milestones} />
+          <button data-edit
+            onClick={() => setImporting(true)}
+            className="px-3 py-1.5 text-sm rounded border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+          >
+            Import programme
+          </button>
           <button data-edit
             onClick={openCreate}
             className="px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
@@ -91,6 +104,12 @@ export default function MilestonesPanel({
           </button>
         </div>
       </div>
+
+      {imported && (
+        <p role="status" className="mb-3 rounded bg-green-50 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-sm p-2">
+          {imported}
+        </p>
+      )}
 
       {milestones.length === 0 ? (
         <EmptyState icon="flag" text="No milestones yet." addLabel="New Milestone" onAdd={openCreate} />
@@ -195,6 +214,19 @@ export default function MilestonesPanel({
             <ShowMoreButton state={shown} noun="milestones" />
           </>
         </div>
+      )}
+
+      {importing && (
+        <ProgrammeImportModal
+          projectId={projectId}
+          milestones={milestones}
+          onClose={() => setImporting(false)}
+          onImported={async (message) => {
+            await onImported();
+            setImporting(false);
+            setImported(message);
+          }}
+        />
       )}
 
       {showModal && (

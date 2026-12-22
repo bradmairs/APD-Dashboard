@@ -2,6 +2,8 @@ import { recycle } from "../recycleBin";
 import { Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
+import { ChecklistPhase, Prisma } from "@prisma/client";
+import { TemplateChecklistItem, applyTemplate, describeAdded } from "../projectSetup";
 
 const router = Router();
 
@@ -25,6 +27,17 @@ function parseItems(raw: unknown): { title: string; description: string | null; 
     }));
 }
 
+const NOTHING_IN_IT = "Add at least one task, milestone or checklist item";
+const CHECKLIST_PHASES = ["COMMISSIONING", "HANDOVER", "PROCUREMENT"];
+
+function parseChecklist(value: unknown): TemplateChecklistItem[] {
+  if (!Array.isArray(value)) return [];
+  return (value as { phase?: unknown; title?: unknown }[])
+    .filter((c) => CHECKLIST_PHASES.includes(c?.phase as string) && typeof c.title === "string" && c.title.trim())
+    .map((c) => ({ phase: c.phase as ChecklistPhase, title: (c.title as string).trim().slice(0, 200) }))
+    .slice(0, 150);
+}
+
 router.get("/", async (_req, res) => {
   const templates = await prisma.taskTemplate.findMany({
     orderBy: { name: "asc" },
@@ -44,19 +57,20 @@ function parseMilestones(value: unknown): string[] {
 }
 
 router.post("/", async (req, res) => {
-  const { name, description, items, assetType, milestones } = req.body as {
+  const { name, description, items, assetType, milestones, checklist } = req.body as {
     name?: string;
     description?: string;
     items?: unknown;
     assetType?: string | null;
     milestones?: unknown;
+    checklist?: unknown;
   };
   if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ error: "Name is required" });
   }
   const parsedItems = parseItems(items);
-  if (parsedItems.length === 0) {
-    return res.status(400).json({ error: "At least one task item is required" });
+  if (!parsedItems.length && !parseMilestones(milestones).length && !parseChecklist(checklist).length) {
+    return res.status(400).json({ error: NOTHING_IN_IT });
   }
 
   const template = await prisma.taskTemplate.create({
@@ -65,6 +79,7 @@ router.post("/", async (req, res) => {
       description: description || null,
       assetType: typeof assetType === "string" && assetType.trim() ? assetType.trim() : null,
       milestones: parseMilestones(milestones),
+      checklist: parseChecklist(checklist) as unknown as Prisma.InputJsonArray,
       createdById: req.user!.sub,
       items: {
         create: parsedItems.map((item, index) => ({ ...item, sortOrder: index })),
@@ -76,12 +91,13 @@ router.post("/", async (req, res) => {
 });
 
 router.put("/:id", async (req, res) => {
-  const { name, description, items, assetType, milestones } = req.body as {
+  const { name, description, items, assetType, milestones, checklist } = req.body as {
     name?: string;
     description?: string;
     items?: unknown;
     assetType?: string | null;
     milestones?: unknown;
+    checklist?: unknown;
   };
   const existing = await prisma.taskTemplate.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ error: "Template not found" });
@@ -98,6 +114,7 @@ router.put("/:id", async (req, res) => {
     data.assetType = typeof assetType === "string" && assetType.trim() ? assetType.trim() : null;
   }
   if (milestones !== undefined) data.milestones = parseMilestones(milestones);
+  if (checklist !== undefined) data.checklist = parseChecklist(checklist);
 
   // Items are replaced wholesale rather than diffed — a template's item
   // list is small and edited as a batch in the form UI, the same rationale
@@ -105,9 +122,8 @@ router.put("/:id", async (req, res) => {
   // entries rather than per-item PATCH endpoints.
   if (items !== undefined) {
     const parsedItems = parseItems(items);
-    if (parsedItems.length === 0) {
-      return res.status(400).json({ error: "At least one task item is required" });
-    }
+    const left = [data.milestones ?? existing.milestones, data.checklist ?? existing.checklist] as unknown[][];
+    if (!parsedItems.length && !left.some((l) => l.length)) return res.status(400).json({ error: NOTHING_IN_IT });
     // In one write with the rest, so a failed save can't lose the old items.
     data.items = { deleteMany: {}, create: parsedItems.map((item, index) => ({ ...item, sortOrder: index })) };
   }
@@ -127,70 +143,25 @@ router.delete("/:id", async (req, res) => {
   res.status(204).send();
 });
 
-// Creates one Task per template item on the given project. dueOffsetDays is
-// resolved against the project's own startDate at apply time (see the
-// schema comment on TaskTemplateItem) — an item with no offset, or a
-// project with no startDate, simply gets no due date.
+// Adds the template's tasks, milestones and checklist items to a project.
 router.post("/:id/apply", async (req, res) => {
   const { projectId } = req.body as { projectId?: string };
   if (!projectId) return res.status(400).json({ error: "projectId is required" });
 
   const [template, project] = await Promise.all([
-    prisma.taskTemplate.findUnique({
-      where: { id: req.params.id },
-      include: { items: { orderBy: { sortOrder: "asc" } } },
-    }),
+    prisma.taskTemplate.findUnique({ where: { id: req.params.id }, include: { items: { orderBy: { sortOrder: "asc" } } } }),
     prisma.project.findUnique({ where: { id: projectId } }),
   ]);
   if (!template) return res.status(404).json({ error: "Template not found" });
   if (!project) return res.status(404).json({ error: "Project not found" });
-  if (template.items.length === 0 && template.milestones.length === 0) {
-    return res.status(400).json({ error: "This template has no task items" });
-  }
 
-  const startTime = project.startDate ? new Date(project.startDate).getTime() : null;
-  const tasks = await prisma.$transaction(
-    template.items.map((item) =>
-      prisma.task.create({
-        data: {
-          projectId,
-          title: item.title,
-          description: item.description,
-          dueDate:
-            item.dueOffsetDays !== null && startTime !== null
-              ? new Date(startTime + item.dueOffsetDays * 24 * 60 * 60 * 1000)
-              : null,
-        },
-      })
-    )
-  );
-
-  // The template's milestones go after any the project already has.
-  let milestonesAdded = 0;
-  if (template.milestones.length > 0) {
-    const last = await prisma.milestone.findFirst({
-      where: { projectId },
-      orderBy: { sortOrder: "desc" },
-      select: { sortOrder: true },
-    });
-    const base = (last?.sortOrder ?? -1) + 1;
-    await prisma.$transaction(
-      template.milestones.map((name, i) =>
-        prisma.milestone.create({ data: { projectId, taskActivity: name, sortOrder: base + i } })
-      )
-    );
-    milestonesAdded = template.milestones.length;
-  }
-
+  const { tasks, ...added } = await prisma.$transaction((tx) => applyTemplate(tx, template, project, req.user!));
   await logActivity({
     projectId: project.id,
     projectName: project.name,
     userId: req.user!.sub,
     userName: req.user!.name,
-    action:
-      `applied task template "${template.name}" (${tasks.length} task${tasks.length === 1 ? "" : "s"}` +
-      (milestonesAdded ? `, ${milestonesAdded} milestone${milestonesAdded === 1 ? "" : "s"}` : "") +
-      ")",
+    action: `applied task template "${template.name}" (${describeAdded({ ...added, tasks: tasks.length })})`,
   });
 
   res.status(201).json(tasks);

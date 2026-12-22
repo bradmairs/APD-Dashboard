@@ -7,6 +7,7 @@ import { describeError } from "../errors";
 import { PROJECT_FIELDS, ProjectData, hasText, pickFields } from "../requestBody";
 import { ActionImportPreview, previewMinutesActions } from "../minutesActionImport";
 import { StillReading, startReading, waitForReading } from "../minutesFiles";
+import { findSetup } from "../projectSetup";
 import { canReadMinutes } from "../minutesReader";
 import { Router } from "express";
 import { prisma } from "../prisma";
@@ -290,15 +291,22 @@ router.post("/", async (req, res) => {
     if (dlpError) return res.status(400).json({ error: dlpError });
     const managerError = await resolveProjectManager(data);
     if (managerError) return res.status(400).json({ error: managerError });
-    const project = await prisma.project.create({
-      data: { ...(data as ProjectData), createdById: req.user!.sub },
-    });
+    const setup = await findSetup(req, req.body);
+    if ("error" in setup) return res.status(400).json({ error: setup.error });
+    // All or nothing: never a project with half of its set-up.
+    const { project, started } = await prisma.$transaction(
+      async (tx) => {
+        const project = await tx.project.create({ data: { ...(data as ProjectData), createdById: req.user!.sub } });
+        return { project, started: await setup.run(tx, project) };
+      },
+      { timeout: 30_000 }
+    );
     await logActivity({
       projectId: project.id,
       projectName: project.name,
       userId: req.user!.sub,
       userName: req.user!.name,
-      action: "created the project",
+      action: `created the project${started}`,
     });
     res.status(201).json(project);
   } catch (err) {

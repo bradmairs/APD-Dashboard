@@ -44,6 +44,7 @@ import {
   Correspondence,
   CorrespondenceInput,
   Milestone,
+  MilestoneImportRow,
   MilestoneInput,
   MonthlyReport,
   MonthlyReportDraft,
@@ -71,6 +72,7 @@ import {
   ProjectNote,
   ProjectNoteInput,
   ProjectInput,
+  ProjectStart,
   Rfi,
   RfiInput,
   Risk,
@@ -286,11 +288,11 @@ export function getProject(id: string): Promise<Project> {
   return fetch(`${API_BASE}/projects/${id}`).then((res) => handle(res));
 }
 
-export function createProject(data: Partial<ProjectInput>): Promise<Project> {
+export function createProject(data: Partial<ProjectInput>, start?: ProjectStart): Promise<Project> {
   return fetch(`${API_BASE}/projects`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, ...start }),
   }).then((res) => handle(res));
 }
 
@@ -700,6 +702,14 @@ export function createMilestone(
 
 export function updateMilestone(id: string, data: Partial<MilestoneInput>, was?: object): Promise<Milestone> {
   return saveEdit(`${API_BASE}/milestones/${id}`, data, was);
+}
+
+export function importMilestones(projectId: string, fileName: string, rows: MilestoneImportRow[]): Promise<{ added: number; updated: number }> {
+  return fetch(`${API_BASE}/projects/${projectId}/milestones/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fileName, rows }),
+  }).then((res) => handle(res));
 }
 
 export function deleteMilestone(id: string): Promise<void> {

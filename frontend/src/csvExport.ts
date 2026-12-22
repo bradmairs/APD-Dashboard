@@ -47,7 +47,7 @@ export function downloadCsv(filename: string, columns: { header: string; key: st
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T/;
-const HIDDEN_KEYS = new Set(["id", "projectId", "createdById", "createdAt", "updatedAt", "createdBy", "project"]);
+const HIDDEN_KEYS = new Set(["id", "projectId", "createdById", "createdAt", "updatedAt", "createdBy", "project", "programmeUid"]);
 
 function humanise(key: string): string {
   const spaced = key.replace(/([a-z])([A-Z])/g, "$1 $2");

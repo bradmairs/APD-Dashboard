@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { TaskTemplate, TaskTemplateInput, TaskTemplateItemInput } from "../types";
+import { ChecklistPhase, TaskTemplate, TaskTemplateInput, TaskTemplateItemInput } from "../types";
 
 interface Props {
   template: TaskTemplate | null;
@@ -15,11 +15,22 @@ function newDraftItem(): DraftItem {
   return { key: `new-${nextKey}`, title: "", description: "", dueOffsetDays: null };
 }
 
+const CHECKLISTS: [ChecklistPhase, string][] = [
+  ["PROCUREMENT", "Procurement checklist"],
+  ["COMMISSIONING", "Commissioning checklist"],
+  ["HANDOVER", "Handover checklist"],
+];
+
+const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+
 export default function TaskTemplateFormModal({ template, onClose, onSave }: Props) {
   const [name, setName] = useState(template?.name ?? "");
   const [description, setDescription] = useState(template?.description ?? "");
   const [assetType, setAssetType] = useState(template?.assetType ?? "");
   const [milestonesText, setMilestonesText] = useState((template?.milestones ?? []).join("\n"));
+  const [checklists, setChecklists] = useState(() =>
+    Object.fromEntries(CHECKLISTS.map(([phase]) => [phase, (template?.checklist ?? []).filter((c) => c.phase === phase).map((c) => c.title).join("\n")]))
+  );
   const [items, setItems] = useState<DraftItem[]>(
     template && template.items.length > 0
       ? template.items.map((item) => ({
@@ -58,8 +69,10 @@ export default function TaskTemplateFormModal({ template, onClose, onSave }: Pro
       setError("Name is required");
       return;
     }
-    if (cleanItems.length === 0) {
-      setError("At least one task item is required");
+    const milestones = lines(milestonesText);
+    const checklist = CHECKLISTS.flatMap(([phase]) => lines(checklists[phase]).map((title) => ({ phase, title })));
+    if (cleanItems.length + milestones.length + checklist.length === 0) {
+      setError("Add at least one task, milestone or checklist item");
       return;
     }
     setSaving(true);
@@ -69,7 +82,8 @@ export default function TaskTemplateFormModal({ template, onClose, onSave }: Pro
         description: description || null,
         items: cleanItems,
         assetType: assetType.trim() || null,
-        milestones: milestonesText.split("\n").map((m) => m.trim()).filter(Boolean),
+        milestones,
+        checklist,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save template");
@@ -189,6 +203,23 @@ export default function TaskTemplateFormModal({ template, onClose, onSave }: Pro
                     Remove
                   </button>
                 </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Checklists (one item per line)</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {CHECKLISTS.map(([phase, label]) => (
+                <label key={phase} className="block text-xs text-slate-600 dark:text-slate-400">
+                  {label}
+                  <textarea
+                    value={checklists[phase]}
+                    onChange={(e) => setChecklists((prev) => ({ ...prev, [phase]: e.target.value }))}
+                    rows={4}
+                    className="mt-1 w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+                  />
+                </label>
               ))}
             </div>
           </div>

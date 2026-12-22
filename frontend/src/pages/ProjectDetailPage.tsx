@@ -1930,6 +1930,8 @@ export default function ProjectDetailPage() {
 
               <CollapsibleSection {...section("milestones")}>
                 <MilestonesPanel
+                  projectId={project.id}
+                  onImported={load}
                   milestones={milestones}
                   onCreate={handleCreateMilestone}
                   onUpdate={handleUpdateMilestone}
