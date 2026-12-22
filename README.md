@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.8.0** ([release notes](docs/releases/5.8.0.md), [all releases](docs/releases.md))
+**Version 5.9.0** ([release notes](docs/releases/5.9.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -443,9 +443,6 @@ and the backend already carry:
 - **Security headers** (`helmet`) and a **locked-down CORS origin** are
   applied in `backend/src/index.ts` — see the comments there for what's
   configurable via `FRONTEND_URL`.
-- Ollama's own exposure is a host-level concern this repo can't
-  control — see the warning under **AI Assistant (archived) → Configuration**
-  below if you're running it on the same host.
 
 None of this replaces a firewall — only the ports this app itself needs
 (your reverse proxy's HTTPS port) should be open to the internet at all;
@@ -1114,101 +1111,69 @@ Expanding a meeting reveals two linked sub-sections:
   list. Reuses the same upload infrastructure with an optional
   `meetingMinutesId` tag; deleting the meeting deletes its attachments
   too (cascade), since the files have no purpose without it.
-- **Actions from this meeting** — Action Items (from the Actions &
-  Decisions register) tagged with the meeting they arose from, via an
-  optional `meetingMinutesId` on `ActionItem`. Unlike attachments, an
-  action is unlinked rather than deleted if its meeting is removed (a
-  follow-up task is still real work to track even without the meeting
-  record). Add one with the quick-add field, or generate a first draft
-  with **AI: Suggest Actions from Notes**.
+- **Decisions** and **Actions from this meeting** — tasks and Action Items
+  (from the Actions & Decisions register) linked to the meeting they arose
+  from, via an optional `meetingMinutesId` on `Task` and `ActionItem`.
+  Unlike attachments, they're unlinked rather than deleted if the meeting
+  is removed. Tick one to mark it done; add one with the quick-add field.
+  The latest meeting also lists what earlier meetings left open, and each
+  meeting in the list shows how many of its actions are open.
 
-That button sends the meeting's summary and notes to the same
-self-hosted Ollama model configured under **AI Assistant (archived) → Configuration**, asking it to
-extract a list of candidate follow-up items — each with a title and,
-where the notes say so, an owner and a due-date hint. Nothing is created
-automatically: the suggestions appear as a checklist (all pre-selected)
-for you to review, deselect, and add. If Ollama can't be reached, the
-button shows a clear inline error rather than failing silently.
+**PDF** on a meeting downloads its minutes with the decisions, actions
+(owner, due date, done) and, for the latest meeting, what's still open from
+earlier ones. With more than four meetings there's a search box over
+titles, people, notes and actions.
 
-**Your actions become Tasks.** Each suggestion in that checklist also has
-a **My task / Action** selector. Suggestions whose owner matches the
-logged-in user (full name, or first name — "Alex", "Alex Smith") default
-to **My task** and are added to the project's own **Tasks** list
-(Schedule tab), so your to-dos stay in one place; everyone else's default
-to **Action** and go into the Actions & Decisions register as before, so
-you can still see what to follow up with others. The match is only a
-default — flip any row before adding. A task created this way is linked
-to its meeting (`Task.meetingMinutesId`, unlinked rather than deleted if
-the meeting is removed), carries "From meeting: …" and any due-date hint
-in its description, and shows under the meeting's "Actions from this
-meeting" list with a **My task** badge alongside the other actions. The
-routing logic lives in `frontend/src/meetingActionRouting.ts`, shared by
-both AI flows below.
+### Reading Word and PDF minutes (no AI)
 
-### Generate from Transcript (AI)
+Choosing a Word (.docx) or PDF minutes document in the **+ New Meeting**
+form fills in what's still blank: title, date, type, location, attendees,
+summary, next meeting date and notes. Nothing already typed is replaced.
+After saving, the document's actions and decisions open in **Check the
+actions from the minutes**; the same happens for **+ Attach file** on a
+saved meeting, **Find actions** beside a file attached earlier, and **Find
+actions in the notes** for typed notes. Nothing is added or changed until
+it's ticked and confirmed.
 
-On **+ New Meeting**, **+ Generate from Transcript (AI)** turns a raw
-meeting transcript into a structured draft in one step: paste text, or
-upload a `.txt`/`.docx`/`.pdf` file or a photo of handwritten notes
-(`backend/src/transcriptExtraction.ts` extracts the text — `mammoth` for
-Word, `pdf-parse` for PDF; a photo instead goes through Ollama's vision
-model for OCR). The extracted text is sent to Ollama's chat model, which
-returns a suggested meeting title (only filled in if you haven't typed
-one), meeting type, summary, attendees, notes, and a suggested-actions
-list — the same shape and review-before-adding pattern as **AI: Suggest
-Actions from Notes** above, filled into the form fields for you to edit
-before saving.
+It's rule-based and not tied to one template:
 
-Saving a meeting created this way does two things beyond a normal save:
-it creates the selected suggested actions (linked to the new meeting, as
-above), and it builds a one-page PDF summary of the final — possibly
-hand-edited — meeting content (`frontend/src/meetingMinutesPdf.ts`, drawn
-directly with jsPDF rather than a screenshot, since it's just structured
-text) and attaches it to the meeting automatically, so there's a
-shareable document alongside the structured record with no separate
-export step. Editing an existing meeting or a plain (non-transcript) new
-meeting doesn't trigger this — the PDF is specific to the transcript
-workflow.
+- `backend/src/minutesReader.ts` turns the document into headings, lines,
+  bullets and tables (`mammoth` for Word; `minutesPdf.ts` rebuilds a PDF's
+  tables from its ruled lines) and recognises them by the words minutes
+  normally use. A scanned PDF has no text to read.
+- **Actions** come from any table with an action column and an owner, due
+  or status column (many wordings, any order, merged cells, "Who / When" in
+  one column, or a discussion table whose Action column only has initials);
+  bullets under a heading like "Actions" or "Next steps"; and lines
+  starting "Action:". "Sam to issue the RFI by Friday" is split into owner,
+  wording and due date. Ordinary sentences aren't guessed at.
+- **Decisions** come from a Decision column, a "Decisions" list, or lines
+  starting "Decision:" or "Agreed:".
+- **Due dates** can be written in full (Australian day/month), or relative
+  to the meeting: "5 Nov", "Friday", "end of November", "next meeting", "2
+  weeks". "TBC" and the like leave it blank and are noted.
+- **Owners** given as initials or a first name become the full name when
+  the attendees show who that is.
+- A document with no summary gets a plain one made from its headings
+  ("Discussed: Safety, Programme, Variations.").
 
-This uses two separate Ollama model slots — `OLLAMA_CHAT_MODEL` for text
-reasoning and `OLLAMA_VISION_MODEL` for reading a photo — rather than one
-model for everything; see **AI Assistant (archived) → Configuration** below.
+In the review (`backend/src/minutesActionImport.ts`):
 
+- The **Project Manager's** own actions (full name, initials, "B Mairs",
+  first name if nobody else shares it, or shared with others) go to
+  **Tasks**; everyone else's go to **Actions & Decisions**. With no manager
+  set, all go to Actions & Decisions. Wording, owner, due date and where it
+  goes can be edited first.
+- **Actions carried over from earlier minutes are matched** to the open
+  task or action they repeat, even if slightly reworded (different numbers,
+  such as RFI 12 and RFI 13, are different actions; so is another person's).
+  If the minutes give a new due date, say it's in progress, or mark it
+  done, that's offered as an update. Minutes older than the action never
+  change it. **Not the same? Add it as a new one** overrides a match.
+- Attaching the same file again offers only what's missing.
 
-### Importing actions from Word minutes (no AI needed)
-
-Attach a **Word (.docx)** minutes document to a meeting — in the New
-Meeting form's **Minutes Document** field, or with **+ Attach file** on a
-saved meeting — and the dashboard reads its action table and lists the
-**project manager's** actions in a **Confirm actions from the minutes**
-dialog: a summary (how many actions the table has, how many are the PM's,
-how many belong to others and won't be added) and a tick box per action.
-New actions start ticked; ones already on the project can't be added
-again; ones the minutes mark closed start unticked. Only the ticked
-actions are added to Actions & Decisions, linked to that meeting; **Don't
-add any** adds nothing (the file stays attached). It's rule-based (`backend/src/minutesActions.ts`), so it works
-without the AI assistant:
-
-- **Finding the table:** any table whose header row has an action column
-  (Action, Action Required, Task, Description, Item…) and an owner column
-  (Owner, Responsible, Who, Action By, Assigned To…). A Due / By When /
-  Date column and a Status column are used when present; column order and
-  extra columns don't matter, and other tables (attendees, details) are
-  ignored.
-- **Whose actions:** only rows whose owner names the project's **Project
-  Manager** — full name, initials ("BM"), "B Mairs", "Brad M", surname, or
-  first name alone when no other owner shares it. Rows shared with others
-  ("Brad Mairs / Lachlan McGregor") count; rows owned only by others are
-  left out.
-- **What's added:** each action with the PM as owner, the due date when
-  it's a date (5 Nov 2026, 05/11/2026, 2026-11-05; "TBC" leaves it blank
-  and is noted), raised on the meeting date, and a note naming the file.
-  Attaching the same file again offers only what wasn't added the first
-  time.
-
-A message above the meeting list then confirms what was added. Actions written only as sentences, not in a table, aren't imported —
-nor are PDF minutes, whose tables can't be read reliably without AI. The
-project needs a Project Manager set for anything to be matched.
+Generating minutes from a transcript or photo with a local AI model was
+retired in 5.9.0; see `archive/ai-minutes`.
 
 ## Correspondence
 
@@ -1767,47 +1732,12 @@ user to edit.
 
 The AI Assistant tab — a chat box on each project and the Dashboard that
 answered questions using a locally hosted Ollama model — was retired in
-1.43 (now 2.4.0). Its code is kept in `archive/ai-assistant/`, with instructions for
-restoring it. The meeting-minutes AI features (generate minutes from a
-transcript, suggest actions from notes) are unchanged and still use the
-Ollama settings below.
-
-### Configuration
-
-Three environment variables point the backend at Ollama:
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` (docker-compose) / `http://localhost:11434` (local dev) | Where Ollama's HTTP API is reachable from the backend. |
-| `OLLAMA_CHAT_MODEL` | `llama3.1` | The text/chat model — must already be pulled on that Ollama server (`ollama pull llama3.1`). Used for everything that reasons over text: the Assistant, action extraction, and transcript-to-minutes generation. `OLLAMA_MODEL` is kept as a legacy alias for this same slot. |
-| `OLLAMA_VISION_MODEL` | `llava` | A vision-capable model (e.g. `llava`, `gemma3`), used only to read a photo of handwritten/whiteboard notes into text before it's handed to the chat model — see **Meeting Minutes → Generate from Transcript** above. |
-
-`host.docker.internal` lets the `backend` container reach Ollama running
-directly on the Docker host; `docker-compose.yml` adds the
-`extra_hosts: host.docker.internal:host-gateway` mapping this needs on
-Linux (Docker Desktop resolves it out of the box). If Ollama runs on a
-different machine, point `OLLAMA_BASE_URL` at that host instead.
-
-Ollama has no built-in authentication, so this integration assumes
-Ollama is only reachable from trusted hosts (e.g. not exposed directly
-to the internet). If the backend can't reach Ollama, the Assistant shows
-a clear error in place of an answer rather than failing silently.
-
-**If this app is exposed to the internet** (see "Deploying on the
-internet" below), Ollama's own exposure is entirely a host-config
-question this repo can't see or control — `host.docker.internal` only
-works if Ollama listens on an interface the Docker bridge can reach,
-which in practice means someone set `OLLAMA_HOST=0.0.0.0` on the host.
-If your firewall doesn't then scope port 11434 to localhost/the Docker
-subnet, Ollama's unauthenticated API is reachable from the open
-internet — verify directly:
-```sh
-# On the host — should show 127.0.0.1 or a Docker-only address, not 0.0.0.0
-ss -tlnp | grep 11434
-# From OUTSIDE your network (a phone on cellular data, a friend's connection) —
-# should time out or refuse, never return Ollama's version JSON
-curl http://<your-public-ip>:11434/api/version
-```
+1.43 (now 2.4.0). The last AI features, generating meeting minutes from a
+transcript or photo and suggesting actions from notes, were retired in
+5.9.0: GVW's build has no local AI model, and minutes are now read without
+one. Nothing in the dashboard uses Ollama any more, so any `OLLAMA_*`
+settings can be left or removed. The code is kept in
+`archive/ai-assistant/` and `archive/ai-minutes/`, with how to restore it.
 
 ## Timeline & Amendments
 
@@ -2187,7 +2117,7 @@ someone with nothing on their projects. It's opt-in at two levels, so it does no
    `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) in `.env` — see
    `backend/.env.example`. Leave `SMTP_HOST` unset and the feature is fully
    disabled, the same "unset env vars = integration off" pattern the
-   Ollama and Engineering Archive integrations use.
+   Engineering Archive integration uses.
 2. **Each user opts in individually** from **Email Digest: Off/On** in
    their account menu — new accounts start opted out, so enabling SMTP on
    a deployment doesn't suddenly start emailing anyone who hasn't asked

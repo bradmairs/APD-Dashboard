@@ -29,8 +29,8 @@ of the project's registers as context.
    `{ answer }`), and add an `"ai"` tab rendering `AiAssistantPanel` to
    `ProjectDetailPage.tsx` and `DashboardPage.tsx`. `git show e6d1b15` has
    the exact code.
-4. It needs Ollama configured (`OLLAMA_BASE_URL`, `OLLAMA_CHAT_MODEL`), the
-   same settings the meeting-minutes AI features still use.
+4. It needs Ollama configured (`OLLAMA_BASE_URL`, `OLLAMA_CHAT_MODEL`), and
+   `ollama.ts` from `archive/ai-minutes`.
 
 The archived code may need small updates if the data model has changed
 since: it reads most project registers through Prisma.

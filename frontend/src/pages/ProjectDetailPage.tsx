@@ -42,7 +42,7 @@ import {
   LessonLearnedInput,
   MeetingMinutes,
   MeetingMinutesInput,
-  MeetingMinutesDraft,
+  ActionImportItem,
   PaymentClaim,
   PaymentClaimInput,
   Permit,
@@ -67,7 +67,6 @@ import {
   SubcontractorInput,
   ContractRecord,
   ContractRecordInput,
-  SuggestedAction,
   Task,
   TaskInput,
   TaskRecurrence,
@@ -131,8 +130,8 @@ import {
   deleteEnvironmentalMonitoring,
   deleteDelay,
   deleteEotClaim,
-  extractMeetingActions,
-  generateMeetingMinutesDraft,
+  readMeetingActions,
+  readMinutesDocument,
   deleteSafetyInspection,
   deleteInsuranceWarranty,
   deleteLessonLearned,
@@ -724,12 +723,6 @@ export default function ProjectDetailPage() {
   ) {
     if (!project) return;
     await createTask(project.id, { title, dueDate, status: "TODO", recurrence });
-    await load();
-  }
-
-  async function handleCreateMeetingTask(data: Partial<TaskInput>) {
-    if (!project) return;
-    await createTask(project.id, data);
     await load();
   }
 
@@ -1485,25 +1478,11 @@ export default function ProjectDetailPage() {
   async function handleImportMeetingActions(
     meetingId: string,
     fileName: string,
-    actions: { action: string; ownerInMinutes: string; dueText: string }[]
+    actions: ActionImportItem[]
   ) {
     const result = await importMeetingActions(meetingId, fileName, actions);
     await load();
     return result;
-  }
-
-  async function handleGenerateMeetingMinutesDraft(input: {
-    text?: string;
-    file?: File;
-    onProgress?: (message: string) => void;
-  }): Promise<MeetingMinutesDraft> {
-    if (!project) throw new Error("Project not loaded");
-    return generateMeetingMinutesDraft(project.id, input);
-  }
-
-  async function handleExtractMeetingActions(meetingId: string): Promise<SuggestedAction[]> {
-    const { actions } = await extractMeetingActions(meetingId);
-    return actions;
   }
 
   const revisedTargetCompletion = useMemo(
@@ -1888,7 +1867,6 @@ export default function ProjectDetailPage() {
                   attachments={attachments}
                   actionItems={actionItems}
                   tasks={project.tasks ?? []}
-                  onCreateTask={handleCreateMeetingTask}
                   onCreate={handleCreateMeetingMinutes}
                   onUpdate={handleUpdateMeetingMinutes}
                   onDelete={handleDeleteMeetingMinutes}
@@ -1896,8 +1874,10 @@ export default function ProjectDetailPage() {
                   onImportActions={handleImportMeetingActions}
                   onDeleteAttachment={handleDeleteAttachment}
                   onCreateAction={handleCreateActionItem}
-                  onExtractActions={handleExtractMeetingActions}
-                  onGenerateDraft={handleGenerateMeetingMinutesDraft}
+                  onUpdateTask={handleUpdateTask}
+                  onUpdateAction={handleUpdateActionItem}
+                  onReadActions={readMeetingActions}
+                  onReadDocument={(file) => readMinutesDocument(project.id, file)}
                 />
               </CollapsibleSection>
 

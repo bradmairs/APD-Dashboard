@@ -2,10 +2,12 @@ import { jsPDF } from "jspdf";
 import { Inline, parseBlocks } from "./richText";
 import { formatDate } from "./format";
 
-interface MeetingMinutesPdfAction {
+interface PdfItem {
   title: string;
-  ownerName: string | null;
-  dueDateHint: string | null;
+  owner: string | null;
+  dueDate: string | null;
+  done: boolean;
+  decision: boolean;
 }
 
 interface MeetingMinutesPdfInput {
@@ -16,7 +18,9 @@ interface MeetingMinutesPdfInput {
   attendees: string | null;
   summary: string | null;
   notes: string | null;
-  actions: MeetingMinutesPdfAction[];
+  items: PdfItem[];
+  // Actions from earlier meetings that are still open.
+  earlier: PdfItem[];
 }
 
 // A plain text-drawn PDF (not a screenshot of a DOM node, unlike
@@ -187,13 +191,20 @@ export function buildMeetingMinutesPdf(projectName: string, input: MeetingMinute
     heading("Notes");
     formatted(input.notes);
   }
-  if (input.actions.length > 0) {
-    heading("Actions");
-    input.actions.forEach((action) => {
-      const suffix = [action.ownerName, action.dueDateHint].filter(Boolean).join(", ");
-      paragraph(`•  ${action.title}${suffix ? ` (${suffix})` : ""}`);
-    });
-  }
+  const list = (title: string, items: PdfItem[]) => {
+    if (items.length === 0) return;
+    heading(title);
+    for (const item of items) {
+      const details = item.decision
+        ? []
+        : [item.owner, item.dueDate ? `due ${formatDate(item.dueDate)}` : null, item.done ? "done" : null];
+      const suffix = details.filter(Boolean).join(", ");
+      paragraph(`•  ${item.title}${suffix ? ` (${suffix})` : ""}`);
+    }
+  };
+  list("Decisions", input.items.filter((i) => i.decision));
+  list("Actions", input.items.filter((i) => !i.decision));
+  list("Still open from earlier meetings", input.earlier);
 
   return pdf.output("blob");
 }

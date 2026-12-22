@@ -1,34 +1,25 @@
-import { FormEvent, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { previewText } from "../richText";
 import FormattedText from "./FormattedText";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
 import {
+  ActionImportItem,
+  ActionImportPreview,
   ActionItem,
   ActionItemInput,
   Attachment,
   MeetingMinutes,
-  MeetingMinutesDraft,
   MeetingMinutesInput,
-  SuggestedAction,
+  MinutesDocumentRead,
   Task,
   TaskInput,
 } from "../types";
 import { formatDate, formatFileSize } from "../format";
 import { attachmentDownloadUrl } from "../api";
-import { ACTION_STATUS_COLORS, ACTION_STATUS_LABELS } from "../actionItemMeta";
-import { useAuth } from "../auth/AuthContext";
-import {
-  SuggestionDestination,
-  defaultDestinations,
-  meetingLabel,
-  suggestionToAction,
-  suggestionToTask,
-} from "../meetingActionRouting";
 import MeetingMinutesFormModal from "./MeetingMinutesFormModal";
-import { ActionCandidate, ActionImportPreview } from "../types";
 import type { MeetingActionImportResult } from "../api";
 import ActionImportReviewModal from "./ActionImportReviewModal";
-import SuggestedActionList from "./SuggestedActionList";
+import MeetingActions, { MeetingItem, meetingItems } from "./MeetingActions";
 import { useConfirm } from "../confirm/ConfirmContext";
 import EmptyState from "./EmptyState";
 import { Icon } from "./icons";
@@ -36,55 +27,64 @@ import { Icon } from "./icons";
 interface Props {
   projectName: string;
   // The project's manager: their actions go to Tasks, everyone else's to
-  // Actions & Decisions. Falls back to the signed-in user when not set.
+  // Actions & Decisions.
   projectManager?: string | null;
   meetings: MeetingMinutes[];
   attachments: Attachment[];
   actionItems: ActionItem[];
   tasks: Task[];
-  onCreateTask: (data: Partial<TaskInput>) => Promise<void>;
   onCreate: (data: Partial<MeetingMinutesInput>) => Promise<MeetingMinutes>;
   onUpdate: (
     meeting: MeetingMinutes,
     data: Partial<MeetingMinutesInput>
   ) => Promise<MeetingMinutes>;
   onDelete: (meeting: MeetingMinutes) => Promise<void>;
-  // Resolves with what was read from a Word minutes file's action table.
+  // Resolves with the actions found in a Word or PDF file.
   onUploadAttachment: (
     meetingId: string,
     file: File
   ) => Promise<ActionImportPreview | { error: string } | undefined>;
-  // Adds the actions ticked in the review after a Word minutes upload.
+  // Adds, updates and closes what was ticked in the review.
   onImportActions: (
     meetingId: string,
     fileName: string,
-    actions: { action: string; ownerInMinutes: string; dueText: string }[]
+    actions: ActionImportItem[]
   ) => Promise<MeetingActionImportResult>;
   onDeleteAttachment: (attachment: Attachment) => Promise<void>;
   onCreateAction: (data: Partial<ActionItemInput>) => Promise<void>;
-  onExtractActions: (meetingId: string) => Promise<SuggestedAction[]>;
-  onGenerateDraft: (input: {
-    text?: string;
-    file?: File;
-    onProgress?: (message: string) => void;
-  }) => Promise<MeetingMinutesDraft>;
+  onUpdateTask: (task: Task, changes: Partial<TaskInput>) => Promise<void>;
+  onUpdateAction: (action: ActionItem, changes: Partial<ActionItemInput>) => Promise<void>;
+  // The actions in a file already attached, or in the meeting's own notes.
+  onReadActions: (meetingId: string, attachmentId?: string) => Promise<ActionImportPreview>;
+  onReadDocument: (file: File) => Promise<MinutesDocumentRead>;
 }
 
-// "Added 2 tasks for Brad to Tasks and 3 actions for others to Actions & Decisions."
-function importSummary(
-  tasks: string[] | undefined,
-  actions: string[] | undefined,
-  added: string[],
-  manager: string | null
-): string {
+// "Added 2 tasks for Alex and 3 actions for others. Updated 1 and closed 2 already on the project."
+function importSummary(r: MeetingActionImportResult, manager: string | null): string {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  if (!tasks && !actions) return `Added ${plural(added.length, "action")}.`;
-  const parts = [
-    tasks?.length ? `${plural(tasks.length, "task")} for ${manager} to Tasks` : null,
-    actions?.length ? `${plural(actions.length, "action")} for others to Actions & Decisions` : null,
-  ].filter(Boolean);
-  return `Added ${parts.join(" and ")}.`;
+  const sentence = (verb: string, parts: (string | false)[], end = "") => {
+    const some = parts.filter(Boolean) as string[];
+    if (some.length === 0) return "";
+    const last = some.pop();
+    return `${verb} ${some.length ? `${some.join(", ")} and ` : ""}${last}${end}.`;
+  };
+  return [
+    sentence("Added", [
+      r.addedTasks.length > 0 && `${plural(r.addedTasks.length, "task")}${manager ? ` for ${manager}` : ""}`,
+      r.addedActions.length > 0 && `${plural(r.addedActions.length, "action")}${manager ? " for others" : ""}`,
+      r.addedDecisions.length > 0 && plural(r.addedDecisions.length, "decision"),
+    ]),
+    sentence(
+      r.updated.length ? "Updated" : "Closed",
+      [r.updated.length > 0 && String(r.updated.length), r.closed.length > 0 && `${r.updated.length ? "closed " : ""}${r.closed.length}`],
+      " already on the project"
+    ),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
+
+const READABLE = /\.(docx|pdf)$/i;
 
 // The attachments/actions sub-sections below are the "attach the record,
 // track what it produced" half of this panel — filtered client-side from
@@ -96,14 +96,17 @@ function MeetingAttachments({
   attachments,
   onUpload,
   onDelete,
+  onFindActions,
 }: {
   meetingId: string;
   attachments: Attachment[];
   onUpload: (meetingId: string, file: File) => Promise<unknown>;
   onDelete: (attachment: Attachment) => Promise<void>;
+  onFindActions: (attachment: Attachment) => Promise<void>;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [reading, setReading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const linked = attachments.filter((a) => a.meetingMinutesId === meetingId);
 
@@ -119,6 +122,18 @@ function MeetingAttachments({
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function findActions(a: Attachment) {
+    setReading(a.id);
+    setError(null);
+    try {
+      await onFindActions(a);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't read this file");
+    } finally {
+      setReading(null);
     }
   }
 
@@ -155,6 +170,17 @@ function MeetingAttachments({
                 {a.originalName}
               </a>
               <span className="flex items-center gap-2 shrink-0 ml-2">
+                {READABLE.test(a.originalName) && (
+                  <button
+                    data-edit
+                    onClick={() => findActions(a)}
+                    disabled={reading !== null}
+                    title="Look for actions and decisions in this file"
+                    className="text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                  >
+                    {reading === a.id ? "Reading…" : "Find actions"}
+                  </button>
+                )}
                 <span className="text-slate-500 dark:text-slate-400">
                   {formatFileSize(a.size)}
                 </span>
@@ -175,215 +201,6 @@ function MeetingAttachments({
   );
 }
 
-function MeetingActions({
-  meeting,
-  actionItems,
-  tasks,
-  onCreateAction,
-  onCreateTask,
-  onExtractActions,
-  projectManager,
-}: {
-  meeting: MeetingMinutes;
-  projectManager?: string | null;
-  actionItems: ActionItem[];
-  tasks: Task[];
-  onCreateAction: (data: Partial<ActionItemInput>) => Promise<void>;
-  onCreateTask: (data: Partial<TaskInput>) => Promise<void>;
-  onExtractActions: (meetingId: string) => Promise<SuggestedAction[]>;
-}) {
-  const { user } = useAuth();
-  const [quickTitle, setQuickTitle] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [suggesting, setSuggesting] = useState(false);
-  const [suggestions, setSuggestions] = useState<SuggestedAction[] | null>(null);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [destinations, setDestinations] = useState<SuggestionDestination[]>([]);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [addingSelected, setAddingSelected] = useState(false);
-
-  const linked = actionItems.filter((a) => a.meetingMinutesId === meeting.id);
-  const linkedTasks = tasks.filter((t) => t.meetingMinutesId === meeting.id);
-
-  async function handleQuickAdd(e: FormEvent) {
-    e.preventDefault();
-    if (!quickTitle.trim()) return;
-    setAdding(true);
-    try {
-      await onCreateAction({
-        title: quickTitle.trim(),
-        type: "ACTION",
-        status: "OPEN",
-        dateRaised: meeting.meetingDate,
-        meetingMinutesId: meeting.id,
-      });
-      setQuickTitle("");
-    } finally {
-      setAdding(false);
-    }
-  }
-
-  async function handleSuggest() {
-    setSuggesting(true);
-    setAiError(null);
-    setSuggestions(null);
-    try {
-      const result = await onExtractActions(meeting.id);
-      setSuggestions(result);
-      setSelected(new Set(result.map((_, i) => i)));
-      setDestinations(defaultDestinations(result, projectManager || user?.name));
-    } catch (err) {
-      setAiError(err instanceof Error ? err.message : "Failed to extract actions");
-    } finally {
-      setSuggesting(false);
-    }
-  }
-
-  async function handleAddSelected() {
-    if (!suggestions) return;
-    setAddingSelected(true);
-    try {
-      for (let i = 0; i < suggestions.length; i++) {
-        if (!selected.has(i)) continue;
-        const s = suggestions[i];
-        if (destinations[i] === "TASK") {
-          await onCreateTask(suggestionToTask(s, meeting.id, meetingLabel(meeting)));
-        } else {
-          await onCreateAction(suggestionToAction(s, meeting.id, meeting.meetingDate));
-        }
-      }
-      setSuggestions(null);
-    } finally {
-      setAddingSelected(false);
-    }
-  }
-
-  function toggleSelected(i: number) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
-  }
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          Actions from this meeting
-        </div>
-        <button
-          onClick={handleSuggest}
-          disabled={suggesting}
-          className="text-xs text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
-        >
-          {suggesting ? "Thinking…" : "AI: Suggest Actions from Notes"}
-        </button>
-      </div>
-
-      {aiError && (
-        <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-xs rounded p-2 mb-2">
-          {aiError}
-        </div>
-      )}
-
-      {suggestions && (
-        <div className="border border-slate-200 dark:border-slate-600 rounded p-2 mb-2 space-y-1.5">
-          {suggestions.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              No follow-up items found in this meeting's notes.
-            </p>
-          ) : (
-            <>
-              <SuggestedActionList
-                suggestions={suggestions}
-                selected={selected}
-                destinations={destinations}
-                onToggleSelected={toggleSelected}
-                onChangeDestination={(i, d) =>
-                  setDestinations((prev) => prev.map((v, j) => (j === i ? d : v)))
-                }
-              />
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  onClick={handleAddSelected}
-                  disabled={addingSelected || selected.size === 0}
-                  className="text-xs px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {addingSelected ? "Adding…" : `Add ${selected.size} selected`}
-                </button>
-                <button
-                  onClick={() => setSuggestions(null)}
-                  className="text-xs text-slate-500 dark:text-slate-400 hover:underline"
-                >
-                  Dismiss
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {linked.length === 0 && linkedTasks.length === 0 ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-          No actions recorded from this meeting yet.
-        </p>
-      ) : (
-        <ul className="space-y-1 mb-2">
-          {linkedTasks.map((t) => (
-            <li key={t.id} className="flex items-center gap-2 text-xs">
-              <span className="px-1.5 py-0.5 rounded-full shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                PM task
-              </span>
-              <span
-                className={`truncate ${
-                  t.status === "DONE"
-                    ? "line-through text-slate-500 dark:text-slate-400"
-                    : "text-slate-700 dark:text-slate-300"
-                }`}
-              >
-                {t.title}
-              </span>
-            </li>
-          ))}
-          {linked.map((a) => (
-            <li key={a.id} className="flex items-center gap-2 text-xs">
-              <span
-                className={`px-1.5 py-0.5 rounded-full shrink-0 ${ACTION_STATUS_COLORS[a.status]}`}
-              >
-                {ACTION_STATUS_LABELS[a.status]}
-              </span>
-              <span className="text-slate-700 dark:text-slate-300 truncate">{a.title}</span>
-              {a.ownerName && (
-                <span className="text-slate-500 dark:text-slate-400 shrink-0">
-                  · {a.ownerName}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <form onSubmit={handleQuickAdd} className="flex gap-2">
-        <input
-          value={quickTitle}
-          onChange={(e) => setQuickTitle(e.target.value)}
-          placeholder="Quick-add an action…"
-          className="flex-1 min-w-0 rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-2 py-1 text-xs"
-        />
-        <button data-edit
-          type="submit"
-          disabled={adding || !quickTitle.trim()}
-          className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 shrink-0"
-        >
-          + Add
-        </button>
-      </form>
-    </div>
-  );
-}
-
 export default function MeetingMinutesPanel({
   projectName,
   projectManager,
@@ -391,7 +208,6 @@ export default function MeetingMinutesPanel({
   attachments,
   actionItems,
   tasks,
-  onCreateTask,
   onCreate,
   onUpdate,
   onDelete,
@@ -399,13 +215,15 @@ export default function MeetingMinutesPanel({
   onImportActions,
   onDeleteAttachment,
   onCreateAction,
-  onExtractActions,
-  onGenerateDraft,
+  onUpdateTask,
+  onUpdateAction,
+  onReadActions,
+  onReadDocument,
 }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<MeetingMinutes | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  // After Word minutes are attached: the PM's actions waiting to be
+  // After minutes are attached: the actions found in them, waiting to be
   // confirmed, and then a one-line notice of what happened.
   const [review, setReview] = useState<{ meetingId: string; preview: ActionImportPreview } | null>(
     null
@@ -416,60 +234,45 @@ export default function MeetingMinutesPanel({
     items?: string[];
   } | null>(null);
 
+  // Offers what was found for review, or says why there's nothing to offer.
+  function offer(meetingId: string, preview: ActionImportPreview) {
+    setImportNotice(null);
+    if (preview.found === 0) {
+      setImportNotice({
+        tone: "info",
+        message: `No actions found in ${preview.fileName}. They're read from tables with action and owner columns, lists under a heading like "Actions" or "Next steps", and lines starting "Action:".`,
+      });
+    } else setReview({ meetingId, preview });
+  }
+
   // Every upload (the form's minutes document or + Attach file) goes
-  // through here, so a Word file's actions are offered for review whichever
+  // through here, so a document's actions are offered for review whichever
   // way it was attached.
   async function uploadAndReport(meetingId: string, file: File) {
     const result = await onUploadAttachment(meetingId, file);
     if (!result) return;
-    setImportNotice(null);
     if ("error" in result) {
       setImportNotice({ tone: "warning", message: `${result.error} (${file.name}). The file was still attached.` });
-    } else if (!result.manager) {
-      setImportNotice({
-        tone: "warning",
-        message: `No actions offered from ${file.name}: this project has no Project Manager set, so there's no one to match the action owners against.`,
-      });
-    } else if (result.found === 0) {
-      setImportNotice({
-        tone: "info",
-        message: `No action table found in ${file.name} (a table with Action and Owner/Responsible columns).`,
-      });
-    } else if (result.candidates.length === 0) {
-      setImportNotice({
-        tone: "info",
-        message: `No actions to add from ${file.name}.`,
-      });
-    } else {
-      setReview({ meetingId, preview: result });
-    }
+    } else offer(meetingId, result);
   }
 
-  async function confirmImport(actions: ActionCandidate[]) {
+  async function confirmImport(actions: ActionImportItem[]) {
     if (!review) return;
-    const { added, addedTasks, addedActions, skippedDuplicates } = await onImportActions(
-      review.meetingId,
-      review.preview.fileName,
-      actions.map(({ action, ownerInMinutes, dueText }) => ({ action, ownerInMinutes, dueText }))
-    );
+    const result = await onImportActions(review.meetingId, review.preview.fileName, actions);
+    const changed = [...result.added, ...result.updated, ...result.closed];
     setImportNotice(
-      added.length > 0
-        ? {
-            tone: "success",
-            message: importSummary(addedTasks, addedActions, added, review.preview.manager),
-            items: added,
-          }
+      changed.length > 0
+        ? { tone: "success", message: importSummary(result, review.preview.manager), items: changed }
         : {
             tone: "info",
             message:
-              skippedDuplicates > 0
+              result.skippedDuplicates > 0
                 ? "Those actions are already on the project, so none were added."
-                : "No actions were added.",
+                : "Nothing was added.",
           }
     );
     setReview(null);
   }
-
 
   function openCreate() {
     setEditing(null);
@@ -500,12 +303,32 @@ export default function MeetingMinutesPanel({
     await onDelete(meeting);
   }
 
-  const sorted = [...meetings].sort(
-    (a, b) => new Date(b.meetingDate).getTime() - new Date(a.meetingDate).getTime()
+  const sorted = useMemo(
+    () => [...meetings].sort((a, b) => new Date(b.meetingDate).getTime() - new Date(a.meetingDate).getTime()),
+    [meetings]
   );
+  const byMeeting = useMemo(() => meetingItems(tasks, actionItems, projectManager), [tasks, actionItems, projectManager]);
+
+  // What meetings before this one left open.
+  function openBefore(meeting: MeetingMinutes): MeetingItem[] {
+    return sorted
+      .filter((m) => m.id !== meeting.id && m.meetingDate < meeting.meetingDate)
+      .flatMap((m) => (byMeeting.get(m.id) ?? []).filter((i) => !i.done && !i.decision));
+  }
+
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matching = words.length
+    ? sorted.filter((m) => {
+        const text = [m.title, m.meetingType, m.location, m.attendees, m.summary, m.notes, formatDate(m.meetingDate), ...(byMeeting.get(m.id) ?? []).map((i) => i.title)]
+          .join(" ")
+          .toLowerCase();
+        return words.every((w) => text.includes(w));
+      })
+    : sorted;
 
   // The minutes as a formatted PDF (bold, lists etc. kept), with the
-  // actions raised at this meeting listed at the end.
+  // decisions and actions from this meeting listed at the end.
   async function downloadPdf(meeting: MeetingMinutes) {
     // Loaded only when needed: the PDF library is large.
     const { buildMeetingMinutesPdf } = await import("../meetingMinutesPdf");
@@ -517,13 +340,9 @@ export default function MeetingMinutesPanel({
       attendees: meeting.attendees,
       summary: meeting.summary,
       notes: meeting.notes,
-      actions: actionItems
-        .filter((a) => a.meetingMinutesId === meeting.id)
-        .map((a) => ({
-          title: a.title,
-          ownerName: a.ownerName,
-          dueDateHint: a.dueDate ? `due ${formatDate(a.dueDate)}` : null,
-        })),
+      items: byMeeting.get(meeting.id) ?? [],
+      // Only the latest minutes say what's open now from the ones before.
+      earlier: meeting.id === sorted[0]?.id ? openBefore(meeting) : [],
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -535,7 +354,7 @@ export default function MeetingMinutesPanel({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  const shown = useShowMore(sorted);
+  const shown = useShowMore(matching);
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm p-4">
@@ -570,7 +389,7 @@ export default function MeetingMinutesPanel({
             setReview(null);
             setImportNotice({
               tone: "info",
-              message: `No actions added from ${review.preview.fileName}. The file is still attached.`,
+              message: `Nothing added from ${review.preview.fileName}.`,
             });
           }}
         />
@@ -580,9 +399,25 @@ export default function MeetingMinutesPanel({
         <EmptyState icon="message" text="No meeting minutes recorded yet." addLabel="New Meeting" onAdd={openCreate} />
       ) : (
         <>
+          {(meetings.length > 4 || query) && (
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search the minutes…"
+              aria-label="Search the minutes"
+              className="w-full sm:w-72 mb-1 rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-1.5 text-sm"
+            />
+          )}
+          {matching.length === 0 && (
+            <p className="text-sm text-slate-500 dark:text-slate-400 py-3">No minutes match "{query}".</p>
+          )}
           <ul className="divide-y divide-slate-100 dark:divide-slate-700">
             {shown.visible.map((meeting) => {
               const isExpanded = expandedId === meeting.id;
+              const items = byMeeting.get(meeting.id) ?? [];
+              const actions = items.filter((i) => !i.decision);
+              const open = actions.filter((i) => !i.done).length;
               return (
                 <li key={meeting.id} className="py-3">
                   <div className="flex items-start justify-between gap-3">
@@ -613,6 +448,17 @@ export default function MeetingMinutesPanel({
                         {meeting.location && (
                           <span className="text-xs text-slate-500 dark:text-slate-400">
                             {meeting.location}
+                          </span>
+                        )}
+                        {actions.length > 0 && (
+                          <span
+                            className={`text-xs px-2 py-0.5 rounded-full ${
+                              open
+                                ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                                : "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300"
+                            }`}
+                          >
+                            {open ? `${open} open action${open === 1 ? "" : "s"}` : "All actions done"}
                           </span>
                         )}
                       </div>
@@ -681,16 +527,17 @@ export default function MeetingMinutesPanel({
                         attachments={attachments}
                         onUpload={uploadAndReport}
                         onDelete={onDeleteAttachment}
+                        onFindActions={async (a) => offer(meeting.id, await onReadActions(meeting.id, a.id))}
                       />
 
                       <MeetingActions
                         meeting={meeting}
-                        actionItems={actionItems}
-                        tasks={tasks}
+                        items={items}
+                        earlier={meeting.id === sorted[0]?.id ? openBefore(meeting) : []}
                         onCreateAction={onCreateAction}
-                        onCreateTask={onCreateTask}
-                        onExtractActions={onExtractActions}
-                        projectManager={projectManager}
+                        onUpdateTask={onUpdateTask}
+                        onUpdateAction={onUpdateAction}
+                        onFindInNotes={async () => offer(meeting.id, await onReadActions(meeting.id))}
                       />
 
                       <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -710,25 +557,29 @@ export default function MeetingMinutesPanel({
 
       {showModal && (
         <MeetingMinutesFormModal
-          projectName={projectName}
-          projectManager={projectManager}
           meeting={editing}
           onClose={() => {
             setShowModal(false);
             setEditing(null);
           }}
           onSave={handleSave}
-          onGenerateDraft={onGenerateDraft}
-          onCreateAction={onCreateAction}
-          onCreateTask={onCreateTask}
-          onUploadAttachment={uploadAndReport}
+          onReadDocument={onReadDocument}
+          onUploadAttachment={async (meetingId, file) => {
+            // The form has closed by now, so a failure is shown here.
+            try {
+              await uploadAndReport(meetingId, file);
+            } catch (err) {
+              const why = err instanceof Error ? err.message : "Upload failed";
+              setImportNotice({ tone: "warning", message: `The meeting was saved, but ${file.name} wasn't attached: ${why}` });
+            }
+          }}
         />
       )}
     </div>
   );
 }
 
-// What happened after Word minutes were attached and reviewed.
+// What happened after minutes were attached and reviewed.
 function ActionImportNotice({
   notice,
   onDismiss,

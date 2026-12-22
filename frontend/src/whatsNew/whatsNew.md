@@ -1,30 +1,37 @@
-<!-- version: 5.8.0 -->
-<!-- label: Site mode, contractor portal -->
+<!-- version: 5.9.0 -->
+<!-- label: Smarter meeting minutes -->
 <!-- date: 2026-12-22 -->
 # What's new in the dashboard
 
-**Record site visits and defects without signal, and give contractors one place to see and answer what's theirs.**
+**Attach your meeting minutes and the dashboard fills in the meeting, then finds the actions for you.**
 
-## Site mode
+## Attach minutes, and the form fills itself in
 
-On your phone, open **Site mode** in the left menu. Press **Site visit** or **Defect**, fill it in and add photos. It's all saved on your phone, then sent to the project as soon as there's signal.
+In a project's **Meeting Minutes**, press **+ New Meeting** and choose your Word or PDF minutes first. The title, date, type, location, attendees, summary, next meeting and notes are filled in from the document. Check them, then save.
 
-![Site mode on a phone with no signal: one visit not finished, one defect waiting to send, and the defect form with a photo](site-mode.webp)
+![The New Meeting form filled in from a Word document](minutes-form.webp)
 
-- **Before you go to site**, open Site mode once with signal. When it says *Ready to open without signal*, you can close it and open it again anywhere. Add it to your home screen to find it quickly.
-- Everything is saved as you type, so a flat battery won't lose it. Unfinished ones wait under **Not finished**.
-- When you're back in signal, open Site mode or the dashboard on the same phone and check that **Waiting to send** is empty. Until then, it's only on your phone.
+- It works with different layouts, so you don't need a set template.
+- Anything you've already typed is kept, and anything it can't find is left blank.
+- Scanned PDFs can't be read, because they're only pictures of the pages.
 
-## Contractor portal
+## Check the actions before they're added
 
-Contractors can now have one sign-in for all their projects with GVW. They see the RFIs and defects you share with them, reply with files, mark work done, and follow their payment claims.
+After you save, you'll see every action and decision found in the minutes. Your project manager's actions go to **Tasks**, and everyone else's go to **Actions & Decisions**.
 
-To share an RFI or defect, edit it and choose the contractor under **Show in contractor portal**. The choice appears once your admin has set that contractor up for the project.
+![The list of actions found: two updates to actions already on the project, and four new items](minutes-review.webp)
 
-![The Edit Defect form with Example Civil chosen under Show in contractor portal](contractor-portal-field.webp)
+- **Actions carried over from the last meeting are recognised.** If the minutes give a new due date or mark one as done, you can update it with a tick instead of adding it twice.
+- Press the pencil to fix the wording, owner or due date, or to change where it goes.
+- Only what you tick is added or changed.
 
-They never see notes, comments, budgets or anything you haven't shared. Their reply arrives as a comment and notifies the project manager. For a one-off, you can still send a link with **Share with a contractor**.
+For minutes you attached earlier, open the meeting and press **Find actions** beside the file.
 
-## Photos on defects
+## Follow up from the meeting
 
-Open a defect to add **Photos and files** to it. Contractors see them with the defect, and photos they send back are kept there too.
+- Tick off tasks and actions right in the meeting.
+- The latest meeting lists what's **still open from earlier meetings**, ready for your next agenda.
+- Each meeting shows how many of its actions are open, and there's a search box once you have a few meetings.
+- **PDF** now includes the decisions, every action, and what's still open.
+
+**Generate from Transcript (AI)** and **AI: Suggest Actions from Notes** have been removed. To pull actions from typed notes, start a line with **Action:** and press **Find actions in the notes**.
