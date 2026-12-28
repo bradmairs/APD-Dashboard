@@ -7,18 +7,20 @@ import { formatCurrency, formatDate } from "../format";
 import { Icon } from "../components/icons";
 import { approvalsChanged, useProjectApprovals } from "./useApprovals";
 
-// On a variation or payment claim row: its latest approval (waiting on,
+// On a variation, payment claim or recommended tender: its latest approval (waiting on,
 // approved by, rejected by), and "Request approval" to send it to someone.
 export default function ApprovalControl({
   projectId,
   entityType,
   entityId,
   amount,
+  changed,
 }: {
   projectId: string;
   entityType: ApprovalEntityType;
   entityId: string;
   amount?: number; // a variation's value, checked against the approval limits
+  changed?: boolean; // what was approved isn't what's there now
 }) {
   const { user, isViewer } = useAuth();
   const all = useProjectApprovals(projectId);
@@ -35,6 +37,8 @@ export default function ApprovalControl({
   const badge = latest
     ? latest.status === "PENDING"
       ? { text: `Awaiting ${latest.approverName}`, cls: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300", icon: "clock" }
+      : latest.status === "APPROVED" && changed
+        ? { text: `Changed since ${latest.approverName} approved it`, cls: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300", icon: "alert" }
       : latest.status === "APPROVED"
         ? { text: `Approved by ${latest.approverName}`, cls: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300", icon: "checkCircle" }
         : { text: `Rejected by ${latest.approverName}`, cls: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300", icon: "x" }

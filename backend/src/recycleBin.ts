@@ -42,7 +42,7 @@ const NOUNS: Record<string, string> = {
   Rfi: "RFI", DocumentRecord: "Document", CommunityEnquiry: "Community enquiry", Subcontractor: "Subcontractor",
   ContractRecord: "Contract", MeetingMinutes: "Meeting minutes", Correspondence: "Correspondence", TrainingRecord: "Training record",
   PerformanceReview: "Performance review", ToolboxTalk: "Toolbox talk", EnvironmentalMonitoringRecord: "Environmental reading",
-  SafetyInspection: "Safety inspection", TenderPackage: "Tender package", TenderSubmission: "Tender submission", TenderLogEntry: "Tender query or addendum",
+  SafetyInspection: "Safety inspection", TenderPackage: "Tender package", TenderSubmission: "Tender submission", TenderLogEntry: "Tender query or addendum", TenderPanelScore: "Panel scores",
   MonthlyReport: "Monthly report", ProjectNote: "Note", ProjectAmendment: "Amendment", Attachment: "File",
   ArchiveLink: "Archive link", TrimLink: "TRIM link", ToolSuggestion: "Tool suggestion", TaskTemplate: "Task template",
   Benefit: "Benefit", QualityRequirement: "Quality requirement", LandIssue: "Land issue",
@@ -136,6 +136,21 @@ async function projectIdOf(db: Tx, model: string, row: Row): Promise<string | nu
   return up ? projectIdOf(db, parent.type, up) : null;
 }
 
+// Parents before what belongs to them. The saved copy can't be relied on for
+// this: the database keeps JSON keys in its own order.
+export function parentsFirst(names: string[]): string[] {
+  const out: string[] = [];
+  const visit = (name: string, path: string[]) => {
+    if (out.includes(name) || path.includes(name)) return;
+    for (const f of modelOf(name).fields) {
+      if (f.relationFromFields?.length && f.isRequired && f.type !== name && names.includes(f.type)) visit(f.type, [...path, name]);
+    }
+    out.push(name);
+  };
+  names.forEach((n) => visit(n, []));
+  return out;
+}
+
 export class RestoreError extends Error {}
 
 // Rows as saved in JSON, ready to insert: an empty Json column needs
@@ -155,7 +170,7 @@ export async function restore(item: { id: string; model: string; data: Prisma.Js
         if (!claimed.count) throw new RestoreError("That has already been restored or removed.");
         const restored = new Set(Object.values(rows).flat().map((r) => r.id));
         const later: { model: string; id: unknown; field: string; value: unknown }[] = [];
-        for (const model of Object.keys(rows)) {
+        for (const model of parentsFirst(Object.keys(rows))) {
           for (const ref of modelOf(model).fields.filter((f) => f.relationFromFields?.length)) {
             const field = ref.relationFromFields![0];
             const wanted = [...new Set(rows[model].map((r) => r[field]).filter((v) => v && !restored.has(v)))];
@@ -166,7 +181,7 @@ export async function restore(item: { id: string; model: string; data: Prisma.Js
               const v = row[field];
               if (!v || there.has(v as string)) continue;
               const together = restored.has(v);
-              // A parent restored alongside it goes in first (snapshot order).
+              // A parent restored alongside it goes in first (parentsFirst).
               if (together && ref.isRequired) continue;
               if (!together && (ref.isRequired || ref.relationOnDelete === "Cascade")) {
                 throw new RestoreError(`The ${nounFor(ref.type).toLowerCase()} it belonged to has been deleted. Restore that first.`);

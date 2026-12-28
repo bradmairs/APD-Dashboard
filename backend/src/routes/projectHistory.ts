@@ -2,7 +2,7 @@ import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
-import { canAccessSection } from "../sectionLocks";
+import { canAccessSection, isProcurementActivity } from "../sectionLocks";
 
 // The History tab: a scrollable timeline of everything dated on a project,
 // and its key amendments (budget, contract, schedule and people changes).
@@ -145,7 +145,7 @@ export async function buildTimeline(req: Request, projectId: string): Promise<Ti
   }
   for (const a of activity) {
     // While procurement is locked, keep tender activity out of the feed too.
-    if (!showProcurement && /tender|procurement/i.test(a.action)) continue;
+    if (!showProcurement && isProcurementActivity(a.action)) continue;
     add({ id: `a-${a.id}`, date: a.createdAt, lane: "activity", title: `${a.userName} ${a.action}`, planned: false });
   }
 

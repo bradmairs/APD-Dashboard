@@ -1,11 +1,11 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Project, TenderLogEntry, TenderPackage, TenderSubmission } from "../types";
-import { getProject, getTenderLog, getTenderPackages, getTenderSubmissions } from "../api";
+import { ApprovalRequest, Project, TenderPanelScores, TenderLogEntry, TenderPackage, TenderSubmission } from "../types";
+import { getApprovals, getPanelScores, getProject, getTenderLog, getTenderPackages, getTenderSubmissions } from "../api";
 import { batched } from "../batch";
 import { formatCurrency, formatDate } from "../format";
 import { TENDER_METHOD_LABELS, TENDER_STATUS_LABELS } from "../tenderMeta";
-import { difference, evaluate, submissionCount, validityExpiry } from "../tender/evaluation";
+import { awardApproval, awardState, difference, evaluate, panelOf, submissionCount, validityExpiry } from "../tender/evaluation";
 import { CONFLICT_LABELS } from "../tender/dialogs";
 import { packageRequirementStatus } from "../procurementPackageItems";
 import FormattedText from "../components/FormattedText";
@@ -18,7 +18,7 @@ const TD = "py-1.5 px-2 align-top";
 // Procurement tab, to print or save as a PDF for approval.
 export default function TenderReportPage() {
   const { id, packageId } = useParams<{ id: string; packageId: string }>();
-  const [data, setData] = useState<{ project: Project; pkg?: TenderPackage; submissions: TenderSubmission[]; log: TenderLogEntry[] } | null>(null);
+  const [data, setData] = useState<{ project: Project; pkg?: TenderPackage; submissions: TenderSubmission[]; log: TenderLogEntry[]; approval: ApprovalRequest | null; panel?: TenderPanelScores } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -34,13 +34,15 @@ export default function TenderReportPage() {
 
   useEffect(() => {
     if (!id) return;
-    batched(() => Promise.all([getProject(id), getTenderPackages(id), getTenderSubmissions(id), getTenderLog(id)]))
-      .then(([project, packages, submissions, log]) =>
+    batched(() => Promise.all([getProject(id), getTenderPackages(id), getTenderSubmissions(id), getTenderLog(id), getApprovals({ projectId: id }), getPanelScores(id)]))
+      .then(([project, packages, submissions, log, approvals, panelScores]) =>
         setData({
           project,
           pkg: packages.find((p) => p.id === packageId),
           submissions: submissions.filter((s) => s.tenderPackageId === packageId),
           log: log.filter((l) => l.tenderPackageId === packageId),
+          approval: awardApproval(approvals, packageId ?? ""),
+          panel: panelScores.find((p) => p.tenderPackageId === packageId),
         })
       )
       .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load the tender"));
@@ -49,7 +51,7 @@ export default function TenderReportPage() {
   if (error) return <div className="p-6 text-red-600">{error}</div>;
   if (!data) return <div className="p-6 text-slate-500">Loading…</div>;
   const back = `/projects/${data.project.id}?tab=procurement&section=tender-submissions`;
-  const { project, pkg, submissions, log } = data;
+  const { project, pkg, submissions, log, approval } = data;
   if (!pkg) {
     return (
       <div className="p-6 text-sm text-slate-700">
@@ -65,6 +67,12 @@ export default function TenderReportPage() {
   const rows = all.filter((r) => r.submission.stage === "SUBMITTED");
   const others = all.filter((r) => r.submission.stage !== "SUBMITTED");
   const recommended = rows.filter((r) => r.submission.recommended);
+  // Shown when it covers what's recommended here, or what was awarded.
+  const winner = pkg.status === "AWARDED" ? rows.find((r) => r.submission.tendererName === pkg.awardedTo) : recommended.length === 1 ? recommended[0] : undefined;
+  const price = pkg.status === "AWARDED" ? pkg.awardedValue : winner?.submission.tenderPrice ?? null;
+  const approved = awardState(approval, winner?.submission.id ?? null, price === null ? null : Number(price)) === "approved";
+  const scorers = panelOf(pkg.panel).filter((m) => m.scoring);
+  const scoredFirst = data.panel && data.panel.toScore.length === 0 && scorers.length > 0 && !data.panel.hidden && data.panel.scores.length > 0;
   const { band, required } = packageRequirementStatus(pkg, []);
   const addenda = log.filter((l) => l.kind === "ADDENDUM");
   const queries = log.filter((l) => l.kind === "QUERY");
@@ -201,6 +209,7 @@ export default function TenderReportPage() {
               <p className="text-xs text-slate-500 mt-2">
                 Each criterion is scored out of 10.
                 {pkg.criteria.some((c) => c.fromPrice) && " Price is scored as the lowest conforming price ÷ the tendered price × 10."}
+                {scoredFirst && ` ${scorers.map((m) => m.name).join(", ")} scored separately before the panel agreed these.`}
               </p>
             </Section>
           )}
@@ -246,6 +255,15 @@ export default function TenderReportPage() {
           )}
 
           <Section title="Approval to award">
+            {approved ? (
+              <p className="text-sm text-slate-700">
+                Approved by {approval!.approverName}
+                {approval!.decidedAt && ` on ${formatDate(approval!.decidedAt)}`}, up to {formatCurrency(approval!.amount)} excl. GST.
+                {approval!.decisionComment && ` “${approval!.decisionComment}”`}
+              </p>
+            ) : pkg.awardApprovalRef ? (
+              <p className="text-sm text-slate-700">Approval reference: {pkg.awardApprovalRef}</p>
+            ) : (
             <div className="grid grid-cols-3 gap-6 text-xs text-slate-500 pt-8">
               {["Name", "Signature", "Date"].map((x) => (
                 <div key={x} className="border-t border-slate-400 pt-1">
@@ -253,6 +271,7 @@ export default function TenderReportPage() {
                 </div>
               ))}
             </div>
+            )}
           </Section>
         </div>
       </div>

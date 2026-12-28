@@ -104,6 +104,8 @@ import {
   TaskTemplateInput,
   TenderPackage,
   TenderPackageInput,
+  TenderDefaults,
+  TenderPanelScores,
   ToolboxTalk,
   StillReading,
   ToolboxTalkInput,
@@ -1616,7 +1618,7 @@ export function updateTenderPackage(id: string, data: Partial<TenderPackageInput
   return saveEdit(`${API_BASE}/tender-packages/${id}`, data, was);
 }
 
-export function getTenderPipeline(): Promise<{ packages: PipelineTender[]; lockedProjects: number }> {
+export function getTenderPipeline(): Promise<{ packages: PipelineTender[]; lockedProjects: number; marketToAwardMonths: number }> {
   return fetch(`${API_BASE}/tender-packages/pipeline`).then((res) => handle(res));
 }
 
@@ -1629,6 +1631,34 @@ export function awardTender(id: string, data: TenderAwardInput): Promise<TenderP
 
 export function createTenderContract(id: string, data: TenderContractInput): Promise<ContractRecord> {
   return post(`${API_BASE}/tender-packages/${id}/contract`, data).then((res) => handle(res));
+}
+
+export function getTenderDefaults(): Promise<TenderDefaults> {
+  return fetch(`${API_BASE}/tender-packages/defaults`).then((res) => handle(res));
+}
+
+export function saveTenderDefaults(data: TenderDefaults): Promise<TenderDefaults> {
+  return fetch(`${API_BASE}/admin/settings/tender-defaults`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  }).then((res) => handle(res));
+}
+
+export function getPanelScores(projectId: string): Promise<TenderPanelScores[]> {
+  return fetch(`${API_BASE}/projects/${projectId}/panel-scores`).then((res) => handle(res));
+}
+
+export function savePanelScores(
+  tenderPackageId: string,
+  memberId: string,
+  scores: Record<string, Record<string, number | null>>
+): Promise<void> {
+  return fetch(`${API_BASE}/tender-packages/${tenderPackageId}/panel-scores`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ memberId, scores }),
+  }).then((res) => handle<void>(res));
 }
 
 export function getTenderLog(projectId: string): Promise<TenderLogEntry[]> {

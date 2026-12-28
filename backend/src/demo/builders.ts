@@ -13,10 +13,10 @@ export const DEMO_CRITERIA = [
   { id: "safety", name: "Safety, quality and environment", weight: 15, fromPrice: false },
 ];
 export const demoScores = (experience: number, method: number, safety: number) => ({ experience, method, safety });
-export const demoPanel = (chair: string, engineer: string, last: "NONE" | "NOT_DECLARED" = "NONE") => [
-  { name: chair, role: "Chair", conflict: "NONE", note: "" },
-  { name: engineer, role: "Technical", conflict: "NONE", note: "" },
-  { name: "Procurement Advisor", role: "Probity", conflict: last, note: "" },
+export const demoPanel = (chair: { id: string; name: string }, engineer: { id?: string; name: string }, last: "NONE" | "NOT_DECLARED" = "NONE") => [
+  { id: "chair", name: chair.name, userId: chair.id, scoring: true, role: "Chair", conflict: "NONE", note: "" },
+  { id: "technical", name: engineer.name, userId: engineer.id ?? null, scoring: true, role: "Technical", conflict: "NONE", note: "" },
+  { id: "probity", name: "Procurement Advisor", userId: null, scoring: false, role: "Probity", conflict: last, note: "" },
 ];
 
 // Helpers the demo projects are built from. Dates are relative to when demo

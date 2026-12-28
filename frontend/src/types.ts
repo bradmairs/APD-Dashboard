@@ -1234,6 +1234,10 @@ export interface TenderCriterion {
 export type TenderConflict = "NOT_DECLARED" | "NONE" | "DECLARED";
 
 export interface TenderPanelMember {
+  // Missing on panels saved before 5.14: read them through panelOf().
+  id?: string;
+  userId?: string | null; // their account, when they have one
+  scoring?: boolean; // scores the tenders
   name: string;
   role: string;
   conflict: TenderConflict;
@@ -1247,6 +1251,7 @@ export interface TenderPackage {
   criteria: TenderCriterion[];
   panel: TenderPanelMember[];
   recommendationReason: string | null;
+  awardApprovalRef: string | null;
   id: string;
   projectId: string;
   packageNumber: string | null;
@@ -1371,11 +1376,28 @@ export interface TenderAwardInput {
   awardedValue: string;
   dateAwarded: string;
   recommendationReason: string;
+  // Where the award was approved, if not under Approvals.
+  approvalRef: string | null;
   contract: TenderContractInput | null;
 }
 
+// Each panel member's own scores for a package, before the final ones are
+// agreed. `hidden`: the others' are held back until you've finished yours.
+export interface TenderPanelScores {
+  tenderPackageId: string;
+  toScore: string[]; // ids of members who haven't finished
+  hidden: boolean;
+  scores: { tenderSubmissionId: string; memberId: string; scores: Record<string, number> }[];
+}
+
+// What new tenders start from (Admin settings).
+export interface TenderDefaults {
+  marketToAwardMonths: number;
+  criteria: TenderCriterion[];
+}
+
 // A tender on the Tenders page, with enough to say what it needs next.
-export type PipelineTender = Omit<TenderPackage, "notes" | "description" | "recommendationReason" | "managedById" | "updatedAt" | "project"> & {
+export type PipelineTender = Omit<TenderPackage, "notes" | "description" | "recommendationReason" | "awardApprovalRef" | "managedById" | "updatedAt" | "project"> & {
   project: {
     id: string;
     name: string;
@@ -1384,6 +1406,8 @@ export type PipelineTender = Omit<TenderPackage, "notes" | "description" | "reco
   };
   submissions: Omit<TenderSubmission, "notes">[];
   log: Pick<TenderLogEntry, "kind" | "responseDate">[];
+  approval: Pick<ApprovalRequest, "status" | "approverName" | "subjectId" | "amount"> | null;
+  panelToScore: number;
 };
 
 export interface TenderSubmission {
@@ -1494,7 +1518,7 @@ export interface ApprovalLimits {
 }
 
 export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
-export type ApprovalEntityType = "variation" | "paymentClaim";
+export type ApprovalEntityType = "variation" | "paymentClaim" | "tenderAward";
 
 export interface ApprovalRequest {
   id: string;
@@ -1502,6 +1526,7 @@ export interface ApprovalRequest {
   entityType: ApprovalEntityType;
   entityId: string;
   entityLabel: string;
+  subjectId: string | null; // the tender an award was asked for
   amount: string | null;
   requestedById: string | null;
   requestedByName: string;
@@ -1620,7 +1645,8 @@ export type SlimOmitted =
   | "managedByName"
   | "criteria"
   | "panel"
-  | "recommendationReason";
+  | "recommendationReason"
+  | "awardApprovalRef";
 export type Slim<T> = Omit<T, SlimOmitted>;
 // The enquiries list shows each description, so it's kept.
 export type SlimEnquiry = Slim<CommunityEnquiry> & Pick<CommunityEnquiry, "description">;

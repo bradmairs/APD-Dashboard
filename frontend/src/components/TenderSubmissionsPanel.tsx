@@ -7,15 +7,19 @@ import {
   TenderContractInput,
   TenderPackage,
   TenderPackageInput,
+  TenderPanelScores,
   TenderStage,
   TenderSubmission,
   TenderSubmissionInput,
 } from "../types";
-import { contractFor, difference, evaluate, notYetTold, todayIso } from "../tender/evaluation";
-import { ContractDialog, CriteriaDialog, InviteDialog, PanelDialog, RecommendDialog, ScoresDialog } from "../tender/dialogs";
+import { awardApproval, awardState, contractFor, difference, evaluate, notYetTold, panelOf, todayIso } from "../tender/evaluation";
+import { ContractDialog, CriteriaDialog, InviteDialog, PanelDialog, PanelScoresDialog, RecommendDialog, ScoresDialog } from "../tender/dialogs";
 import ExportCsvButton from "./ExportCsvButton";
 import { formatCurrency, formatDate } from "../format";
 import { TENDER_STATUS_COLORS, TENDER_STATUS_LABELS } from "../tenderMeta";
+import ApprovalControl from "../approvals/ApprovalControl";
+import { useProjectApprovals } from "../approvals/useApprovals";
+import { useAuth } from "../auth/AuthContext";
 import { useConfirm } from "../confirm/ConfirmContext";
 import EmptyState from "./EmptyState";
 import { Icon } from "./icons";
@@ -40,6 +44,8 @@ interface Props {
   onUpdateMany: (changes: { submission: TenderSubmission; data: Partial<TenderSubmissionInput> }[]) => Promise<void>;
   onAward: (tenderPackage: TenderPackage) => void;
   onAddContract: (tenderPackage: TenderPackage, data: TenderContractInput) => Promise<void>;
+  panelScores: TenderPanelScores[];
+  onPanelScores: (tenderPackage: TenderPackage, memberId: string, scores: Record<string, Record<string, number | null>>) => Promise<void>;
   tenderPackages: TenderPackage[];
   submissions: TenderSubmission[];
   onCreate: (tenderPackage: TenderPackage, data: Partial<TenderSubmissionInput>) => Promise<void>;
@@ -63,8 +69,12 @@ export default function TenderSubmissionsPanel({
   onUpdateMany,
   onAward,
   onAddContract,
+  panelScores,
+  onPanelScores,
 }: Props) {
-  const [dialog, setDialog] = useState<{ kind: "criteria" | "panel" | "scores" | "invite" | "recommend" | "contract"; pkg: TenderPackage } | null>(null);
+  const { user } = useAuth();
+  const approvals = useProjectApprovals(tenderPackages[0]?.projectId);
+  const [dialog, setDialog] = useState<{ kind: "criteria" | "panel" | "scores" | "panelScores" | "invite" | "recommend" | "contract"; pkg: TenderPackage } | null>(null);
   const confirm = useConfirm();
   const [editing, setEditing] = useState<
     { pkg: TenderPackage; submission: TenderSubmission | null } | null
@@ -126,6 +136,10 @@ export default function TenderSubmissionsPanel({
             const awarded = pkg.status === "AWARDED";
             const untold = notYetTold(pkg, mine);
             const live = pkg.status !== "AWARDED" && pkg.status !== "CANCELLED";
+            const scorers = panelOf(pkg.panel).filter((m) => m.scoring);
+            const recommended = received.filter((s) => s.recommended);
+            const [best] = recommended;
+            const approval = awardApproval(approvals, pkg.id);
             const contract = awarded ? contractFor(pkg, contracts) : undefined;
             return (
               <div key={pkg.id}>
@@ -163,9 +177,14 @@ export default function TenderSubmissionsPanel({
                       <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "panel", pkg })}>
                         {pkg.panel.length ? `Panel (${pkg.panel.length})` : "Set panel"}
                       </button>
+                      {pkg.criteria.length > 0 && received.length > 0 && scorers.length > 0 && (
+                        <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "panelScores", pkg })}>
+                          {scorers.some((m) => m.userId === user?.id) ? "My scores" : "Panel scores"}
+                        </button>
+                      )}
                       {pkg.criteria.length > 0 && received.length > 0 && (
                         <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "scores", pkg })}>
-                          Score
+                          {scorers.length ? "Agree scores" : "Score"}
                         </button>
                       )}
                       {received.length > 0 && (
@@ -238,6 +257,17 @@ export default function TenderSubmissionsPanel({
                     </>
                   )}
                 </div>
+                {live && recommended.length === 1 && (
+                  <div className="flex items-center gap-2 flex-wrap mb-2 text-xs text-slate-600 dark:text-slate-300">
+                    Award to {best.tendererName}:
+                    <ApprovalControl
+                      projectId={pkg.projectId}
+                      entityType="tenderAward"
+                      entityId={pkg.id}
+                      changed={awardState(approval, best.id, best.tenderPrice === null ? null : Number(best.tenderPrice)) === "changed"}
+                    />
+                  </div>
+                )}
                 {rows.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     No submissions recorded for this package.
@@ -348,7 +378,21 @@ export default function TenderSubmissionsPanel({
       )}
       {dialog?.kind === "panel" && <PanelDialog pkg={dialog.pkg} onClose={() => setDialog(null)} onSave={(data) => onUpdatePackage(dialog.pkg, data)} />}
       {dialog?.kind === "scores" && (
-        <ScoresDialog pkg={dialog.pkg} submissions={byPackage.get(dialog.pkg.id) ?? []} onClose={() => setDialog(null)} onSave={onUpdateMany} />
+        <ScoresDialog
+          pkg={dialog.pkg}
+          submissions={byPackage.get(dialog.pkg.id) ?? []}
+          panelScores={panelScores.find((p) => p.tenderPackageId === dialog.pkg.id)}
+          onClose={() => setDialog(null)} onSave={onUpdateMany} />
+      )}
+      {dialog?.kind === "panelScores" && user && (
+        <PanelScoresDialog
+          pkg={dialog.pkg}
+          submissions={byPackage.get(dialog.pkg.id) ?? []}
+          panelScores={panelScores.find((p) => p.tenderPackageId === dialog.pkg.id)}
+          user={user}
+          onClose={() => setDialog(null)}
+          onSave={(memberId, scores) => onPanelScores(dialog.pkg, memberId, scores)}
+        />
       )}
       {dialog?.kind === "invite" && (
         <InviteDialog

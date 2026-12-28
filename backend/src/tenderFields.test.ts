@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeScores, readCriteria, readPanel } from "./tenderFields";
+import { membersToScore, mergeScores, readCriteria, readPanel } from "./tenderFields";
 
 describe("tender criteria", () => {
   it("cleans a good list", () => {
@@ -20,9 +20,22 @@ describe("tender criteria", () => {
 
 describe("tender panel", () => {
   it("needs a name and a conflict answer", () => {
-    expect(readPanel([{ name: "A. Example", role: "Chair", conflict: "NONE" }])).toEqual([{ name: "A. Example", role: "Chair", conflict: "NONE", note: "" }]);
+    expect(readPanel([{ name: "A. Example", role: "Chair", conflict: "NONE" }])).toEqual([
+      { id: "A. Example", name: "A. Example", userId: null, scoring: true, role: "Chair", conflict: "NONE", note: "" },
+    ]);
     expect(readPanel([{ name: "", conflict: "NONE" }])).toMatch(/name/);
     expect(readPanel([{ name: "A", conflict: "MAYBE" }])).toMatch(/conflict/);
+    expect(readPanel([{ name: "A", conflict: "NONE" }, { name: "A", conflict: "NONE" }])).toMatch(/twice/);
+  });
+  it("knows who still has scoring to do", () => {
+    const pkg = {
+      criteria: [{ id: "p", fromPrice: true }, { id: "m", fromPrice: false }],
+      panel: [{ name: "Old style" }, { id: "b", name: "B" }, { id: "c", name: "Probity", scoring: false }],
+    };
+    const tenders = [{ id: "t1", stage: "SUBMITTED", conforming: true }, { id: "t2", stage: "SUBMITTED", conforming: false }, { id: "t3", stage: "INVITED", conforming: null }];
+    expect(membersToScore(pkg, tenders, [])).toEqual(["Old style", "b"]);
+    expect(membersToScore(pkg, tenders, [{ tenderSubmissionId: "t1", memberId: "b", scores: { m: 0 } }])).toEqual(["Old style"]);
+    expect(membersToScore(pkg, [], [])).toEqual([]);
   });
 });
 

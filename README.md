@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.13.0** ([release notes](docs/releases/5.13.0.md), [all releases](docs/releases.md))
+**Version 5.14.0** ([release notes](docs/releases/5.14.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -1824,6 +1824,15 @@ procurement process. It is being built up in stages; currently it holds:
   step that can add the contract record in the same transaction
   (`POST /api/tender-packages/:id/award`). `tenderPrompts` works out what
   each tender needs next.
+- **Approval to award** (5.14) — the recommended tender goes to a named
+  person as an `ApprovalRequest` with `entityType: "tenderAward"`
+  (`backend/src/tenderApproval.ts`). The award step needs one covering that
+  tenderer and price, or `approvalRef`. Approval limits don't apply.
+- **Panel scores** (5.14) — each member's own scores (`TenderPanelScore`,
+  `PUT /api/tender-packages/:id/panel-scores`), held back from the other
+  members until theirs are finished; the agreed ones stay on the submission.
+- **Tender defaults** (5.14) — months from market to award and the common
+  criteria, in Admin settings (`backend/src/tenderDefaults.ts`).
 - **Tenders page** (`/tenders`) — every project's tenders from
   `/api/tender-packages/pipeline`, leaving out locked projects.
 - **Procurement Checklist** — checklist items with the `PROCUREMENT`

@@ -1731,12 +1731,15 @@ model TenderPackage {
   targetAwardDate      DateTime?
   // How long the tendered prices hold after closing.
   validityDays         Int?
-  // [{ id, name, weight (%), fromPrice }] and [{ name, role, conflict, note }],
+  // [{ id, name, weight (%), fromPrice }] and
+  // [{ id, name, userId, role, conflict, note, scoring }],
   // checked by tenderFields.ts.
   criteria             Json             @default("[]")
   panel                Json             @default("[]")
   recommendationReason String?
   log                  TenderLogEntry[]
+  // Where the award was approved, when that wasn't under Approvals (5.14).
+  awardApprovalRef     String?
   contracts            ContractRecord[]
 
   @@index([projectId])
@@ -1772,8 +1775,26 @@ model TenderSubmission {
   scores             Json        @default("{}")
   // When an unsuccessful tenderer was told the outcome.
   outcomeAdvisedDate DateTime?
+  panelScores        TenderPanelScore[]
 
   @@index([tenderPackageId])
+}
+
+// One panel member's own scores for one tender (5.14), before the panel agrees
+// the final ones in TenderSubmission.scores. memberId is their id in the
+// package's panel. Cascades with its submission.
+model TenderPanelScore {
+  id                 String           @id @default(cuid())
+  tenderSubmission   TenderSubmission @relation(fields: [tenderSubmissionId], references: [id], onDelete: Cascade)
+  tenderSubmissionId String
+  memberId           String
+  scores             Json             @default("{}")
+  enteredById        String?
+  enteredByName      String
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([tenderSubmissionId, memberId])
 }
 
 // Where a tenderer is up to: invited, has put in a submission, or said no.
@@ -1919,15 +1940,17 @@ enum ApprovalStatus {
   CANCELLED
 }
 
-// A request for a named person to approve or reject a variation or payment
-// claim, with the decision and its comment kept as the audit trail.
+// A request for a named person to approve or reject a variation, payment
+// claim or tender award, with the decision and its comment kept as the audit trail.
 model ApprovalRequest {
   id              String         @id @default(cuid())
   project         Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId       String
-  // "variation" | "paymentClaim"
+  // "variation" | "paymentClaim" | "tenderAward" (entityId is the package)
   entityType      String
   entityId        String
+  // For an award: the tender (TenderSubmission) it was asked for.
+  subjectId       String?
   entityLabel     String
   amount          Decimal?       @db.Decimal(14, 2)
   requestedById   String?

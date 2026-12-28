@@ -32,6 +32,7 @@ const hrefFor = (t: PipelineTender) => `/projects/${t.project.id}?tab=procuremen
 export default function TendersPage() {
   const [tenders, setTenders] = useState<PipelineTender[] | null>(null);
   const [locked, setLocked] = useState(0);
+  const [months, setMonths] = useState<number>();
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [params, setParams] = useSearchParams();
@@ -44,6 +45,7 @@ export default function TendersPage() {
       .then((p) => {
         setTenders(p.packages);
         setLocked(p.lockedProjects);
+        setMonths(p.marketToAwardMonths);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load the tenders"));
   }, []);
@@ -62,13 +64,13 @@ export default function TendersPage() {
     return mine
       .filter((t) => show[2].includes(t.status))
       .filter((t) => !q || [t.packageNumber, t.title, t.project.name, t.awardedTo, ...t.submissions.map((s) => s.tendererName)].join(" ").toLowerCase().includes(q))
-      .map((t) => ({ t, prompts: tenderPrompts(t, t.submissions, t.log, t.project.contracts, today) }))
+      .map((t) => ({ t, prompts: tenderPrompts(t, t.submissions, t.log, t.project.contracts, today, { approval: t.approval, panelToScore: t.panelToScore, marketToAwardMonths: months }) }))
       .sort((a, b) => {
         const tone = (r: typeof a) => (r.prompts.length ? TONES.indexOf(r.prompts[0].tone) : TONES.length);
         // Finished ones last, newest award first.
         return tone(a) - tone(b) || (b.t.dateAwarded ?? "").localeCompare(a.t.dateAwarded ?? "") || (a.t.closingDate ?? "9").localeCompare(b.t.closingDate ?? "9");
       });
-  }, [mine, search, show, today]);
+  }, [mine, search, show, today, months]);
 
   const until = new Date(Date.parse(today) + COMING_UP_DAYS * 86_400_000).toISOString().slice(0, 10);
   const comingUp = mine

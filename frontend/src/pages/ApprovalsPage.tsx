@@ -17,6 +17,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 function hrefFor(a: ApprovalRequest) {
+  // The evaluation report is what an award is decided on.
+  if (a.entityType === "tenderAward") return `/projects/${a.projectId}/tenders/${a.entityId}/report`;
   return `/projects/${a.projectId}?tab=budget&section=${a.entityType === "paymentClaim" ? "payment-claims" : "variations"}`;
 }
 
@@ -45,7 +47,7 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <AppLayout title="Approvals" subtitle="Variations and payment claims sent for approval">
+    <AppLayout title="Approvals" subtitle="Variations, payment claims and tender awards sent for approval">
       {waiting === null || sent === null ? (
         <SkeletonSections />
       ) : (
@@ -70,7 +72,7 @@ export default function ApprovalsPage() {
               You asked ({sent.length})
             </h2>
             {sent.length === 0 ? (
-              <EmptyState icon="inbox" text="Request approval from a variation or payment claim's row, on its project's Budget & Contract tab." />
+              <EmptyState icon="inbox" text="Request approval from a variation or payment claim's row on its project's Budget & Contract tab, or beside a recommended tenderer on its Procurement tab." />
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {sent.map((a) => (
@@ -136,6 +138,11 @@ function DecideRow({ approval: a, onDone }: { approval: ApprovalRequest; onDone:
             {a.project?.name} · asked by {a.requestedByName} on {formatDate(a.createdAt)}
           </div>
           {a.note && <p className="text-sm text-slate-700 dark:text-slate-300 mt-1.5">“{a.note}”</p>}
+          {a.entityType === "tenderAward" && (
+            <Link to={hrefFor(a)} className="inline-block mt-1.5 text-sm text-blue-700 dark:text-blue-300 hover:underline">
+              Read the evaluation report
+            </Link>
+          )}
         </div>
         {a.amount !== null && <div className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">{formatCurrency(a.amount)}</div>}
       </div>

@@ -288,7 +288,7 @@ export async function buildNorthvale(c: DemoContext) {
     { ...P, phase: "PROCUREMENT", title: "Tender evaluation report approved", completedDate: day(now, -228), status: "COMPLETE", createdById: pm.id, createdByName: pm.name },
   ] });
   const tp = await prisma.tenderPackage.create({ data: { ...P, packageNumber: "TP-01", title: "Design & construct - main works", method: "SELECTIVE", status: "AWARDED", dateIssued: day(now, -290), closingDate: day(now, -255), submissionsReceived: 4, estimatedValue: 7400000, awardedTo: "Example Civil Pty Ltd", awardedValue: 7120000, dateAwarded: day(now, -226), managedById: pm.id, managedByName: pm.name,
-    siteBriefingDate: day(now, -276), validityDays: 90, targetAwardDate: day(now, -230), criteria: DEMO_CRITERIA, panel: demoPanel(pm.name, "R. Thompson"),
+    siteBriefingDate: day(now, -276), validityDays: 90, targetAwardDate: day(now, -230), criteria: DEMO_CRITERIA, panel: demoPanel(pm, u.thompson),
     recommendationReason: "Highest weighted score. The strongest methodology for tying in to the live plant, and 3.8% under the estimate.",
   } });
   await prisma.tenderSubmission.createMany({ data: [
@@ -299,7 +299,7 @@ export async function buildNorthvale(c: DemoContext) {
   ] });
   const tp2 = await prisma.tenderPackage.create({ data: {
     ...P, packageNumber: "TP-02", title: "SCADA and telemetry upgrade", method: "SELECTIVE", status: "EVALUATION", dateIssued: day(now, -40), siteBriefingDate: day(now, -30),
-    closingDate: day(now, -12), validityDays: 30, targetAwardDate: day(now, 14), estimatedValue: 420000, criteria: DEMO_CRITERIA, panel: demoPanel(pm.name, "T. Morgan", "NOT_DECLARED"),
+    closingDate: day(now, -12), validityDays: 30, targetAwardDate: day(now, 14), estimatedValue: 420000, criteria: DEMO_CRITERIA, panel: demoPanel(pm, { name: "T. Morgan" }, "NOT_DECLARED"),
     managedById: pm.id, managedByName: pm.name,
   } });
   await prisma.tenderSubmission.createMany({ data: [
@@ -308,6 +308,19 @@ export async function buildNorthvale(c: DemoContext) {
     { tenderPackageId: tp2.id, tendererName: "Plains Telemetry", dateReceived: day(now, -12), tenderPrice: 441200, conforming: true, scores: { experience: 7.5 }, createdById: pm.id, createdByName: pm.name },
     { tenderPackageId: tp2.id, tendererName: "Riverside Electrical", stage: "DECLINED", createdById: pm.id, createdByName: pm.name, notes: "No capacity before autumn." },
   ] });
+  // What each panel member gave, before the final scores are agreed.
+  const own: Record<string, [ReturnType<typeof demoScores>, ReturnType<typeof demoScores>]> = {
+    "Northern Control Systems": [demoScores(8, 8, 9), demoScores(9, 8, 9)],
+    "Example Automation": [demoScores(7, 6.5, 8), demoScores(7, 5.5, 8)],
+    "Plains Telemetry": [demoScores(7.5, 6, 7), demoScores(7.5, 7, 7.5)],
+  };
+  for (const s of await prisma.tenderSubmission.findMany({ where: { tenderPackageId: tp2.id, stage: "SUBMITTED" } })) {
+    const [chair, technical] = own[s.tendererName];
+    const by = { tenderSubmissionId: s.id, enteredById: pm.id, enteredByName: pm.name };
+    await prisma.tenderPanelScore.createMany({ data: [{ ...by, memberId: "chair", scores: chair }, { ...by, memberId: "technical", scores: technical }] });
+  }
+  const winner = await prisma.tenderSubmission.findFirstOrThrow({ where: { tenderPackageId: tp.id, recommended: true } });
+  await prisma.approvalRequest.create({ data: { ...P, entityType: "tenderAward", entityId: tp.id, subjectId: winner.id, entityLabel: "Tender award: TP-01 Design & construct - main works to Example Civil Pty Ltd", amount: 7120000, requestedById: pm.id, requestedByName: pm.name, approverId: u.admin.id, approverName: u.admin.name, status: "APPROVED", decisionComment: "Approved. Evaluation report reviewed.", decidedAt: day(now, -228), ...at(now, -230) } });
   await prisma.tenderLogEntry.createMany({ data: [
     { tenderPackageId: tp2.id, kind: "QUERY", reference: "1", subject: "Can the existing radio masts be reused?", raisedBy: "Example Automation", date: day(now, -28), response: "Yes, see Addendum 1.", responseDate: day(now, -25), createdById: pm.id, createdByName: pm.name },
     { tenderPackageId: tp2.id, kind: "ADDENDUM", reference: "1", subject: "Existing radio masts to be reused; mast drawings added", date: day(now, -25), createdById: pm.id, createdByName: pm.name },

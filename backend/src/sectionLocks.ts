@@ -77,6 +77,9 @@ export async function hiddenProjectIds(req: Request, section: LockableSection): 
   return new Set(locks.map((l) => l.projectId).filter((id) => !grants.has(grantKey(id, section))));
 }
 
+// While procurement is locked, its lines stay out of the activity feeds.
+export const isProcurementActivity = (action: string) => /tender|procurement/i.test(action);
+
 export function lockedResponse(res: Response) {
   return res.status(423).json({
     error: "This section is password protected. Unlock it on the project's Procurement tab first.",
