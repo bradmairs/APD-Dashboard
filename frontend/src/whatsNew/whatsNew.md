@@ -1,38 +1,31 @@
-<!-- version: 5.13.0 -->
-<!-- label: Running a tender from start to award -->
-<!-- date: 2026-12-28 -->
+<!-- version: 5.14.0 -->
+<!-- label: Approving tender awards and scoring as a panel -->
+<!-- date: 2026-12-29 -->
 
-**The Procurement tab now helps you run a tender from planning to award, and a new Tenders page shows every project's tenders in one place.**
+**Get a tender award approved in the dashboard, score tenders separately before you agree as a panel, and get a reminder before a tender closes or its prices expire.**
 
-## All tenders on one page
+## Get an award approved
 
-Open **Tenders** in the left menu. You'll see where each tender is up to, what it needs next, and the dates coming up in the next 60 days. Press a box at the top to see only that stage.
+On a project's **Procurement** tab, press **Recommend** to choose the tenderer. Then press **Request approval** and pick who approves it.
 
-![The Tenders page](tenders-page.webp)
+They'll see it under **Approvals**, with the price and a link to the evaluation report.
 
-## What to do next
+![A tender award waiting for approval](award-approval.webp)
 
-Each tender now tells you what it needs, such as answering a question, checking a tender or awarding before prices run out. Edit a tender to add its site briefing, how long prices are valid and your target award date.
+Once it's approved, press **Award…**. If the recommended tenderer changes, or the price goes up, you'll need to ask again. If the award was approved another way, such as a Board paper, enter its reference instead.
 
-Open a tender to log **queries** from tenderers and the **addenda** you send out.
+## Score separately, then agree
 
-## Scores worked out for you
+If you're on the evaluation panel, press **My scores** and enter your own. You won't see the others' scores until you've finished yours.
 
-On a project's **Procurement** tab, under **Tender Submissions & Assessment**:
+Then press **Agree scores**. Everyone's scores are shown under each box, and you can fill the blanks with the average before you settle on the final ones.
 
-1. Press **Invite tenderers** to list who you've asked. Nothing is sent to them.
-2. Press **Set criteria** to choose what you're scoring and how much each part counts.
-3. Press **Set panel** to list who's evaluating and record any conflicts of interest.
-4. Press **Score** and type the panel's scores out of 10. Price can be scored for you.
+![Agreeing the final scores, with each member's shown](agree-scores.webp)
 
-![Scoring the tenders against the criteria](tender-scores.webp)
+If someone on the panel doesn't have an account, press **Panel scores** or **My scores**, choose their name and enter their scores for them. For anyone who only advises, press **Panel** and untick **Scores** beside their name.
 
-The totals and ranks are worked out as you type. If you don't set criteria, you can still type in a score and rank yourself.
+## Reminders in the bell
 
-## Evaluation report and award
+For projects you manage, the bell now tells you when a tender closes within 7 days, and when tendered prices expire within 21 days.
 
-Press **Recommend** to say who should win and why, then **Evaluation report** for a report you can print or save as a PDF for approval.
-
-![The evaluation report](tender-report.webp)
-
-Once it's approved, press **Award…**. It fills in the winner and price, and can add the contract record under Budget & Contract, so you don't type it twice. Afterwards, you can mark when the other tenderers were told.
+![Tender reminders in the bell](tender-reminders.webp)

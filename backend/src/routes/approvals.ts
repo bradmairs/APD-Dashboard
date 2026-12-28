@@ -1,9 +1,14 @@
 import { Router } from "express";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { logActivity } from "../activityLog";
 import { approvalLimits, limitsAreOn, money, overLimit } from "../approvalLimits";
+import { canAccessSection, lockedResponse } from "../sectionLocks";
+import { awardToApprove, hideLockedAwards } from "../tenderApproval";
+import { TENDER_AWARD } from "../tenderFields";
 
-// Approvals (3.0): a variation or payment claim is sent to a named person,
+// Approvals (3.0): a variation, payment claim or tender award (5.14, see
+// tenderApproval.ts) is sent to a named person,
 // who approves or rejects it with a comment. Every request and decision is
 // kept, so the delegation trail is on record. Approving a variation also
 // sets its status to Approved (and rejecting, to Rejected); a payment claim's
@@ -11,9 +16,19 @@ import { approvalLimits, limitsAreOn, money, overLimit } from "../approvalLimits
 // Variations also follow the approval limits, when set (approvalLimits.ts).
 
 const router = Router();
-const ENTITY_TYPES = ["variation", "paymentClaim"] as const;
+const ENTITY_TYPES = ["variation", "paymentClaim", TENDER_AWARD] as const;
 
-async function loadEntity(entityType: string, entityId: string) {
+interface Entity {
+  projectId: string;
+  label: string;
+  amount: unknown;
+  subjectId?: string | null;
+  quiet?: string; // how the activity feed names it, if not by its label
+  problem?: string; // why it can't be approved as it stands
+}
+
+async function loadEntity(entityType: string, entityId: string): Promise<Entity | null> {
+  if (entityType === TENDER_AWARD) return awardToApprove(entityId);
   if (entityType === "variation") {
     const v = await prisma.variation.findUnique({ where: { id: entityId } });
     return v && { projectId: v.projectId, label: `Variation ${v.reference ?? ""} ${v.title}`.replace(/\s+/g, " ").trim(), amount: v.costImpact };
@@ -46,7 +61,7 @@ router.get("/", async (req, res) => {
     take: 200,
     include: { project: { select: { id: true, name: true } } },
   });
-  res.json(rows);
+  res.json(await hideLockedAwards(req, rows));
 });
 
 // Who can approve variations, and up to what value.
@@ -57,7 +72,7 @@ router.get("/limits", async (_req, res) => {
 router.post("/", async (req, res) => {
   const { entityType, entityId, approverId, note } = req.body as Record<string, unknown>;
   if (typeof entityType !== "string" || !(ENTITY_TYPES as readonly string[]).includes(entityType)) {
-    return res.status(400).json({ error: "Approvals are for variations and payment claims" });
+    return res.status(400).json({ error: "Approvals are for variations, payment claims and tender awards" });
   }
   if (typeof entityId !== "string" || typeof approverId !== "string") {
     return res.status(400).json({ error: "Choose what to approve and who approves it" });
@@ -67,6 +82,11 @@ router.post("/", async (req, res) => {
     prisma.user.findUnique({ where: { id: approverId }, select: { id: true, name: true, active: true, role: true } }),
   ]);
   if (!entity) return res.status(404).json({ error: "Record not found" });
+  if (entityType === TENDER_AWARD) {
+    if (!(await canAccessSection(req, entity.projectId, "procurement"))) return lockedResponse(res);
+    if (entity.problem) return res.status(400).json({ error: entity.problem });
+    if (approverId === req.user!.sub) return res.status(400).json({ error: "Someone else needs to approve the award" });
+  }
   if (!approver || !approver.active || approver.role === "VIEWER") {
     return res.status(400).json({ error: "Choose an active user who can approve" });
   }
@@ -81,7 +101,8 @@ router.post("/", async (req, res) => {
       entityType,
       entityId,
       entityLabel: entity.label,
-      amount: entity.amount,
+      amount: entity.amount as Prisma.Decimal | null,
+      subjectId: entity.subjectId ?? null,
       requestedById: req.user!.sub,
       requestedByName: req.user!.name,
       approverId: approver.id,
@@ -95,7 +116,7 @@ router.post("/", async (req, res) => {
     projectName: request.project.name,
     userId: req.user!.sub,
     userName: req.user!.name,
-    action: `requested approval of ${entity.label} from ${approver.name}`,
+    action: `requested approval of ${entity.quiet ?? entity.label} from ${approver.name}`,
   });
   res.status(201).json(request);
 });
@@ -115,15 +136,30 @@ router.post("/:id/decide", async (req, res) => {
   if (request.approverId !== req.user!.sub && req.user!.role !== "ADMIN") {
     return res.status(403).json({ error: `Only ${request.approverName} (or an admin) can decide this` });
   }
+  const award = request.entityType === TENDER_AWARD;
+  if (award) {
+    if (!(await canAccessSection(req, request.projectId, "procurement"))) return lockedResponse(res);
+    if (request.requestedById === req.user!.sub) return res.status(403).json({ error: "Someone else needs to decide an award you asked for" });
+  }
   const text = typeof comment === "string" && comment.trim() ? comment.trim().slice(0, 2000) : null;
   if (decision === "REJECTED" && !text) {
     return res.status(400).json({ error: "Say why it's rejected" });
   }
   const now = await loadEntity(request.entityType, request.entityId);
+  if (decision === "APPROVED" && award && (!now || now.problem)) {
+    return res.status(409).json({ error: `This can't be approved as it stands: ${(now?.problem ?? "the tender has been deleted").replace(/^./, (c) => c.toLowerCase())}.` });
+  }
   if (decision === "APPROVED" && now) {
+    if (award && now.subjectId !== request.subjectId) {
+      await prisma.approvalRequest.update({
+        where: { id: request.id },
+        data: { amount: now.amount as Prisma.Decimal | null, entityLabel: now.label, subjectId: now.subjectId },
+      });
+      return res.status(409).json({ error: "A different tenderer is recommended now. Check it, then decide." });
+    }
     // Approve what they've seen, not a value changed since it was sent.
     if (Number(now.amount) !== Number(request.amount)) {
-      await prisma.approvalRequest.update({ where: { id: request.id }, data: { amount: now.amount } });
+      await prisma.approvalRequest.update({ where: { id: request.id }, data: { amount: now.amount as Prisma.Decimal | null } });
       return res.status(409).json({ error: `The value has changed from ${money(request.amount)} to ${money(now.amount)} since this was sent. Check it, then decide.` });
     }
     const over = request.entityType === "variation" ? await overLimit(req.user!.sub, now.amount) : null;
@@ -145,7 +181,7 @@ router.post("/:id/decide", async (req, res) => {
     projectName: request.project.name,
     userId: req.user!.sub,
     userName: req.user!.name,
-    action: `${decision === "APPROVED" ? "approved" : "rejected"} ${request.entityLabel}${by}${text ? `: "${text}"` : ""}`,
+    action: `${decision === "APPROVED" ? "approved" : "rejected"} ${award ? (now?.quiet ?? "a tender award") + by : `${request.entityLabel}${by}${text ? `: "${text}"` : ""}`}`,
   });
   res.json(decided);
 });
@@ -169,9 +205,9 @@ router.post("/:id/cancel", async (req, res) => {
     projectName: request.project.name,
     userId: req.user!.sub,
     userName: req.user!.name,
-    action: `withdrew the approval request for ${request.entityLabel}`,
+    action: `withdrew the approval request for ${request.entityType === TENDER_AWARD ? "a tender award" : request.entityLabel}`,
   });
-  res.json(cancelled);
+  res.json((await hideLockedAwards(req, [cancelled]))[0]);
 });
 
 export default router;

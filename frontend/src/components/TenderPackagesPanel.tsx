@@ -8,10 +8,11 @@ import {
   TenderLogEntry,
   TenderPackage,
   TenderPackageInput,
+  TenderPanelScores,
   TenderStatus,
   TenderSubmission,
 } from "../types";
-import { PROMPT_COLORS, PROMPT_ICONS, submissionCount, tenderPrompts, todayIso, validityExpiry } from "../tender/evaluation";
+import { awardApproval, PROMPT_COLORS, PROMPT_ICONS, submissionCount, tenderPrompts, todayIso, validityExpiry } from "../tender/evaluation";
 import TenderLog, { TenderLogActions } from "../tender/TenderLog";
 import { missingRequirementItems, packageRequirementStatus } from "../procurementPackageItems";
 import { formatCurrency, formatDate } from "../format";
@@ -22,6 +23,8 @@ import {
   TENDER_STATUS_LABELS,
   tenderPackageRank,
 } from "../tenderMeta";
+import { useProjectApprovals } from "../approvals/useApprovals";
+import { useMarketToAwardMonths } from "../tender/useTenderDefaults";
 import TenderPackageFormModal from "./TenderPackageFormModal";
 import { useConfirm } from "../confirm/ConfirmContext";
 import AutoExportCsvButton from "./AutoExportCsvButton";
@@ -33,6 +36,7 @@ interface Props extends TenderLogActions {
   submissions: TenderSubmission[];
   log: TenderLogEntry[];
   contracts: ContractRecord[];
+  panelScores: TenderPanelScores[];
   // Opens the award step for a package.
   onAward: (tenderPackage: TenderPackage) => void;
   onCreate: (data: Partial<TenderPackageInput>) => Promise<void>;
@@ -58,8 +62,11 @@ export default function TenderPackagesPanel({
   log,
   contracts,
   onAward,
+  panelScores,
   ...logActions
 }: Props) {
+  const approvals = useProjectApprovals(tenderPackages[0]?.projectId);
+  const marketToAwardMonths = useMarketToAwardMonths();
   const [showModal, setShowModal] = useState(false);
   const [addingFor, setAddingFor] = useState<string | null>(null);
   const [addResult, setAddResult] = useState<{ id: string; text: string; error?: boolean } | null>(null);
@@ -170,7 +177,11 @@ export default function TenderPackagesPanel({
               const isExpanded = expandedId === tenderPackage.id;
               const tenderers = submissions.filter((s) => s.tenderPackageId === tenderPackage.id);
               const entries = log.filter((l) => l.tenderPackageId === tenderPackage.id);
-              const prompts = tenderPrompts(tenderPackage, tenderers, entries, contracts);
+              const prompts = tenderPrompts(tenderPackage, tenderers, entries, contracts, todayIso(), {
+                approval: awardApproval(approvals, tenderPackage.id),
+                panelToScore: panelScores.find((p) => p.tenderPackageId === tenderPackage.id)?.toScore.length,
+                marketToAwardMonths,
+              });
               const received = submissionCount(tenderPackage, tenderers);
               const expiry = validityExpiry(tenderPackage);
               const dates: [string, string | null][] = [

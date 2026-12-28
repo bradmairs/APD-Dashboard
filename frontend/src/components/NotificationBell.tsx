@@ -8,10 +8,12 @@ import {
   getAllInsuranceWarranties,
   getAllPermits,
   getAllRfis,
+  getAllTenderPackages,
   getProjects,
   getUpcomingTasks,
 } from "../api";
-import { InsuranceWarranty, Permit, Rfi, Task } from "../types";
+import { tenderDateAlerts } from "../tender/evaluation";
+import { InsuranceWarranty, Permit, Rfi, Task, TenderPackage } from "../types";
 import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../format";
 import { isTaskDueSoon, isTaskOverdue } from "../taskMeta";
@@ -24,7 +26,7 @@ import { isRfiDueSoon, isRfiOverdue } from "../rfiMeta";
 
 interface NotificationItem {
   key: string;
-  kind: "Task" | "Permit" | "Insurance" | "Warranty" | "RFI" | "Mention" | "Approval" | "Report";
+  kind: "Task" | "Permit" | "Insurance" | "Warranty" | "RFI" | "Mention" | "Approval" | "Report" | "Tender";
   title: string;
   date: string;
   overdue: boolean;
@@ -41,6 +43,7 @@ const KIND_PLACE: Partial<Record<NotificationItem["kind"], string>> = {
   Insurance: "?tab=budget&section=insurance-warranties",
   Warranty: "?tab=budget&section=insurance-warranties",
   RFI: "?tab=quality&section=rfis",
+  Tender: "?tab=procurement&section=tender-packages",
 };
 
 const MENTION_PLACE: Record<string, string> = {
@@ -66,6 +69,7 @@ export default function NotificationBell() {
   const [allPermits, setPermits] = useState<Slim<Permit>[]>([]);
   const [allInsuranceWarranties, setInsuranceWarranties] = useState<Slim<InsuranceWarranty>[]>([]);
   const [allRfis, setRfis] = useState<Slim<Rfi>[]>([]);
+  const [allTenders, setTenders] = useState<Slim<TenderPackage>[]>([]);
   const [open, setOpen] = useState(false);
   const { refreshUser } = useAuth();
   const [mentions, setMentions] = useState<RecordComment[]>([]);
@@ -105,7 +109,7 @@ export default function NotificationBell() {
   }, [open]);
 
   useEffect(() => {
-    // One request for all five lists (see batch.ts); drawn from the page
+    // One request for all the lists (see batch.ts); drawn from the page
     // cache when it's fresh.
     batched(async () => {
     getProjects()
@@ -127,6 +131,10 @@ export default function NotificationBell() {
     getAllRfis()
       .then(setRfis)
       .catch(() => setRfis([]));
+    // Leaves out projects whose Procurement section is locked.
+    getAllTenderPackages()
+      .then(setTenders)
+      .catch(() => setTenders([]));
     }, { preferCache: true });
   }, [user?.id]);
 
@@ -195,6 +203,17 @@ export default function NotificationBell() {
       overdue: isRfiOverdue(r),
       project: r.project,
     })),
+    ...allTenders.filter(isMine).flatMap((t) =>
+      tenderDateAlerts(t).map((a) => ({
+        // The date is in the key, so a new date is a new notification.
+        key: `tender-${a.what}-${t.id}-${a.date}`,
+        kind: "Tender" as const,
+        title: a.title,
+        date: a.date,
+        overdue: a.what === "expired",
+        project: t.project,
+      }))
+    ),
     ...approvals.map((a) => ({
       key: `approval-${a.id}`,
       kind: "Approval" as const,

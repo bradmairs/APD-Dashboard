@@ -4,6 +4,7 @@ import { demoState, turnDemoOff, turnDemoOn, DEMO_PASSWORD } from "../demo/demoD
 import { DEMO_LOCK_PASSWORD } from "../demo/projects";
 import { backUp, backupStatus } from "../backup";
 import { approvalLimits, limitsAreOn, saveApprovalLimits } from "../approvalLimits";
+import { saveTenderDefaults, tenderDefaults } from "../tenderDefaults";
 import { pageErrorsAdminRouter } from "../pageErrors";
 import { logActivity } from "../activityLog";
 
@@ -66,6 +67,14 @@ router.put("/approval-limits", async (req, res) => {
     action: "changed the variation approval limits",
   });
   res.json({ on: await limitsAreOn(), people: await approvalLimits() });
+});
+
+// PUT { marketToAwardMonths, criteria }: what new tenders start from.
+router.put("/tender-defaults", async (req, res) => {
+  const wrong = await saveTenderDefaults((req.body ?? {}) as Record<string, unknown>, req.user!.name);
+  if (wrong) return res.status(400).json({ error: wrong });
+  await logActivity({ projectId: null, projectName: "Admin settings", userId: req.user!.sub, userName: req.user!.name, action: "changed the tender defaults" });
+  res.json(await tenderDefaults());
 });
 
 router.use("/page-errors", pageErrorsAdminRouter);

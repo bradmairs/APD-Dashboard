@@ -1,6 +1,9 @@
 // The parts of a tender package kept as JSON: how it's evaluated and by whom.
 // Each reader returns the cleaned value, or a message saying what's wrong.
 
+// An award's entityType under Approvals (tenderApproval.ts).
+export const TENDER_AWARD = "tenderAward";
+
 export interface TenderCriterion {
   id: string;
   name: string;
@@ -12,7 +15,12 @@ export interface TenderCriterion {
 
 export const CONFLICT_ANSWERS = ["NOT_DECLARED", "NONE", "DECLARED"] as const;
 export interface TenderPanelMember {
+  id: string;
   name: string;
+  // Their account, when they have one: then only they enter their scores.
+  userId: string | null;
+  // Scores the tenders (a probity adviser, say, doesn't).
+  scoring: boolean;
   role: string;
   conflict: (typeof CONFLICT_ANSWERS)[number];
   note: string;
@@ -43,11 +51,41 @@ export function readPanel(value: unknown): TenderPanelMember[] | string {
   for (const row of value) {
     const name = text(row.name, 120);
     if (!name) return "Each panel member needs a name";
+    // Panels saved before 5.14 have no ids: the name stands in for one.
+    const id = text(row.id, 120) || name;
+    if (out.some((m) => m.id === id)) return `${name} is on the panel twice`;
     const conflict = CONFLICT_ANSWERS.find((c) => c === row.conflict);
     if (!conflict) return "Choose a conflict of interest answer for each panel member";
-    out.push({ name, role: text(row.role, 120), conflict, note: text(row.note, 1000) });
+    out.push({ id, name, userId: text(row.userId, 60) || null, scoring: row.scoring !== false, role: text(row.role, 120), conflict, note: text(row.note, 1000) });
   }
   return out;
+}
+
+// A saved panel, with what those saved before 5.14 lack.
+export const panelOf = (saved: unknown): TenderPanelMember[] =>
+  (Array.isArray(saved) ? (saved as TenderPanelMember[]) : []).map((m) => ({ ...m, id: m.id ?? m.name, userId: m.userId ?? null, scoring: m.scoring !== false }));
+
+export const criteriaOf = (saved: unknown) => (Array.isArray(saved) ? (saved as TenderCriterion[]) : []);
+
+// The panel members who haven't scored every tender on every criterion. Price
+// and non-conforming tenders need no scores.
+export function membersToScore(
+  pkg: { criteria: unknown; panel: unknown },
+  submissions: { id: string; stage: string; conforming: boolean | null }[],
+  rows: { tenderSubmissionId: string; memberId: string; scores: unknown }[]
+): string[] {
+  const criteria = criteriaOf(pkg.criteria).filter((c) => !c.fromPrice);
+  const tenders = submissions.filter((s) => s.stage === "SUBMITTED" && s.conforming !== false);
+  if (!criteria.length || !tenders.length) return [];
+  return panelOf(pkg.panel)
+    .filter((m) => m.scoring)
+    .filter((m) =>
+      tenders.some((t) => {
+        const scores = (rows.find((r) => r.memberId === m.id && r.tenderSubmissionId === t.id)?.scores ?? {}) as Record<string, number>;
+        return criteria.some((c) => scores[c.id] === undefined);
+      })
+    )
+    .map((m) => m.id);
 }
 
 // Scores sent for some of the criteria, laid over those already there, so two

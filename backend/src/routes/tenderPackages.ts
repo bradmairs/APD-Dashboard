@@ -7,7 +7,10 @@ import { canAccessSection, hiddenProjectIds, lockedResponse } from "../sectionLo
 import { describeTenderPackageUpdate, logActivity } from "../activityLog";
 import { packageTenderSubmissionsRouter } from "./tenderSubmissions";
 import { packageTenderLogRouter } from "./tenderLog";
-import { readCriteria, readPanel } from "../tenderFields";
+import { membersToScore, readCriteria, readPanel } from "../tenderFields";
+import { packagePanelScoresRouter } from "./panelScores";
+import { awardApprovals, awardNotApproved, closeAwardRequests } from "../tenderApproval";
+import { tenderDefaults } from "../tenderDefaults";
 
 const METHODS = ["OPEN", "SELECTIVE", "DIRECT_ENGAGE", "EXPRESSION_OF_INTEREST"];
 const STATUSES = ["PLANNED", "ISSUED", "EVALUATION", "AWARDED", "CANCELLED"];
@@ -162,6 +165,12 @@ export const tenderPackagesRouter = Router();
 
 tenderPackagesRouter.use("/:id/submissions", packageTenderSubmissionsRouter);
 tenderPackagesRouter.use("/:id/log", packageTenderLogRouter);
+tenderPackagesRouter.use("/:id/panel-scores", packagePanelScoresRouter);
+
+// The starter criteria and the time allowed to award (Admin settings).
+tenderPackagesRouter.get("/defaults", async (_req, res) => {
+  res.json(await tenderDefaults());
+});
 
 // Every tender with what's needed to say what each one needs next, for the
 // Tenders page.
@@ -173,12 +182,28 @@ tenderPackagesRouter.get("/pipeline", async (req, res) => {
     orderBy: { createdAt: "desc" },
     include: {
       project: { select: { id: true, name: true, projectManager: true, contracts: { select: { partyName: true, tenderPackageId: true } } } },
-      submissions: { omit: { notes: true } },
+      submissions: { omit: { notes: true }, include: { panelScores: { select: { tenderSubmissionId: true, memberId: true, scores: true } } } },
       log: { select: { kind: true, responseDate: true } },
     },
   });
-  // Projects left out because their procurement section is locked.
-  res.json({ packages, lockedProjects: hidden.size });
+  // `omit` is built at run time, so its type loses the id.
+  const idOf = (p: object) => (p as { id: string }).id;
+  const [approvals, { marketToAwardMonths }] = await Promise.all([awardApprovals(packages.map(idOf)), tenderDefaults()]);
+  res.json({
+    packages: packages.map((p) => {
+      const latest = approvals.get(idOf(p));
+      return {
+        ...p,
+        // How many are still to score, never what anyone gave.
+        submissions: p.submissions.map(({ panelScores: _, ...s }) => s),
+        panelToScore: membersToScore(p as unknown as { criteria: unknown; panel: unknown }, p.submissions, p.submissions.flatMap((s) => s.panelScores)).length,
+        approval: latest ? { status: latest.status, approverName: latest.approverName, subjectId: latest.subjectId, amount: latest.amount } : null,
+      };
+    }),
+    marketToAwardMonths,
+    // Projects left out because their procurement section is locked.
+    lockedProjects: hidden.size,
+  });
 });
 
 // Every tender package across every project, for the portfolio-wide Active
@@ -270,6 +295,9 @@ tenderPackagesRouter.put("/:id", async (req, res) => {
     if (!STATUSES.includes(status as string)) {
       return res.status(400).json({ error: "Invalid tender status" });
     }
+    if (status === "AWARDED" && before.status !== "AWARDED") {
+      return res.status(400).json({ error: "Use Award on the tender, so its approval is checked" });
+    }
     data.status = status;
     if (status !== before.status) {
       const explicitAwardedDate = parseDate(dateAwarded);
@@ -290,6 +318,7 @@ tenderPackagesRouter.put("/:id", async (req, res) => {
       userName: req.user!.name,
       action: describeTenderPackageUpdate(before, data),
     });
+    if (data.status === "CANCELLED") await closeAwardRequests(before.id);
     res.json(tenderPackage);
   } catch (err) {
     res.status(400).json({ error: "Unable to update tender package" });
@@ -341,7 +370,8 @@ async function loadForAward(req: Request<{ id: string }>, res: Response) {
 }
 
 // POST /api/tender-packages/:id/award
-// { submissionId | tendererName, awardedValue, dateAwarded, recommendationReason, contract: {…} | null }
+// { submissionId | tendererName, awardedValue, dateAwarded, recommendationReason, approvalRef, contract: {…} | null }
+// Needs an approval under Approvals, or approvalRef saying where else it was approved.
 // Awards the tender and, when asked, adds its contract record: both or neither.
 tenderPackagesRouter.post("/:id/award", async (req: Request<{ id: string }>, res: Response) => {
   const pkg = await loadForAward(req, res);
@@ -357,8 +387,13 @@ tenderPackagesRouter.post("/:id/award", async (req: Request<{ id: string }>, res
   if (Number.isNaN(dateAwarded.getTime())) return res.status(400).json({ error: "The award date isn't a date" });
   const running = readRunningFields({ recommendationReason: body.recommendationReason });
   if (typeof running === "string") return res.status(400).json({ error: running });
+  const approvalRef = typeof body.approvalRef === "string" && body.approvalRef.trim() ? body.approvalRef.trim().slice(0, 500) : null;
+  if (!approvalRef && pkg.status !== "AWARDED") {
+    const why = awardNotApproved((await awardApprovals([pkg.id])).get(pkg.id), submission?.id ?? null, awardedValue);
+    if (why) return res.status(400).json({ error: why });
+  }
   const contract = body.contract
-    ? contractData(body.contract as Record<string, unknown>, { packageId: pkg.id, projectId: pkg.projectId, partyName: awardedTo, value: awardedValue }, req.user!)
+    ? contractData({ ...(body.contract as Record<string, unknown>), ...(approvalRef ? { approvalDocRef: approvalRef } : {}) }, { packageId: pkg.id, projectId: pkg.projectId, partyName: awardedTo, value: awardedValue }, req.user!)
     : null;
   if (typeof contract === "string") return res.status(400).json({ error: contract });
 
@@ -366,7 +401,7 @@ tenderPackagesRouter.post("/:id/award", async (req: Request<{ id: string }>, res
     // Claimed first, so two people awarding at once can't both add a contract.
     const { count } = await db.tenderPackage.updateMany({
       where: { id: pkg.id, status: { not: "AWARDED" } },
-      data: { ...running, status: "AWARDED", awardedTo, awardedValue, dateAwarded },
+      data: { ...running, status: "AWARDED", awardedTo, awardedValue, dateAwarded, awardApprovalRef: approvalRef },
     });
     if (!count) return false;
     if (submission && !pkg.submissions.some((s) => s.recommended)) {
@@ -376,6 +411,7 @@ tenderPackagesRouter.post("/:id/award", async (req: Request<{ id: string }>, res
     return true;
   });
   if (!awarded) return res.status(409).json({ error: "This tender has already been awarded" });
+  await closeAwardRequests(pkg.id);
   const log = { projectId: pkg.project.id, projectName: pkg.project.name, userId: req.user!.sub, userName: req.user!.name };
   await logActivity({ ...log, action: `awarded tender package "${pkg.title}" to ${awardedTo}` });
   if (contract) await logActivity({ ...log, action: `added a contract with "${awardedTo}" from the tender` });
@@ -423,6 +459,7 @@ tenderPackagesRouter.delete("/:id", async (req, res) => {
     action: `deleted the tender package "${tenderPackage.title}"`,
   });
   await recycle("tenderPackage", req.params.id, req.user!);
+  await closeAwardRequests(req.params.id);
   res.status(204).send();
 });
 

@@ -13,7 +13,7 @@ import { Router } from "express";
 import { prisma } from "../prisma";
 import sectionLocksRouter from "./sectionLocks";
 import { projectHistoryRouter } from "./projectHistory";
-import { guardProjectSection } from "../sectionLocks";
+import { canAccessSection, guardProjectSection, isProcurementActivity } from "../sectionLocks";
 import projectTasksRouter from "./tasks";
 import projectReportsRouter from "./monthlyReports";
 import projectMilestonesRouter from "./milestones";
@@ -48,6 +48,7 @@ import projectSafetyInspectionsRouter from "./safetyInspections";
 import projectTenderPackagesRouter from "./tenderPackages";
 import { projectTenderSubmissionsRouter } from "./tenderSubmissions";
 import { projectTenderLogRouter } from "./tenderLog";
+import { projectPanelScoresRouter } from "./panelScores";
 import projectArchiveLinksRouter from "./archiveLinks";
 import { describeProjectChanges, logActivity } from "../activityLog";
 import { upload } from "../upload";
@@ -120,6 +121,7 @@ router.use("/:id/history", projectHistoryRouter);
 // Procurement data is hidden while the project's procurement lock is on.
 router.use("/:id/tender-packages", guardProjectSection("procurement"), projectTenderPackagesRouter);
 router.use("/:id/tender-submissions", guardProjectSection("procurement"), projectTenderSubmissionsRouter);
+router.use("/:id/panel-scores", guardProjectSection("procurement"), projectPanelScoresRouter);
 router.use("/:id/tender-log", guardProjectSection("procurement"), projectTenderLogRouter);
 router.use("/:id/archive-links", projectArchiveLinksRouter);
 
@@ -152,7 +154,8 @@ router.get("/:id/activity", async (req, res) => {
     orderBy: { createdAt: "desc" },
     take: 50,
   });
-  res.json(entries);
+  const open = await canAccessSection(req, req.params.id, "procurement");
+  res.json(open ? entries : entries.filter((e) => !isProcurementActivity(e.action)));
 });
 
 router.get("/:id/attachments", async (req, res) => {

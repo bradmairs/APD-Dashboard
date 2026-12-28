@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TenderPackage, TenderSubmission } from "../types";
-import { contractFor, evaluate, issueBy, notYetTold, submissionCount, tenderPrompts, validityExpiry } from "./evaluation";
+import { awardState, contractFor, evaluate, issueBy, notYetTold, submissionCount, tenderDateAlerts, tenderPrompts, validityExpiry } from "./evaluation";
 
 const TODAY = "2026-12-28";
 const criteria = [
@@ -64,6 +64,7 @@ describe("tender dates", () => {
     expect(validityExpiry(pkg({ validityDays: 90 }))).toBe("2027-03-01");
     expect(validityExpiry(pkg())).toBeNull();
     expect(issueBy("2027-08-31")).toBe("2027-04-30");
+    expect(issueBy("2027-08-31", 2)).toBe("2027-06-30");
     expect(issueBy("2027-02-10T00:00:00.000Z")).toBe("2026-10-10");
   });
 });
@@ -87,7 +88,33 @@ describe("what a tender needs next", () => {
     expect(texts(q, [sub("A", { conforming: null })])).toEqual(["Check 1 tender for conformance", "Finish scoring 1 tender"]);
     const done = { tenderPrice: "10", scores: { method: 5 } };
     expect(texts(q, [sub("A", done)])).toEqual(["Choose the recommended tenderer"]);
-    expect(texts(q, [sub("A", { ...done, recommended: true })])).toEqual(["Ready to award once it's approved"]);
+    expect(texts(q, [sub("A", { ...done, recommended: true })])).toEqual(["Request approval to award"]);
+  });
+  it("evaluation with a panel, then approval", () => {
+    const p = pkg({ criteria, panel: [{ name: "A", role: "", conflict: "NONE", note: "" }] });
+    const next = (s: TenderSubmission, more: Parameters<typeof tenderPrompts>[5]) => tenderPrompts(p, [s], [], [], TODAY, more).map((x) => x.text);
+    expect(next(sub("A"), { panelToScore: 2 })).toEqual(["2 panel members still to score"]);
+    expect(next(sub("A"), { panelToScore: 0 })).toEqual(["Agree the final scores for 1 tender"]);
+    const best = sub("A", { tenderPrice: "10", scores: { method: 5 }, recommended: true });
+    const by = { approverName: "R. Example", subjectId: "A", amount: "10" };
+    expect(next(best, { approval: { ...by, status: "PENDING" } })[0]).toMatch(/^Waiting on R. Example/);
+    expect(next(best, { approval: { ...by, status: "REJECTED" } })[0]).toMatch(/didn't approve/);
+    expect(next(best, { approval: { ...by, status: "APPROVED" } })[0]).toMatch(/ready to award/);
+    expect(next(best, { approval: { ...by, status: "APPROVED", subjectId: "B" } })[0]).toMatch(/has changed/);
+  });
+  it("an approval covers that tenderer, up to that price", () => {
+    const ok = { status: "APPROVED" as const, approverName: "R", subjectId: "A", amount: "100.00" };
+    expect([awardState(ok, "A", 100), awardState(ok, "A", 90), awardState(ok, "A", 101), awardState(ok, "B", 100), awardState(null, "A", 1)]).toEqual([
+      "approved", "approved", "changed", "changed", "none",
+    ]);
+  });
+  it("flags closing and expiring tenders for the bell", () => {
+    const what = (o: Partial<TenderPackage>) => tenderDateAlerts(pkg(o), TODAY).map((a) => a.what);
+    expect(what({ status: "ISSUED", closingDate: "2027-01-04" })).toEqual(["closes"]);
+    expect(what({ status: "ISSUED", closingDate: "2027-01-05" })).toEqual([]);
+    expect(what({ validityDays: 40 })).toEqual(["expires"]);
+    expect(what({ validityDays: 20 })).toEqual(["expired"]);
+    expect(what({ status: "AWARDED", validityDays: 20 })).toEqual([]);
   });
   it("puts late and expiring first", () => {
     expect(texts(pkg({ validityDays: 20 }))[0]).toMatch(/ran out/);

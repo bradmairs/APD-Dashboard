@@ -59,7 +59,28 @@ test("a tender, from inviting to the contract record", async ({ browser }) => {
   await dialog(page).locator("[contenteditable], textarea").first().fill("Best program.");
   await save("Save");
 
+  // Not until it's approved.
   await press("Award…");
+  await expect(dialog(page).getByText("hasn't been approved yet")).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+  await press("Request approval");
+  await page.getByLabel("Who approves it?").selectOption({ label: "S. Patel" });
+  await save("Send");
+  await expect(panel.getByText("Awaiting S. Patel")).toBeVisible();
+  const boss = await open(browser, "s.patel");
+  await boss.page.goto("/approvals");
+  const ask = boss.page.locator("li", { hasText: "E-01 Main works to Beta Works" });
+  await expect(ask.getByText("$500,000")).toBeVisible();
+  await expect(ask.getByRole("link", { name: "Read the evaluation report" })).toBeVisible();
+  await ask.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(ask).toHaveCount(0);
+  expect(boss.problems).toEqual([]);
+  await boss.context.close();
+  await page.reload();
+  await expect(page.locator("#tender-packages").getByText("Approved by S. Patel: ready to award")).toBeVisible();
+
+  await press("Award…");
+  await expect(dialog(page).getByText(/Approved by S. Patel/)).toBeVisible();
   await expect(page.getByLabel("Award to").locator("option:checked")).toContainText("recommended");
   await page.getByLabel("Contract number").fill("C-900");
   await page.getByLabel("Contingency ($, excl. GST)").fill("25000");
@@ -72,6 +93,7 @@ test("a tender, from inviting to the contract record", async ({ browser }) => {
   await panel.getByRole("link", { name: "Evaluation report" }).click();
   await expect(page.getByText(/Awarded to Beta Works for \$500,000/)).toBeVisible();
   await expect(page.getByText("Best program.")).toBeVisible();
+  await expect(page.getByText(/Approved by S. Patel on .*, up to \$500,000/)).toBeVisible();
   expect(problems).toEqual([]);
   await context.close();
 
@@ -133,6 +155,8 @@ test("tender rules: bad values, viewers and the section lock", async () => {
   await a("PUT", `/api/projects/${project}/locks/procurement`, { password: "letmein99" });
   const locked = [
     ["award", await b("POST", `/api/tender-packages/${pkg.id}/award`, { tendererName: "Delta" })],
+    ["ask for approval", await b("POST", "/api/approvals", { entityType: "tenderAward", entityId: pkg.id, approverId: "x" })],
+    ["panel scores", await b("PUT", `/api/tender-packages/${pkg.id}/panel-scores`, { memberId: "x", scores: {} })],
     ["contract", await b("POST", `/api/tender-packages/${pkg.id}/contract`, { partyType: "CONTRACTOR" })],
     ["add to log", await b("POST", `/api/tender-packages/${pkg.id}/log`, { kind: "QUERY", subject: "x", date: iso(0) })],
     ["edit log", await b("PUT", `/api/tender-log/${entry.id}`, { subject: "Mine", _was: { subject: "Other" } })],
@@ -142,4 +166,171 @@ test("tender rules: bad values, viewers and the section lock", async () => {
   check("log hidden", (await b("GET", `/api/projects/${project}/tender-log`)).j.length === 0);
   const pipeline = (await b("GET", "/api/tender-packages/pipeline")).j;
   check("left off the Tenders page", !JSON.stringify(pipeline).includes("Locked works") && pipeline.lockedProjects >= 1);
+});
+
+const me = async (call) => (await call("GET", "/api/auth/me")).j;
+
+async function recommended(a, name) {
+  const project = (await a("POST", "/api/projects", { name, status: "TENDER" })).j.id;
+  const pkg = (await a("POST", `/api/projects/${project}/tender-packages`, { title: "Hush works", status: "EVALUATION", closingDate: iso(-5) })).j;
+  const add = async (tendererName, tenderPrice, more = {}) =>
+    (await a("POST", `/api/tender-packages/${pkg.id}/submissions`, { tendererName, tenderPrice, conforming: true, ...more })).j;
+  return { project, pkg, one: await add("Quiet Civil", "1000", { recommended: true }), two: await add("Loud Civil", "900") };
+}
+
+test("approval to award: who, what and when", async () => {
+  const a = await as("a.nguyen");
+  const b = await as("s.patel");
+  const admin = await as("admin");
+  const [aId, bId] = [(await me(a)).id, (await me(b)).id];
+  const { project, pkg, one, two } = await recommended(a, "E2E award approval");
+  const ask = (approverId) => a("POST", "/api/approvals", { entityType: "tenderAward", entityId: pkg.id, approverId });
+  const award = (d) => a("POST", `/api/tender-packages/${pkg.id}/award`, d);
+  const decide = (who, id, decision, comment) => who("POST", `/api/approvals/${id}/decide`, { decision, comment });
+
+  check("status can't skip the award step", (await a("PUT", `/api/tender-packages/${pkg.id}`, { status: "AWARDED" })).s === 400);
+  check("needs approval", (await award({ submissionId: one.id, awardedValue: 1000 })).s === 400);
+  check("not your own", (await ask(aId)).s === 400);
+  // The variation limits don't apply to awards.
+  await admin("PUT", "/api/admin/settings/approval-limits", { people: [{ userId: bId, limit: 1 }] });
+  const first = await ask(bId);
+  check("asked, whatever the variation limit", first.s === 201, first);
+  check("still waiting", (await award({ submissionId: one.id, awardedValue: 1000 })).s === 400);
+  check("the asker can't decide", (await decide(a, first.j.id, "APPROVED")).s === 403);
+
+  // The recommendation changes while it's waiting.
+  await a("PUT", `/api/tender-submissions/${one.id}`, { recommended: false });
+  check("nothing to approve", (await decide(b, first.j.id, "APPROVED")).s === 409);
+  await a("PUT", `/api/tender-submissions/${two.id}`, { recommended: true });
+  const changed = await decide(b, first.j.id, "APPROVED");
+  check("told of the change", changed.s === 409 && /different tenderer/.test(changed.j.error), changed);
+  const approved = await decide(b, first.j.id, "APPROVED");
+  check("then approves the new one", approved.s === 200 && approved.j.entityLabel.endsWith("Loud Civil") && Number(approved.j.amount) === 900, approved);
+  await admin("PUT", "/api/admin/settings/approval-limits", { people: [] });
+
+  check("not another tenderer", (await award({ submissionId: one.id, awardedValue: 900 })).s === 400);
+  check("not a higher value", (await award({ submissionId: two.id, awardedValue: 901 })).s === 400);
+  check("a lower value is fine", (await award({ submissionId: two.id, awardedValue: 890 })).s === 200);
+
+  // Locked: only those it's between know it's there, and not what it says.
+  const c = await recommended(a, "E2E locked approval");
+  const second = (await a("POST", "/api/approvals", { entityType: "tenderAward", entityId: c.pkg.id, approverId: bId })).j;
+  await a("PUT", `/api/projects/${c.project}/locks/procurement`, { password: "letmein99" });
+  const seen = (await b("GET", "/api/approvals?mine=pending")).j;
+  check("approver sees it's locked", seen.some((x) => x.id === second.id && /unlock/.test(x.entityLabel) && x.amount === null));
+  check("others don't", (await admin("GET", `/api/approvals?projectId=${c.project}`)).j.length === 0);
+  check("no names", !JSON.stringify(seen).includes("Quiet Civil"));
+  check("can't decide it locked", (await decide(b, second.id, "REJECTED", "no")).s === 423);
+  check("the project's activity keeps quiet", !JSON.stringify((await b("GET", `/api/projects/${c.project}/activity`)).j).includes("Hush works"));
+  check("so does everyone's", !(await b("GET", "/api/activity/recent")).j.some((x) => x.projectId === c.project && x.action.includes("Hush works")));
+  check("unlocked again", (await admin("DELETE", `/api/projects/${c.project}/locks/procurement`)).s < 300);
+  await a("DELETE", `/api/tender-packages/${c.pkg.id}`);
+  check("deleting it takes the request away", !(await b("GET", "/api/approvals?mine=pending")).j.some((x) => x.id === second.id));
+
+  // Approved outside the dashboard.
+  const d = await recommended(a, "E2E outside approval");
+  const outside = await a("POST", `/api/tender-packages/${d.pkg.id}/award`, { submissionId: d.one.id, awardedValue: 1000, approvalRef: "DOC-1", contract: { partyType: "CONTRACTOR" } });
+  check("a reference will do", outside.s === 200 && outside.j.awardApprovalRef === "DOC-1", outside);
+  check("and goes on the contract", (await a("GET", `/api/projects/${d.project}/contracts`)).j[0].approvalDocRef === "DOC-1");
+});
+
+test("panel members score separately, then agree", async ({ browser }) => {
+  const a = await as("a.nguyen");
+  const b = await as("s.patel");
+  const [aMe, bMe] = [await me(a), await me(b)];
+  const { project, pkg, one, two } = await recommended(a, "E2E panel");
+  await a("PUT", `/api/tender-packages/${pkg.id}`, {
+    criteria: [{ id: "p", name: "Price", weight: 50, fromPrice: true }, { id: "m", name: "Method", weight: 50, fromPrice: false }],
+    panel: [
+      { id: "a", name: aMe.name, userId: aMe.id, conflict: "NONE" },
+      { id: "b", name: bMe.name, userId: bMe.id, conflict: "NONE" },
+      { id: "x", name: "Outside Expert", conflict: "NONE" },
+      { id: "o", name: "Observer", conflict: "NONE", scoring: false },
+    ],
+  });
+  const put = (who, memberId, scores) => who("PUT", `/api/tender-packages/${pkg.id}/panel-scores`, { memberId, scores });
+  const get = async (who) => (await who("GET", `/api/projects/${project}/panel-scores`)).j[0];
+  check("B scores", (await put(b, "b", { [one.id]: { m: 8 }, [two.id]: { m: 6 } })).s === 204);
+  check("not for someone else", (await put(b, "a", { [one.id]: { m: 1 } })).s === 403);
+  check("not an observer", (await put(a, "o", { [one.id]: { m: 1 } })).s === 400);
+  check("not over 10", (await put(a, "a", { [one.id]: { m: 11 } })).s === 400);
+  check("not the price", (await put(a, "a", { [one.id]: { p: 5 } })).s === 400);
+  const before = await get(a);
+  check("held back until A has finished", before.hidden && before.scores.length === 0 && before.toScore.join() === "a,x", before);
+  check("B sees their own", (await get(b)).scores.length === 2);
+
+  const { context, page, problems } = await open(browser, "a.nguyen");
+  await page.goto(`/projects/${project}?tab=procurement`);
+  const panel = page.locator("#tender-submissions");
+  const save = async () => {
+    await dialog(page).getByRole("button", { name: "Save scores" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+  await expect(page.locator("#tender-packages").getByText("2 panel members still to score")).toBeVisible();
+  await panel.getByRole("button", { name: "Agree scores" }).click();
+  await expect(dialog(page).getByText(/once you've finished your own/)).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+  await panel.getByRole("button", { name: "My scores" }).click();
+  await page.getByLabel("Method: Quiet Civil").fill("9");
+  await page.getByLabel("Method: Loud Civil").fill("5");
+  // And for the expert, who has no account.
+  await page.getByLabel("Scores from").selectOption({ label: "Outside Expert" });
+  await expect(page.getByLabel("Method: Quiet Civil")).toHaveValue("");
+  await page.getByLabel("Method: Quiet Civil").fill("7");
+  await page.getByLabel("Method: Loud Civil").fill("7");
+  await save();
+  await expect(page.locator("#tender-packages").getByText("Agree the final scores for 2 tenders")).toBeVisible();
+  await panel.getByRole("button", { name: "Agree scores" }).click();
+  await expect(dialog(page).getByText("Average 8")).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Fill the blanks with the panel's average" }).click();
+  await expect(page.getByLabel("Method: Loud Civil")).toHaveValue("6");
+  await save();
+  // 50% of 9 + 50% of 8; and 50% of 10 + 50% of 6.
+  await expect(panel.locator("tbody tr", { hasText: "Quiet Civil" })).toContainText("85");
+  await expect(panel.locator("tbody tr", { hasText: "Loud Civil" })).toContainText("80");
+  await settle(page);
+  expect(problems).toEqual([]);
+  await context.close();
+
+  // Both of B's saves at once are kept, and the bin keeps panel scores.
+  await Promise.all([put(b, "b", { [one.id]: { m: 3 } }), put(b, "b", { [two.id]: { m: 4 } })]);
+  await a("DELETE", `/api/tender-packages/${pkg.id}`);
+  const back = await a("POST", `/api/recycle-bin/${pkg.id}/restore`);
+  check("restored", back.s === 200, back);
+  const after = (await get(a)).scores.filter((s) => s.memberId === "b").map((s) => s.scores.m).sort();
+  check("kept", after.join() === "3,4", after);
+});
+
+test("tender defaults and dates in the bell", async ({ browser }) => {
+  const a = await as("a.nguyen");
+  const admin = await as("admin");
+  const was = (await a("GET", "/api/tender-packages/defaults")).j;
+  check("only an admin changes them", (await a("PUT", "/api/admin/settings/tender-defaults", was)).s === 403);
+  check("must add up", (await admin("PUT", "/api/admin/settings/tender-defaults", { ...was, criteria: was.criteria.slice(1) })).s === 400);
+  const boss = await open(browser, "admin");
+  await boss.page.goto("/admin/settings");
+  await boss.page.getByLabel("Months from going to market to award").fill("6");
+  await boss.page.getByRole("button", { name: "Save tender defaults" }).click();
+  await expect(boss.page.getByText("Saved.", { exact: true })).toBeVisible();
+  check("saved", (await a("GET", "/api/tender-packages/defaults")).j.marketToAwardMonths === 6);
+  await admin("PUT", "/api/admin/settings/tender-defaults", was);
+  expect(boss.problems).toEqual([]);
+  await boss.context.close();
+
+  const project = (await a("POST", "/api/projects", { name: "E2E tender bell", status: "TENDER", projectManagerId: (await me(a)).id })).j.id;
+  const add = (d) => a("POST", `/api/projects/${project}/tender-packages`, d);
+  await add({ title: "Bell closing", status: "ISSUED", closingDate: iso(3) });
+  await add({ title: "Bell expiring", status: "EVALUATION", closingDate: iso(-20), validityDays: 30 });
+  await add({ title: "Bell later", status: "ISSUED", closingDate: iso(30) });
+  const { context, page, problems } = await open(browser, "a.nguyen");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Notifications" }).click();
+  await expect(page.getByRole("link", { name: "Closing: Bell closing" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Prices expiring: Bell expiring" })).toBeVisible();
+  await expect(page.getByText("Bell later")).toHaveCount(0);
+  await page.getByRole("link", { name: "Closing: Bell closing" }).click();
+  await expect(page).toHaveURL(/tab=procurement/);
+  await settle(page);
+  expect(problems).toEqual([]);
+  await context.close();
 });

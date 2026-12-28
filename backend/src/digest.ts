@@ -1,8 +1,13 @@
 import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
+import { TENDER_AWARD } from "./tenderFields";
 
 const TASK_RFI_WINDOW_DAYS = 7;
 const EXPIRY_WINDOW_DAYS = 60;
+// The same as TENDER_CLOSING_DAYS and VALIDITY_WARNING_DAYS in
+// frontend/src/tender/evaluation.ts.
+const TENDER_CLOSING_DAYS = 7;
+const VALIDITY_WARNING_DAYS = 21;
 
 function daysFromNow(days: number): Date {
   const d = new Date();
@@ -11,7 +16,7 @@ function daysFromNow(days: number): Date {
 }
 
 interface DigestItem {
-  kind: "Task" | "Permit" | "Insurance" | "Warranty" | "RFI" | "Monthly report" | "Approval";
+  kind: "Task" | "Permit" | "Insurance" | "Warranty" | "RFI" | "Monthly report" | "Approval" | "Tender";
   title: string;
   date: Date;
   overdue: boolean;
@@ -106,6 +111,18 @@ export async function buildDigestItems(): Promise<DigestItem[]> {
     });
   }
 
+  // Tenders about to close, and tendered prices about to run out. Not for
+  // projects whose Procurement section is locked.
+  const locked = (await prisma.sectionLock.findMany({ where: { section: "procurement" }, select: { projectId: true } })).map((l) => l.projectId);
+  const tenders = await prisma.tenderPackage.findMany({
+    where: { status: { in: ["ISSUED", "EVALUATION"] }, closingDate: { not: null }, projectId: { notIn: locked } },
+    include: { project: { select: { id: true, name: true, projectManagerId: true } } },
+  });
+  for (const t of tenders) {
+    const of = { kind: "Tender" as const, projectName: t.project.name, projectId: t.project.id, projectManagerId: t.project.projectManagerId };
+    items.push(...tenderDates(t, now).map((d) => ({ ...of, ...d })));
+  }
+
   // 3.0: this month's report not started yet (from the 22nd), sent to the
   // project's manager; and approvals waiting on someone, sent to the
   // approver (projectManagerId here is "who it's for").
@@ -138,9 +155,10 @@ export async function buildDigestItems(): Promise<DigestItem[]> {
     include: { project: { select: { id: true, name: true } } },
   });
   for (const a of approvals) {
+    const label = a.entityType === TENDER_AWARD && locked.includes(a.projectId) ? "a tender award" : a.entityLabel;
     items.push({
       kind: "Approval",
-      title: `Approve ${a.entityLabel} (asked by ${a.requestedByName})`,
+      title: `Approve ${label} (asked by ${a.requestedByName})`,
       date: a.createdAt,
       overdue: false,
       projectName: a.project.name,
@@ -150,6 +168,24 @@ export async function buildDigestItems(): Promise<DigestItem[]> {
   }
 
   return items.sort((a, b) => a.date.getTime() - b.date.getTime());
+}
+
+// What a tender is about to need by date, if anything. Dates are midnight UTC
+// on the day picked, so they're compared as whole days.
+export function tenderDates(
+  t: { packageNumber: string | null; title: string; status: string; closingDate: Date | null; validityDays: number | null },
+  now: Date
+): { title: string; date: Date; overdue: boolean }[] {
+  if (!t.closingDate) return [];
+  const DAY = 86_400_000;
+  const today = Date.parse(now.toLocaleDateString("en-CA"));
+  const name = [t.packageNumber, t.title].filter(Boolean).join(" ");
+  const closes = Math.round((t.closingDate.getTime() - today) / DAY);
+  if (t.status === "ISSUED" && closes >= 0) return closes <= TENDER_CLOSING_DAYS ? [{ title: `Closing: ${name}`, date: t.closingDate, overdue: false }] : [];
+  if (!t.validityDays) return [];
+  const date = new Date(t.closingDate.getTime() + t.validityDays * DAY);
+  const left = Math.round((date.getTime() - today) / DAY);
+  return left <= VALIDITY_WARNING_DAYS ? [{ title: left < 0 ? `Prices expired: ${name}` : `Prices expiring: ${name}`, date, overdue: left < 0 }] : [];
 }
 
 // Reminders to start the month's report begin on this day of the month.

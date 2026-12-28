@@ -1,4 +1,4 @@
-import type { ContractRecord, TenderCriterion, TenderLogEntry, TenderPackage, TenderSubmission } from "../types";
+import type { ApprovalRequest, ContractRecord, TenderPanelMember, TenderCriterion, TenderLogEntry, TenderPackage, TenderSubmission } from "../types";
 import { requirementsFor } from "../components/ProcurementRequirements";
 import { packageValue } from "../procurementPackageItems";
 import { formatDate } from "../format";
@@ -90,14 +90,56 @@ export function validityExpiry(pkg: Pick<TenderPackage, "closingDate" | "validit
   return pkg.closingDate && pkg.validityDays ? addDays(pkg.closingDate, pkg.validityDays) : null;
 }
 
-// Allowed between going to market and award, for the "issue by" date.
+// Allowed between going to market and award, for the "issue by" date, until
+// it's loaded from Admin settings (backend/src/tenderDefaults.ts).
 export const MARKET_TO_AWARD_MONTHS = 4;
-export function issueBy(targetAwardDate: string): string {
+export function issueBy(targetAwardDate: string, months = MARKET_TO_AWARD_MONTHS): string {
   const d = new Date(`${day(targetAwardDate)}T00:00:00Z`);
   const date = d.getUTCDate();
-  d.setUTCMonth(d.getUTCMonth() - MARKET_TO_AWARD_MONTHS);
+  d.setUTCMonth(d.getUTCMonth() - months);
   if (d.getUTCDate() !== date) d.setUTCDate(0); // 31 August → 30 April
   return d.toISOString().slice(0, 10);
+}
+
+// When a tender is flagged as about to close, and its prices as about to run
+// out: here, in the bell and in the email digest (backend/src/digest.ts).
+export const TENDER_CLOSING_DAYS = 7;
+export const VALIDITY_WARNING_DAYS = 21;
+
+// What the bell says about a tender's dates. The same as tenderDates in
+// backend/src/digest.ts.
+export function tenderDateAlerts(
+  pkg: Pick<TenderPackage, "packageNumber" | "title" | "status" | "closingDate" | "validityDays">,
+  today = todayIso()
+): { what: "closes" | "expires" | "expired"; title: string; date: string }[] {
+  if (!pkg.closingDate || (pkg.status !== "ISSUED" && pkg.status !== "EVALUATION")) return [];
+  const name = [pkg.packageNumber, pkg.title].filter(Boolean).join(" ");
+  const closes = daysTo(pkg.closingDate, today);
+  if (pkg.status === "ISSUED" && closes >= 0) return closes <= TENDER_CLOSING_DAYS ? [{ what: "closes", title: `Closing: ${name}`, date: day(pkg.closingDate) }] : [];
+  const date = validityExpiry(pkg);
+  if (!date) return [];
+  const left = daysTo(date, today);
+  if (left > VALIDITY_WARNING_DAYS) return [];
+  return [left < 0 ? { what: "expired", title: `Prices expired: ${name}`, date } : { what: "expires", title: `Prices expiring: ${name}`, date }];
+}
+
+// A saved panel, with what those saved before 5.14 lack.
+export const panelOf = (panel: TenderPanelMember[]): Required<TenderPanelMember>[] =>
+  panel.map((m) => ({ ...m, id: m.id ?? m.name, userId: m.userId ?? null, scoring: m.scoring !== false }));
+
+// The approval to award a tender: the latest one not withdrawn.
+export type AwardApproval = Pick<ApprovalRequest, "status" | "approverName" | "subjectId" | "amount">;
+export const awardApproval = (approvals: ApprovalRequest[], packageId: string) =>
+  approvals.find((a) => a.entityType === "tenderAward" && a.entityId === packageId && a.status !== "CANCELLED") ?? null;
+
+// Whether it covers awarding to this tenderer at this price. The server
+// checks the same (awardNotApproved in backend/src/tenderApproval.ts).
+export type AwardState = "none" | "waiting" | "rejected" | "changed" | "approved";
+export function awardState(approval: AwardApproval | null, submissionId: string | null, value: number | null): AwardState {
+  if (!approval || approval.status === "CANCELLED") return "none";
+  if (approval.status === "PENDING") return "waiting";
+  if (approval.status === "REJECTED") return "rejected";
+  return submissionId && approval.subjectId === submissionId && value !== null && value <= Number(approval.amount) ? "approved" : "changed";
 }
 
 export interface TenderPrompt {
@@ -137,7 +179,8 @@ export function tenderPrompts(
   submissions: Submission[],
   log: Pick<TenderLogEntry, "kind" | "responseDate">[],
   contracts: Pick<ContractRecord, "partyName" | "tenderPackageId">[],
-  today = todayIso()
+  today = todayIso(),
+  more: { approval?: AwardApproval | null; panelToScore?: number; marketToAwardMonths?: number } = {}
 ): TenderPrompt[] {
   const out: TenderPrompt[] = [];
   const add = (tone: TenderPrompt["tone"], text: string) => out.push({ tone, text });
@@ -160,7 +203,7 @@ export function tenderPrompts(
 
   if (pkg.status === "PLANNED") {
     if (pkg.targetAwardDate) {
-      const by = issueBy(pkg.targetAwardDate);
+      const by = issueBy(pkg.targetAwardDate, more.marketToAwardMonths);
       const left = daysTo(by, today);
       add(
         left < 0 ? "late" : left <= 30 ? "soon" : "info",
@@ -180,7 +223,7 @@ export function tenderPrompts(
       if (briefing >= 0 && briefing <= 14) add("soon", `Site briefing ${briefing === 0 ? "today" : formatDate(pkg.siteBriefingDate)}`);
     }
     if (closesIn !== null && !closed) {
-      add(closesIn <= 7 ? "soon" : "info", closesIn === 0 ? "Closes today" : `Closes in ${plural(closesIn, "day")}`);
+      add(closesIn <= TENDER_CLOSING_DAYS ? "soon" : "info", closesIn === 0 ? "Closes today" : `Closes in ${plural(closesIn, "day")}`);
     }
     if (closesIn === null) add("todo", "Add the closing date");
   }
@@ -189,7 +232,7 @@ export function tenderPrompts(
     const expiry = validityExpiry(pkg);
     const left = expiry ? daysTo(expiry, today) : null;
     if (left !== null && left < 0) add("late", `Tender validity ran out ${formatDate(expiry)}: ask tenderers to extend`);
-    else if (left !== null && left <= 21) add("soon", `Tender validity runs out ${formatDate(expiry)}`);
+    else if (left !== null && left <= VALIDITY_WARNING_DAYS) add("soon", `Tender validity runs out ${formatDate(expiry)}`);
     const tenders = submissions.filter((s) => s.stage === "SUBMITTED");
     const undeclared = pkg.panel.filter((m) => m.conflict === "NOT_DECLARED").length;
     if (undeclared) add("todo", `${plural(undeclared, "panel member")} still to declare conflicts of interest`);
@@ -199,9 +242,21 @@ export function tenderPrompts(
       if (unchecked) add("todo", `Check ${plural(unchecked, "tender")} for conformance`);
       const rows = evaluate(pkg, tenders);
       const unscored = rows.filter((r) => r.total === null && r.submission.conforming !== false).length;
-      if (unscored) add("todo", `Finish scoring ${plural(unscored, "tender")}`);
-      else if (!tenders.some((s) => s.recommended)) add("todo", "Choose the recommended tenderer");
-      else add("todo", "Ready to award once it's approved");
+      const recommended = tenders.find((s) => s.recommended);
+      if (unscored) {
+        if (more.panelToScore) add("todo", `${plural(more.panelToScore, "panel member")} still to score`);
+        else if (pkg.criteria.length && pkg.panel.length) add("todo", `Agree the final scores for ${plural(unscored, "tender")}`);
+        else add("todo", `Finish scoring ${plural(unscored, "tender")}`);
+      } else if (!recommended) add("todo", "Choose the recommended tenderer");
+      else {
+        const approval = more.approval ?? null;
+        const state = awardState(approval, recommended.id, price(recommended));
+        if (state === "none") add("todo", "Request approval to award");
+        if (state === "waiting") add("info", `Waiting on ${approval!.approverName} to approve the award`);
+        if (state === "rejected") add("soon", `${approval!.approverName} didn't approve the award`);
+        if (state === "changed") add("soon", "The recommendation has changed since it was approved: ask again");
+        if (state === "approved") add("todo", `Approved by ${approval!.approverName}: ready to award`);
+      }
     }
     if (pkg.targetAwardDate && daysTo(pkg.targetAwardDate, today) < 0) add("late", `Was due to be awarded by ${formatDate(pkg.targetAwardDate)}`);
   }

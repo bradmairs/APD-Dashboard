@@ -73,6 +73,7 @@ import {
   TaskStatus,
   TenderPackage,
   TenderPackageInput,
+  TenderPanelScores,
   TenderSubmission,
   ProjectNote,
   TenderSubmissionInput,
@@ -91,6 +92,8 @@ import {
   createTenderSubmission,
   awardTender,
   createTenderContract,
+  getPanelScores,
+  savePanelScores,
   createTenderLogEntry,
   deleteTenderLogEntry,
   getTenderLog,
@@ -247,6 +250,8 @@ const ProcurementRequirements = lazy(() => import("../components/ProcurementRequ
 const MilestonesPanel = lazy(() => import("../components/MilestonesPanel"));
 const ProjectTimeline = lazy(() => import("../components/ProjectTimeline"));
 import ApplyTaskTemplateControl from "../components/ApplyTaskTemplateControl";
+import { approvalsChanged, useProjectApprovals } from "../approvals/useApprovals";
+import { awardApproval } from "../tender/evaluation";
 const CashFlowPanel = lazy(() => import("../components/CashFlowPanel"));
 const SiteVisitsPanel = lazy(() => import("../components/SiteVisitsPanel"));
 const VariationsPanel = lazy(() => import("../components/VariationsPanel"));
@@ -474,6 +479,8 @@ export default function ProjectDetailPage() {
   const [tenderPackages, setTenderPackages] = useState<TenderPackage[]>([]);
   const [tenderSubmissions, setTenderSubmissions] = useState<TenderSubmission[]>([]);
   const [tenderLog, setTenderLog] = useState<TenderLogEntry[]>([]);
+  const [panelScores, setPanelScores] = useState<TenderPanelScores[]>([]);
+  const approvals = useProjectApprovals(id);
   const [awarding, setAwarding] = useState<TenderPackage | null>(null);
   const [notes, setNotes] = useState<ProjectNote[]>([]);
   const { expanded: expandedSections, setExpanded: setSectionsExpanded } =
@@ -604,6 +611,7 @@ export default function ProjectDetailPage() {
         delayData,
         tenderSubmissionData,
         tenderLogData,
+        panelScoreData,
         notesData,
       ] = await batched(() => Promise.all([
         getProject(id),
@@ -643,6 +651,7 @@ export default function ProjectDetailPage() {
         getDelays(id),
         getTenderSubmissions(id),
         getTenderLog(id),
+        getPanelScores(id),
         getProjectNotes(id),
       ]), { preferCache: initial, onCacheHit: () => (refreshAfter = true) });
       // Two quick saves overlap two refreshes — only the newest one's
@@ -685,6 +694,7 @@ export default function ProjectDetailPage() {
       setTenderPackages(tenderPackageData);
       setTenderSubmissions(tenderSubmissionData);
       setTenderLog(tenderLogData);
+      setPanelScores(panelScoreData);
       setNotes(notesData);
       loadedIdRef.current = id;
     } catch (err) {
@@ -1225,6 +1235,11 @@ export default function ProjectDetailPage() {
     } finally {
       await load();
     }
+  }
+
+  async function handlePanelScores(tenderPackage: TenderPackage, memberId: string, scores: Record<string, Record<string, number | null>>) {
+    await savePanelScores(tenderPackage.id, memberId, scores);
+    await load();
   }
 
   async function handleAddTenderContract(tenderPackage: TenderPackage, data: TenderContractInput) {
@@ -2133,6 +2148,7 @@ export default function ProjectDetailPage() {
                     state={procurementLock.state}
                     onChanged={async () => {
                       await procurementLock.reload();
+                      approvalsChanged(project.id);
                       await load();
                     }}
                   />
@@ -2153,6 +2169,7 @@ export default function ProjectDetailPage() {
                   onDelete={handleDeleteTenderPackage}
                   submissions={tenderSubmissions}
                   log={tenderLog}
+                  panelScores={panelScores}
                   contracts={contracts}
                   onAward={setAwarding}
                   onAddLog={handleAddTenderLog}
@@ -2176,6 +2193,8 @@ export default function ProjectDetailPage() {
                   onUpdateMany={handleUpdateTenderSubmissions}
                   onAward={setAwarding}
                   onAddContract={handleAddTenderContract}
+                  panelScores={panelScores}
+                  onPanelScores={handlePanelScores}
                 />
               </CollapsibleSection>
               {awarding && (
@@ -2183,10 +2202,12 @@ export default function ProjectDetailPage() {
                 <AwardDialog
                   pkg={awarding}
                   submissions={tenderSubmissions.filter((s) => s.tenderPackageId === awarding.id)}
+                  approval={awardApproval(approvals, awarding.id)}
                   hasContract={(name) => contracts.some((c) => !c.tenderPackageId && c.partyName.trim().toLowerCase() === name.trim().toLowerCase())}
                   onClose={() => setAwarding(null)}
                   onSave={async (data) => {
                     await awardTender(awarding.id, data);
+                    approvalsChanged(awarding.projectId);
                     await load();
                   }}
                 />

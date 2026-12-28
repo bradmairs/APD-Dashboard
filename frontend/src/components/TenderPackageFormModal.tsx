@@ -259,7 +259,7 @@ export default function TenderPackageFormModal({ tenderPackage, listed, onClose,
                 onChange={(e) => setStatus(e.target.value as TenderStatus)}
                 className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
               >
-                {ALL_TENDER_STATUSES.map((s) => (
+                {ALL_TENDER_STATUSES.filter((s) => s !== "AWARDED" || !tenderPackage || tenderPackage.status === "AWARDED").map((s) => (
                   <option key={s} value={s}>
                     {TENDER_STATUS_LABELS[s]}
                   </option>
