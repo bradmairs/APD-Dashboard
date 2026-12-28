@@ -1,11 +1,13 @@
 import { recycle } from "../recycleBin";
 import { Request, Response, Router } from "express";
-import { TenderMethod, TenderStatus } from "@prisma/client";
+import { Prisma, TenderMethod, TenderStatus } from "@prisma/client";
 import { prisma } from "../prisma";
 import { slim } from "../portfolioLists";
 import { canAccessSection, hiddenProjectIds, lockedResponse } from "../sectionLocks";
 import { describeTenderPackageUpdate, logActivity } from "../activityLog";
 import { packageTenderSubmissionsRouter } from "./tenderSubmissions";
+import { packageTenderLogRouter } from "./tenderLog";
+import { readCriteria, readPanel } from "../tenderFields";
 
 const METHODS = ["OPEN", "SELECTIVE", "DIRECT_ENGAGE", "EXPRESSION_OF_INTEREST"];
 const STATUSES = ["PLANNED", "ISSUED", "EVALUATION", "AWARDED", "CANCELLED"];
@@ -27,6 +29,33 @@ function parseInt_(value: unknown): number | null | undefined {
   if (value === null || value === "") return null;
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) ? Math.round(parsed) : undefined;
+}
+
+// The fields for running the tender (dates, evaluation, panel), when present
+// in the body. Returns the data to write, or a message saying what's wrong.
+function readRunningFields(body: Record<string, unknown>): Record<string, unknown> | string {
+  const data: Record<string, unknown> = {};
+  for (const [field, label] of [["siteBriefingDate", "site briefing"], ["targetAwardDate", "target award"]]) {
+    const date = parseDate(body[field]);
+    if (date === undefined) continue;
+    if (date && Number.isNaN(date.getTime())) return `The ${label} date isn't a date`;
+    data[field] = date;
+  }
+  if (body.validityDays !== undefined) {
+    const days = parseInt_(body.validityDays);
+    if (days === undefined || (days !== null && (days < 1 || days > 1000))) return "Validity must be between 1 and 1000 days";
+    data.validityDays = days;
+  }
+  for (const [field, read] of [["criteria", readCriteria], ["panel", readPanel]] as const) {
+    if (body[field] === undefined) continue;
+    const value = read(body[field]);
+    if (typeof value === "string") return value;
+    data[field] = value;
+  }
+  if (body.recommendationReason !== undefined) {
+    data.recommendationReason = typeof body.recommendationReason === "string" && body.recommendationReason.trim() ? body.recommendationReason : null;
+  }
+  return data;
 }
 
 const projectTenderPackagesRouter = Router({ mergeParams: true });
@@ -76,23 +105,27 @@ projectTenderPackagesRouter.post(
       return res.status(400).json({ error: "Invalid tender status" });
     }
 
-    const parsedSubmissions = parseInt_(submissionsReceived);
+    const parsedSubmissions = parseInt_(submissionsReceived ?? null);
     if (parsedSubmissions === undefined) {
       return res.status(400).json({ error: "Submissions received must be a number" });
     }
-    const parsedEstimatedValue = parseDecimal(estimatedValue);
+    const parsedEstimatedValue = parseDecimal(estimatedValue ?? null);
     if (parsedEstimatedValue === undefined) {
       return res.status(400).json({ error: "Estimated value must be a number" });
     }
-    const parsedAwardedValue = parseDecimal(awardedValue);
+    const parsedAwardedValue = parseDecimal(awardedValue ?? null);
     if (parsedAwardedValue === undefined) {
       return res.status(400).json({ error: "Awarded value must be a number" });
     }
+
+    const running = readRunningFields(req.body as Record<string, unknown>);
+    if (typeof running === "string") return res.status(400).json({ error: running });
 
     const resolvedStatus = (status as TenderStatus) ?? "PLANNED";
 
     const tenderPackage = await prisma.tenderPackage.create({
       data: {
+        ...running,
         projectId: req.params.id,
         packageNumber: (packageNumber as string) || null,
         title: title.trim(),
@@ -128,6 +161,25 @@ projectTenderPackagesRouter.post(
 export const tenderPackagesRouter = Router();
 
 tenderPackagesRouter.use("/:id/submissions", packageTenderSubmissionsRouter);
+tenderPackagesRouter.use("/:id/log", packageTenderLogRouter);
+
+// Every tender with what's needed to say what each one needs next, for the
+// Tenders page.
+tenderPackagesRouter.get("/pipeline", async (req, res) => {
+  const hidden = await hiddenProjectIds(req, "procurement");
+  const packages = await prisma.tenderPackage.findMany({
+    omit: slim("TenderPackage", ["criteria", "panel", "managedByName"]),
+    where: hidden.size ? { projectId: { notIn: [...hidden] } } : undefined,
+    orderBy: { createdAt: "desc" },
+    include: {
+      project: { select: { id: true, name: true, projectManager: true, contracts: { select: { partyName: true, tenderPackageId: true } } } },
+      submissions: { omit: { notes: true } },
+      log: { select: { kind: true, responseDate: true } },
+    },
+  });
+  // Projects left out because their procurement section is locked.
+  res.json({ packages, lockedProjects: hidden.size });
+});
 
 // Every tender package across every project, for the portfolio-wide Active
 // Tenders panel on the dashboard — avoids one request per project.
@@ -166,7 +218,9 @@ tenderPackagesRouter.put("/:id", async (req, res) => {
     notes,
   } = req.body as Record<string, unknown>;
 
-  const data: Record<string, unknown> = {};
+  const running = readRunningFields(req.body as Record<string, unknown>);
+  if (typeof running === "string") return res.status(400).json({ error: running });
+  const data: Record<string, unknown> = { ...running };
 
   if (packageNumber !== undefined) data.packageNumber = packageNumber || null;
   if (title !== undefined) {
@@ -240,6 +294,117 @@ tenderPackagesRouter.put("/:id", async (req, res) => {
   } catch (err) {
     res.status(400).json({ error: "Unable to update tender package" });
   }
+});
+
+// The contract record for an awarded tender, filled in from the award.
+function contractData(
+  body: Record<string, unknown>,
+  award: { packageId: string; projectId: string; partyName: string; value: number | null },
+  user: { sub: string; name: string }
+): Prisma.ContractRecordUncheckedCreateInput | string {
+  if (body.partyType !== "CONTRACTOR" && body.partyType !== "CONSULTANT") return "Choose contractor or consultant";
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 500) : null);
+  const contingency = parseDecimal(body.contingency ?? null);
+  const provisionalItemsValue = parseDecimal(body.provisionalItemsValue ?? null);
+  if (contingency === undefined || provisionalItemsValue === undefined) return "Contingency and provisional items must be numbers";
+  return {
+    projectId: award.projectId,
+    tenderPackageId: award.packageId,
+    partyType: body.partyType,
+    partyName: award.partyName,
+    contractValue: award.value,
+    contingency,
+    provisionalItemsValue,
+    contractNumber: text(body.contractNumber),
+    contractForm: text(body.contractForm),
+    poNumber: text(body.poNumber),
+    approvalDocRef: text(body.approvalDocRef),
+    addedById: user.sub,
+    addedByName: user.name,
+  };
+}
+
+async function loadForAward(req: Request<{ id: string }>, res: Response) {
+  const pkg = await prisma.tenderPackage.findUnique({
+    where: { id: req.params.id },
+    include: { project: { select: { id: true, name: true } }, submissions: true },
+  });
+  if (!pkg) {
+    res.status(404).json({ error: "Tender package not found" });
+    return null;
+  }
+  if (!(await canAccessSection(req, pkg.projectId, "procurement"))) {
+    lockedResponse(res);
+    return null;
+  }
+  return pkg;
+}
+
+// POST /api/tender-packages/:id/award
+// { submissionId | tendererName, awardedValue, dateAwarded, recommendationReason, contract: {…} | null }
+// Awards the tender and, when asked, adds its contract record: both or neither.
+tenderPackagesRouter.post("/:id/award", async (req: Request<{ id: string }>, res: Response) => {
+  const pkg = await loadForAward(req, res);
+  if (!pkg) return;
+  const body = req.body as Record<string, unknown>;
+  const submission = body.submissionId ? pkg.submissions.find((s) => s.id === body.submissionId) : undefined;
+  if (body.submissionId && !submission) return res.status(400).json({ error: "That tenderer isn't on this package" });
+  const awardedTo = submission?.tendererName ?? (typeof body.tendererName === "string" ? body.tendererName.trim().slice(0, 300) : "");
+  if (!awardedTo) return res.status(400).json({ error: "Choose who it's awarded to" });
+  const awardedValue = parseDecimal(body.awardedValue ?? null);
+  if (awardedValue === undefined || (awardedValue ?? 0) < 0) return res.status(400).json({ error: "Awarded value must be a positive number" });
+  const dateAwarded = parseDate(body.dateAwarded) ?? new Date();
+  if (Number.isNaN(dateAwarded.getTime())) return res.status(400).json({ error: "The award date isn't a date" });
+  const running = readRunningFields({ recommendationReason: body.recommendationReason });
+  if (typeof running === "string") return res.status(400).json({ error: running });
+  const contract = body.contract
+    ? contractData(body.contract as Record<string, unknown>, { packageId: pkg.id, projectId: pkg.projectId, partyName: awardedTo, value: awardedValue }, req.user!)
+    : null;
+  if (typeof contract === "string") return res.status(400).json({ error: contract });
+
+  const awarded = await prisma.$transaction(async (db) => {
+    // Claimed first, so two people awarding at once can't both add a contract.
+    const { count } = await db.tenderPackage.updateMany({
+      where: { id: pkg.id, status: { not: "AWARDED" } },
+      data: { ...running, status: "AWARDED", awardedTo, awardedValue, dateAwarded },
+    });
+    if (!count) return false;
+    if (submission && !pkg.submissions.some((s) => s.recommended)) {
+      await db.tenderSubmission.update({ where: { id: submission.id }, data: { recommended: true } });
+    }
+    if (contract) await db.contractRecord.create({ data: contract });
+    return true;
+  });
+  if (!awarded) return res.status(409).json({ error: "This tender has already been awarded" });
+  const log = { projectId: pkg.project.id, projectName: pkg.project.name, userId: req.user!.sub, userName: req.user!.name };
+  await logActivity({ ...log, action: `awarded tender package "${pkg.title}" to ${awardedTo}` });
+  if (contract) await logActivity({ ...log, action: `added a contract with "${awardedTo}" from the tender` });
+  res.json(await prisma.tenderPackage.findUnique({ where: { id: pkg.id } }));
+});
+
+// POST /api/tender-packages/:id/contract — the contract record for one already awarded.
+tenderPackagesRouter.post("/:id/contract", async (req: Request<{ id: string }>, res: Response) => {
+  const pkg = await loadForAward(req, res);
+  if (!pkg) return;
+  if (pkg.status !== "AWARDED" || !pkg.awardedTo) return res.status(400).json({ error: "Award the tender first" });
+  const contract = contractData(
+    (req.body ?? {}) as Record<string, unknown>,
+    { packageId: pkg.id, projectId: pkg.projectId, partyName: pkg.awardedTo, value: pkg.awardedValue === null ? null : Number(pkg.awardedValue) },
+    req.user!
+  );
+  if (typeof contract === "string") return res.status(400).json({ error: contract });
+  if (await prisma.contractRecord.findFirst({ where: { tenderPackageId: pkg.id }, select: { id: true } })) {
+    return res.status(409).json({ error: "This tender already has a contract record" });
+  }
+  const created = await prisma.contractRecord.create({ data: contract });
+  await logActivity({
+    projectId: pkg.project.id,
+    projectName: pkg.project.name,
+    userId: req.user!.sub,
+    userName: req.user!.name,
+    action: `added a contract with "${pkg.awardedTo}" from the tender`,
+  });
+  res.status(201).json(created);
 });
 
 tenderPackagesRouter.delete("/:id", async (req, res) => {

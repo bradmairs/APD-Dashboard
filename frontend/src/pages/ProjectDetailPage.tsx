@@ -76,6 +76,9 @@ import {
   TenderSubmission,
   ProjectNote,
   TenderSubmissionInput,
+  TenderLogEntry,
+  TenderLogInput,
+  TenderContractInput,
   ToolboxTalk,
   ToolboxTalkInput,
   Variation,
@@ -86,6 +89,12 @@ import {
   createArchiveLink,
   createChecklistItem,
   createTenderSubmission,
+  awardTender,
+  createTenderContract,
+  createTenderLogEntry,
+  deleteTenderLogEntry,
+  getTenderLog,
+  updateTenderLogEntry,
   importMeetingActions,
   deleteTenderSubmission,
   getTenderSubmissions,
@@ -258,6 +267,7 @@ const TenderPackagesPanel = lazy(() => import("../components/TenderPackagesPanel
 const DelaysPanel = lazy(() => import("../components/DelaysPanel"));
 const EotPanel = lazy(() => import("../components/EotPanel"));
 const ChecklistPanel = lazy(() => import("../components/ChecklistPanel"));
+const AwardDialog = lazy(() => import("../tender/dialogs").then((m) => ({ default: m.AwardDialog })));
 const TenderSubmissionsPanel = lazy(() => import("../components/TenderSubmissionsPanel"));
 import CollapsibleSection, {
   COLLAPSE_THRESHOLD,
@@ -463,6 +473,8 @@ export default function ProjectDetailPage() {
   const [safetyInspections, setSafetyInspections] = useState<SafetyInspection[]>([]);
   const [tenderPackages, setTenderPackages] = useState<TenderPackage[]>([]);
   const [tenderSubmissions, setTenderSubmissions] = useState<TenderSubmission[]>([]);
+  const [tenderLog, setTenderLog] = useState<TenderLogEntry[]>([]);
+  const [awarding, setAwarding] = useState<TenderPackage | null>(null);
   const [notes, setNotes] = useState<ProjectNote[]>([]);
   const { expanded: expandedSections, setExpanded: setSectionsExpanded } =
     useExpandedSections();
@@ -591,6 +603,7 @@ export default function ProjectDetailPage() {
         tenderPackageData,
         delayData,
         tenderSubmissionData,
+        tenderLogData,
         notesData,
       ] = await batched(() => Promise.all([
         getProject(id),
@@ -629,6 +642,7 @@ export default function ProjectDetailPage() {
         getTenderPackages(id),
         getDelays(id),
         getTenderSubmissions(id),
+        getTenderLog(id),
         getProjectNotes(id),
       ]), { preferCache: initial, onCacheHit: () => (refreshAfter = true) });
       // Two quick saves overlap two refreshes — only the newest one's
@@ -670,6 +684,7 @@ export default function ProjectDetailPage() {
       setSafetyInspections(safetyInspectionData);
       setTenderPackages(tenderPackageData);
       setTenderSubmissions(tenderSubmissionData);
+      setTenderLog(tenderLogData);
       setNotes(notesData);
       loadedIdRef.current = id;
     } catch (err) {
@@ -1194,6 +1209,43 @@ export default function ProjectDetailPage() {
   ) {
     await updateTenderSubmission(submission.id, data);
     await load();
+  }
+
+  async function handleInviteTenderers(tenderPackage: TenderPackage, names: string[]) {
+    try {
+      for (const tendererName of names) await createTenderSubmission(tenderPackage.id, { tendererName, stage: "INVITED" });
+    } finally {
+      await load(); // shows those added, if one failed part way
+    }
+  }
+
+  async function handleUpdateTenderSubmissions(changes: { submission: TenderSubmission; data: Partial<TenderSubmissionInput> }[]) {
+    try {
+      for (const { submission, data } of changes) await updateTenderSubmission(submission.id, data);
+    } finally {
+      await load();
+    }
+  }
+
+  async function handleAddTenderContract(tenderPackage: TenderPackage, data: TenderContractInput) {
+    await createTenderContract(tenderPackage.id, data);
+    await load();
+  }
+
+  async function handleAddTenderLog(tenderPackage: TenderPackage, data: TenderLogInput) {
+    await createTenderLogEntry(tenderPackage.id, data);
+    await load();
+  }
+
+  async function handleUpdateTenderLog(entry: TenderLogEntry, data: Partial<TenderLogInput>) {
+    await updateTenderLogEntry(entry, data);
+    await load();
+  }
+
+  async function handleDeleteTenderLog(entry: TenderLogEntry) {
+    await deleteTenderLogEntry(entry.id);
+    await load();
+    notifyUndo(`"${entry.subject}" deleted.`, () => putBack(entry.id));
   }
 
   async function handleDeleteTenderSubmission(submission: TenderSubmission) {
@@ -2099,6 +2151,13 @@ export default function ProjectDetailPage() {
                   onCreate={handleCreateTenderPackage}
                   onUpdate={handleUpdateTenderPackage}
                   onDelete={handleDeleteTenderPackage}
+                  submissions={tenderSubmissions}
+                  log={tenderLog}
+                  contracts={contracts}
+                  onAward={setAwarding}
+                  onAddLog={handleAddTenderLog}
+                  onUpdateLog={handleUpdateTenderLog}
+                  onDeleteLog={handleDeleteTenderLog}
                   checklistItems={checklistItems}
                   onAddChecklistItems={handleCreateChecklistItems}
                 />
@@ -2111,8 +2170,28 @@ export default function ProjectDetailPage() {
                   onCreate={handleCreateTenderSubmission}
                   onUpdate={handleUpdateTenderSubmission}
                   onDelete={handleDeleteTenderSubmission}
+                  contracts={contracts}
+                  onUpdatePackage={handleUpdateTenderPackage}
+                  onInvite={handleInviteTenderers}
+                  onUpdateMany={handleUpdateTenderSubmissions}
+                  onAward={setAwarding}
+                  onAddContract={handleAddTenderContract}
                 />
               </CollapsibleSection>
+              {awarding && (
+                <Suspense fallback={null}>
+                <AwardDialog
+                  pkg={awarding}
+                  submissions={tenderSubmissions.filter((s) => s.tenderPackageId === awarding.id)}
+                  hasContract={(name) => contracts.some((c) => !c.tenderPackageId && c.partyName.trim().toLowerCase() === name.trim().toLowerCase())}
+                  onClose={() => setAwarding(null)}
+                  onSave={async (data) => {
+                    await awardTender(awarding.id, data);
+                    await load();
+                  }}
+                />
+                </Suspense>
+              )}
 
               <CollapsibleSection {...section("procurement-checklist")}>
                 <ChecklistPanel

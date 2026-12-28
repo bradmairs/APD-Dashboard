@@ -11,7 +11,7 @@ const router = Router();
 // Deleting these is limited to their owner or an admin, so restoring is too.
 const OWNED = ["Project", "MonthlyReport", "ToolSuggestion", "TrimLink"];
 // Behind the Procurement & Tendering password (sectionLocks.ts).
-const PROCUREMENT = ["TenderPackage", "TenderSubmission", "ChecklistItem"];
+const PROCUREMENT = ["TenderPackage", "TenderSubmission", "TenderLogEntry", "ChecklistItem"];
 
 type Listed = Omit<RecycledItem, "data">;
 

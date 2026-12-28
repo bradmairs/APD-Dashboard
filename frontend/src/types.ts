@@ -1006,6 +1006,7 @@ export interface ContractRecord {
   securityType?: string | null;
   securityValue?: string | null;
   approvalDocRef?: string | null;
+  tenderPackageId?: string | null;
 }
 
 export type ContractRecordInput = Omit<
@@ -1223,7 +1224,29 @@ export type SafetyInspectionInput = Omit<
   | "project"
 >;
 
+export interface TenderCriterion {
+  id: string;
+  name: string;
+  weight: number; // percent
+  fromPrice: boolean; // scored from the tendered prices
+}
+
+export type TenderConflict = "NOT_DECLARED" | "NONE" | "DECLARED";
+
+export interface TenderPanelMember {
+  name: string;
+  role: string;
+  conflict: TenderConflict;
+  note: string;
+}
+
 export interface TenderPackage {
+  siteBriefingDate: string | null;
+  targetAwardDate: string | null;
+  validityDays: number | null;
+  criteria: TenderCriterion[];
+  panel: TenderPanelMember[];
+  recommendationReason: string | null;
   id: string;
   projectId: string;
   packageNumber: string | null;
@@ -1305,7 +1328,68 @@ export type TrimLinkInput = Pick<
   "kind" | "title" | "location" | "category" | "description"
 >;
 
+export type TenderStage = "INVITED" | "SUBMITTED" | "DECLINED";
+
+export type TenderLogKind = "QUERY" | "ADDENDUM";
+
+export interface TenderLogEntry {
+  id: string;
+  tenderPackageId: string;
+  kind: TenderLogKind;
+  reference: string | null;
+  subject: string;
+  detail: string | null;
+  raisedBy: string | null;
+  date: string;
+  response: string | null;
+  responseDate: string | null;
+  createdById: string | null;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TenderLogInput = Pick<
+  TenderLogEntry,
+  "kind" | "reference" | "subject" | "detail" | "raisedBy" | "date" | "response" | "responseDate"
+>;
+
+// What's added with the award, for the new contract record.
+export interface TenderContractInput {
+  partyType: ContractPartyType;
+  contractNumber: string;
+  contractForm: string;
+  poNumber: string;
+  contingency: string;
+  provisionalItemsValue: string;
+  approvalDocRef: string;
+}
+
+export interface TenderAwardInput {
+  submissionId: string | null;
+  tendererName: string;
+  awardedValue: string;
+  dateAwarded: string;
+  recommendationReason: string;
+  contract: TenderContractInput | null;
+}
+
+// A tender on the Tenders page, with enough to say what it needs next.
+export type PipelineTender = Omit<TenderPackage, "notes" | "description" | "recommendationReason" | "managedById" | "updatedAt" | "project"> & {
+  project: {
+    id: string;
+    name: string;
+    projectManager: string | null;
+    contracts: { partyName: string; tenderPackageId: string | null }[];
+  };
+  submissions: Omit<TenderSubmission, "notes">[];
+  log: Pick<TenderLogEntry, "kind" | "responseDate">[];
+};
+
 export interface TenderSubmission {
+  stage: TenderStage;
+  scores: Record<string, number>;
+  outcomeAdvisedDate: string | null;
   id: string;
   tenderPackageId: string;
   tendererName: string;
@@ -1323,6 +1407,9 @@ export interface TenderSubmission {
 }
 
 export interface TenderSubmissionInput {
+  stage: TenderStage;
+  scores: Record<string, number | null>;
+  outcomeAdvisedDate: string | null;
   tendererName: string;
   dateReceived: string | null;
   tenderPrice: string | null;
@@ -1530,7 +1617,10 @@ export type SlimOmitted =
   | "recordedByName"
   | "reviewedByName"
   | "monitoredByName"
-  | "managedByName";
+  | "managedByName"
+  | "criteria"
+  | "panel"
+  | "recommendationReason";
 export type Slim<T> = Omit<T, SlimOmitted>;
 // The enquiries list shows each description, so it's kept.
 export type SlimEnquiry = Slim<CommunityEnquiry> & Pick<CommunityEnquiry, "description">;

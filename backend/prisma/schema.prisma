@@ -303,6 +303,7 @@ model User {
   toolSuggestions                ToolSuggestion[]
   trimLinks                      TrimLink[]
   tenderSubmissions              TenderSubmission[]
+  tenderLogEntries               TenderLogEntry[]
   monthlyReports                 MonthlyReport[]
   siteVisits                     SiteVisit[]
   siteVisitPhotos                SiteVisitPhoto[]
@@ -1466,7 +1467,12 @@ model ContractRecord {
   securityValue  Decimal? @db.Decimal(14, 2)
   approvalDocRef String?
 
+  // The tender it was awarded from (5.13).
+  tenderPackage   TenderPackage? @relation(fields: [tenderPackageId], references: [id], onDelete: SetNull)
+  tenderPackageId String?
+
   @@index([projectId])
+  @@index([tenderPackageId])
   // For the search box (routes/search.ts).
   @@index([partyName(ops: raw("gin_trgm_ops")), contractNumber(ops: raw("gin_trgm_ops")), discipline(ops: raw("gin_trgm_ops"))], type: Gin, map: "ContractRecord_search_idx")
 }
@@ -1720,6 +1726,19 @@ model TenderPackage {
   updatedAt           DateTime           @updatedAt
   submissions         TenderSubmission[]
 
+  // Running the tender (5.13): the dates around it, how it's evaluated and why.
+  siteBriefingDate     DateTime?
+  targetAwardDate      DateTime?
+  // How long the tendered prices hold after closing.
+  validityDays         Int?
+  // [{ id, name, weight (%), fromPrice }] and [{ name, role, conflict, note }],
+  // checked by tenderFields.ts.
+  criteria             Json             @default("[]")
+  panel                Json             @default("[]")
+  recommendationReason String?
+  log                  TenderLogEntry[]
+  contracts            ContractRecord[]
+
   @@index([projectId])
   // For the search box (routes/search.ts).
   @@index([title(ops: raw("gin_trgm_ops")), packageNumber(ops: raw("gin_trgm_ops")), description(ops: raw("gin_trgm_ops"))], type: Gin, map: "TenderPackage_search_idx")
@@ -1742,6 +1761,49 @@ model TenderSubmission {
   rank            Int?
   recommended     Boolean       @default(false)
   notes           String?
+  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById     String?
+  createdByName   String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  stage              TenderStage @default(SUBMITTED)
+  // Score out of 10 for each of the package's criteria, by criterion id.
+  scores             Json        @default("{}")
+  // When an unsuccessful tenderer was told the outcome.
+  outcomeAdvisedDate DateTime?
+
+  @@index([tenderPackageId])
+}
+
+// Where a tenderer is up to: invited, has put in a submission, or said no.
+enum TenderStage {
+  INVITED
+  SUBMITTED
+  DECLINED
+}
+
+enum TenderLogKind {
+  QUERY
+  ADDENDUM
+}
+
+// The questions tenderers asked while a tender was open, and the addenda sent
+// to all of them. Cascades with its package.
+model TenderLogEntry {
+  id              String        @id @default(cuid())
+  tenderPackage   TenderPackage @relation(fields: [tenderPackageId], references: [id], onDelete: Cascade)
+  tenderPackageId String
+  kind            TenderLogKind
+  reference       String?
+  subject         String
+  detail          String?
+  // Who asked (queries).
+  raisedBy        String?
+  // Date asked, or issued for an addendum.
+  date            DateTime
+  response        String?
+  responseDate    DateTime?
   createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdById     String?
   createdByName   String

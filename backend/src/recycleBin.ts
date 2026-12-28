@@ -42,7 +42,7 @@ const NOUNS: Record<string, string> = {
   Rfi: "RFI", DocumentRecord: "Document", CommunityEnquiry: "Community enquiry", Subcontractor: "Subcontractor",
   ContractRecord: "Contract", MeetingMinutes: "Meeting minutes", Correspondence: "Correspondence", TrainingRecord: "Training record",
   PerformanceReview: "Performance review", ToolboxTalk: "Toolbox talk", EnvironmentalMonitoringRecord: "Environmental reading",
-  SafetyInspection: "Safety inspection", TenderPackage: "Tender package", TenderSubmission: "Tender submission",
+  SafetyInspection: "Safety inspection", TenderPackage: "Tender package", TenderSubmission: "Tender submission", TenderLogEntry: "Tender query or addendum",
   MonthlyReport: "Monthly report", ProjectNote: "Note", ProjectAmendment: "Amendment", Attachment: "File",
   ArchiveLink: "Archive link", TrimLink: "TRIM link", ToolSuggestion: "Tool suggestion", TaskTemplate: "Task template",
   Benefit: "Benefit", QualityRequirement: "Quality requirement", LandIssue: "Land issue",

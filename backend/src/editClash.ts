@@ -46,7 +46,8 @@ export function mergeEdits(model: Prisma.ModelName) {
     const id = /^\/([^/]+)\/?$/.exec(req.path)?.[1];
     const now = id && (await table.findUnique({ where: { id } }));
     if (!now) return next(); // the route says it's gone
-    if (model === "TenderPackage" && !(await canAccessSection(req, now.projectId as string, "procurement"))) return next();
+    const tender = model === "TenderPackage" ? now : model === "TenderLogEntry" ? await prisma.tenderPackage.findUnique({ where: { id: now.tenderPackageId as string }, select: { projectId: true } }) : null;
+    if (tender && !(await canAccessSection(req, tender.projectId as string, "procurement"))) return next();
     const { save, clashes } = merge(body, was as Record<string, unknown>, now, kinds);
     if (clashes.length && choice !== "mine") {
       if (choice !== "theirs") {

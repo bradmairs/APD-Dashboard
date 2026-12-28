@@ -7,7 +7,7 @@ per project for tracking tasks/milestones and their due dates.
 
 ## Versioning
 
-**Version 5.12.0** ([release notes](docs/releases/5.12.0.md), [all releases](docs/releases.md))
+**Version 5.13.0** ([release notes](docs/releases/5.13.0.md), [all releases](docs/releases.md))
 
 Versions are **Section.Feature.Fix**, the same as SirisOS: `scripts/bump-version.sh fix` for a fix or minor change,
 `feature` for a new feature or bigger upgrade, `section` for a significant new section. Every pull request bumps it
@@ -1814,6 +1814,18 @@ procurement process. It is being built up in stages; currently it holds:
   evaluation score (out of 100), rank, whether it's the recommended
   tenderer, and assessment notes, shown as a comparison table per package
   (`TenderSubmission` model, `/api/tender-packages/:id/submissions`).
+  With evaluation criteria set on the package, the score and rank are
+  worked out from them instead of typed (`frontend/src/tender/evaluation.ts`,
+  never saved, so a typed score isn't overwritten).
+- **Running a tender** (5.13) — invited tenderers, weighted criteria, the
+  evaluation panel with conflict declarations, a query and addendum log
+  (`TenderLogEntry`, `/api/tender-log`), the recommendation, a printable
+  evaluation report (`/projects/:id/tenders/:packageId/report`) and an award
+  step that can add the contract record in the same transaction
+  (`POST /api/tender-packages/:id/award`). `tenderPrompts` works out what
+  each tender needs next.
+- **Tenders page** (`/tenders`) — every project's tenders from
+  `/api/tender-packages/pipeline`, leaving out locked projects.
 - **Procurement Checklist** — checklist items with the `PROCUREMENT`
   phase (the same `ChecklistItem` model as Commissioning & Handover, which
   keeps showing only its own phases). An empty checklist offers a

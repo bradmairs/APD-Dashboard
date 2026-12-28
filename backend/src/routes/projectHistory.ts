@@ -137,6 +137,10 @@ export async function buildTimeline(req: Request, projectId: string): Promise<Ti
   for (const t of tenders) {
     add({ id: `tp-${t.id}-i`, date: t.dateIssued, lane: "procurement", title: `Tender issued: ${t.title}`, tab: "procurement" });
     add({ id: `tp-${t.id}-c`, date: t.closingDate, lane: "procurement", title: `Tender closes: ${t.title}`, tab: "procurement" });
+    add({ id: `tp-${t.id}-b`, date: t.siteBriefingDate, lane: "procurement", title: `Tender site briefing: ${t.title}`, tab: "procurement" });
+    if (!t.dateAwarded && t.status !== "CANCELLED") {
+      add({ id: `tp-${t.id}-t`, date: t.targetAwardDate, lane: "procurement", title: `Tender award due: ${t.title}`, tab: "procurement", planned: true });
+    }
     add({ id: `tp-${t.id}-a`, date: t.dateAwarded, lane: "procurement", title: `Tender awarded: ${t.title}`, tab: "procurement" });
   }
   for (const a of activity) {

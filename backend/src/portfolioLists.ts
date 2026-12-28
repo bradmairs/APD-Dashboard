@@ -49,6 +49,9 @@ export const SLIM_OMITTED = [
   "reviewedByName",
   "monitoredByName",
   "managedByName",
+  "criteria",
+  "panel",
+  "recommendationReason",
 ];
 
 // The Prisma `omit` for a model: whichever of those fields it has.

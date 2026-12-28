@@ -1,7 +1,18 @@
 import { useState } from "react";
 import FormattedText from "./FormattedText";
 import { ShowMoreButton, useShowMore } from "./CollapsibleSection";
-import { ChecklistItem, ChecklistItemInput, TenderPackage, TenderPackageInput, TenderStatus } from "../types";
+import {
+  ChecklistItem,
+  ChecklistItemInput,
+  ContractRecord,
+  TenderLogEntry,
+  TenderPackage,
+  TenderPackageInput,
+  TenderStatus,
+  TenderSubmission,
+} from "../types";
+import { PROMPT_COLORS, PROMPT_ICONS, submissionCount, tenderPrompts, todayIso, validityExpiry } from "../tender/evaluation";
+import TenderLog, { TenderLogActions } from "../tender/TenderLog";
 import { missingRequirementItems, packageRequirementStatus } from "../procurementPackageItems";
 import { formatCurrency, formatDate } from "../format";
 import {
@@ -17,8 +28,13 @@ import AutoExportCsvButton from "./AutoExportCsvButton";
 import EmptyState from "./EmptyState";
 import { Icon } from "./icons";
 
-interface Props {
+interface Props extends TenderLogActions {
   tenderPackages: TenderPackage[];
+  submissions: TenderSubmission[];
+  log: TenderLogEntry[];
+  contracts: ContractRecord[];
+  // Opens the award step for a package.
+  onAward: (tenderPackage: TenderPackage) => void;
   onCreate: (data: Partial<TenderPackageInput>) => Promise<void>;
   onUpdate: (
     tenderPackage: TenderPackage,
@@ -38,6 +54,11 @@ export default function TenderPackagesPanel({
   onDelete,
   checklistItems,
   onAddChecklistItems,
+  submissions,
+  log,
+  contracts,
+  onAward,
+  ...logActions
 }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [addingFor, setAddingFor] = useState<string | null>(null);
@@ -104,6 +125,7 @@ export default function TenderPackagesPanel({
   }
 
   async function handleStatusChange(tenderPackage: TenderPackage, status: TenderStatus) {
+    if (status === "AWARDED") return onAward(tenderPackage);
     await onUpdate(tenderPackage, { status });
   }
 
@@ -146,11 +168,25 @@ export default function TenderPackagesPanel({
           <ul className="divide-y divide-slate-100 dark:divide-slate-700">
             {shown.visible.map((tenderPackage) => {
               const isExpanded = expandedId === tenderPackage.id;
+              const tenderers = submissions.filter((s) => s.tenderPackageId === tenderPackage.id);
+              const entries = log.filter((l) => l.tenderPackageId === tenderPackage.id);
+              const prompts = tenderPrompts(tenderPackage, tenderers, entries, contracts);
+              const received = submissionCount(tenderPackage, tenderers);
+              const expiry = validityExpiry(tenderPackage);
+              const dates: [string, string | null][] = [
+                ["Issued", tenderPackage.dateIssued],
+                ["Site briefing", tenderPackage.siteBriefingDate],
+                ["Closes", tenderPackage.closingDate],
+                ["Prices valid until", expiry],
+                ["Target award", tenderPackage.targetAwardDate],
+                ["Awarded", tenderPackage.dateAwarded],
+              ];
               return (
                 <li key={tenderPackage.id} className="py-3">
                   <div className="flex items-start justify-between gap-3">
                     <button
                       onClick={() => setExpandedId(isExpanded ? null : tenderPackage.id)}
+                      aria-expanded={isExpanded}
                       className="flex-1 min-w-0 text-left"
                     >
                       <div className="flex items-center gap-2 flex-wrap">
@@ -171,7 +207,9 @@ export default function TenderPackagesPanel({
                       <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                         <span>{TENDER_METHOD_LABELS[tenderPackage.method]}</span>
                         {tenderPackage.closingDate && (
-                          <span>Closes {formatDate(tenderPackage.closingDate)}</span>
+                          <span>
+                            {tenderPackage.closingDate.slice(0, 10) < todayIso() ? "Closed" : "Closes"} {formatDate(tenderPackage.closingDate)}
+                          </span>
                         )}
                         {tenderPackage.estimatedValue !== null && (
                           <span>Est. {formatCurrency(tenderPackage.estimatedValue)}</span>
@@ -184,6 +222,19 @@ export default function TenderPackagesPanel({
                           </span>
                         )}
                       </div>
+                      {prompts.length > 0 && (
+                        <ul className="mt-1.5 space-y-0.5">
+                          {(isExpanded ? prompts : prompts.slice(0, 2)).map((p) => (
+                            <li key={p.text} className={`flex items-center gap-1.5 text-xs font-medium ${PROMPT_COLORS[p.tone]}`}>
+                              <Icon name={PROMPT_ICONS[p.tone]} className="w-3.5 h-3.5 shrink-0" />
+                              {p.text}
+                            </li>
+                          ))}
+                          {!isExpanded && prompts.length > 2 && (
+                            <li className="text-xs text-slate-500 dark:text-slate-400">and {prompts.length - 2} more</li>
+                          )}
+                        </ul>
+                      )}
                     </button>
                     <div className="flex items-center gap-2 shrink-0 pt-0.5">
                       <select
@@ -293,8 +344,20 @@ export default function TenderPackagesPanel({
                     );
                   })()}
 
-                  {isExpanded && (tenderPackage.description || tenderPackage.notes) && (
+                  {isExpanded && (
                     <div className="mt-3 space-y-3 text-sm border-t border-slate-100 dark:border-slate-700 pt-3">
+                      {dates.some(([, d]) => d) && (
+                        <dl className="flex flex-wrap gap-x-6 gap-y-2">
+                          {dates
+                            .filter(([, d]) => d)
+                            .map(([label, d]) => (
+                              <div key={label}>
+                                <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+                                <dd className="text-slate-800 dark:text-slate-200">{formatDate(d)}</dd>
+                              </div>
+                            ))}
+                        </dl>
+                      )}
                       {tenderPackage.description && (
                         <div>
                           <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
@@ -313,9 +376,9 @@ export default function TenderPackagesPanel({
                       )}
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         Managed by {tenderPackage.managedByName}
-                        {tenderPackage.submissionsReceived !== null &&
-                          ` · ${tenderPackage.submissionsReceived} submission${tenderPackage.submissionsReceived === 1 ? "" : "s"} received`}
+                        {received > 0 && ` · ${received} submission${received === 1 ? "" : "s"} received`}
                       </div>
+                      <TenderLog pkg={tenderPackage} entries={entries} {...logActions} />
                     </div>
                   )}
                 </li>
@@ -329,6 +392,7 @@ export default function TenderPackagesPanel({
       {showModal && (
         <TenderPackageFormModal
           tenderPackage={editing}
+          listed={submissions.filter((s) => s.tenderPackageId === editing?.id && s.stage === "SUBMITTED").length}
           onClose={() => {
             setShowModal(false);
             setEditing(null);
