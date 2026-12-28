@@ -65,6 +65,7 @@ import toolSuggestionsRouter from "./routes/toolSuggestions";
 import userOptionsRouter from "./routes/userOptions";
 import trimLinksRouter from "./routes/trimLinks";
 import { tenderSubmissionsRouter } from "./routes/tenderSubmissions";
+import { tenderLogRouter } from "./routes/tenderLog";
 import { amendmentsRouter } from "./routes/projectHistory";
 import sharePointRouter from "./routes/sharepoint";
 import { prisma } from "./prisma";
@@ -183,6 +184,7 @@ app.use("/api/environmental-monitoring", readOnlyGuarded, mergeEdits("Environmen
 app.use("/api/safety-inspections", readOnlyGuarded, mergeEdits("SafetyInspection"), safetyInspectionsRouter);
 app.use("/api/tender-packages", readOnlyGuarded, mergeEdits("TenderPackage"), tenderPackagesRouter);
 app.use("/api/tender-submissions", readOnlyGuarded, tenderSubmissionsRouter);
+app.use("/api/tender-log", readOnlyGuarded, mergeEdits("TenderLogEntry"), tenderLogRouter);
 app.use("/api/amendments", readOnlyGuarded, mergeEdits("ProjectAmendment"), amendmentsRouter);
 app.use("/api/trim-links", readOnlyGuarded, trimLinksRouter);
 app.use("/api/search", requireAuth, searchRouter);

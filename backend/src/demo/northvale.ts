@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
-import { DemoContext, activity, at, cashFlow, day, endorsedGateway, milestones, monthlyReports, pdfAttachment, siteVisit, sizing, trackerDocs } from "./builders";
+import { DemoContext, activity, at, cashFlow, day, endorsedGateway, milestones, monthlyReports, pdfAttachment, siteVisit, sizing, trackerDocs, DEMO_CRITERIA, demoPanel, demoScores } from "./builders";
 import { demoPhotoPng, writeDemoFile } from "./files";
 
 // The flagship demo project: in construction, with something in every
@@ -287,12 +287,30 @@ export async function buildNorthvale(c: DemoContext) {
     { ...P, phase: "PROCUREMENT", title: "Procurement plan approved", completedDate: day(now, -300), status: "COMPLETE", createdById: pm.id, createdByName: pm.name },
     { ...P, phase: "PROCUREMENT", title: "Tender evaluation report approved", completedDate: day(now, -228), status: "COMPLETE", createdById: pm.id, createdByName: pm.name },
   ] });
-  const tp = await prisma.tenderPackage.create({ data: { ...P, packageNumber: "TP-01", title: "Design & construct - main works", method: "SELECTIVE", status: "AWARDED", dateIssued: day(now, -290), closingDate: day(now, -255), submissionsReceived: 4, estimatedValue: 7400000, awardedTo: "Example Civil Pty Ltd", awardedValue: 7120000, dateAwarded: day(now, -226), managedById: pm.id, managedByName: pm.name } });
+  const tp = await prisma.tenderPackage.create({ data: { ...P, packageNumber: "TP-01", title: "Design & construct - main works", method: "SELECTIVE", status: "AWARDED", dateIssued: day(now, -290), closingDate: day(now, -255), submissionsReceived: 4, estimatedValue: 7400000, awardedTo: "Example Civil Pty Ltd", awardedValue: 7120000, dateAwarded: day(now, -226), managedById: pm.id, managedByName: pm.name,
+    siteBriefingDate: day(now, -276), validityDays: 90, targetAwardDate: day(now, -230), criteria: DEMO_CRITERIA, panel: demoPanel(pm.name, "R. Thompson"),
+    recommendationReason: "Highest weighted score. The strongest methodology for tying in to the live plant, and 3.8% under the estimate.",
+  } });
   await prisma.tenderSubmission.createMany({ data: [
-    { tenderPackageId: tp.id, tendererName: "Example Civil Pty Ltd", dateReceived: day(now, -255), tenderPrice: 7120000, conforming: true, score: 86, rank: 1, recommended: true, createdById: pm.id, createdByName: pm.name },
-    { tenderPackageId: tp.id, tendererName: "Goulburn Constructions", dateReceived: day(now, -255), tenderPrice: 6890000, conforming: true, score: 78, rank: 2, createdById: pm.id, createdByName: pm.name, notes: "Lowest price; weaker methodology for live-plant tie-ins." },
-    { tenderPackageId: tp.id, tendererName: "Plains Water Infrastructure", dateReceived: day(now, -255), tenderPrice: 7650000, conforming: true, score: 74, rank: 3, createdById: pm.id, createdByName: pm.name },
-    { tenderPackageId: tp.id, tendererName: "North East Civil", dateReceived: day(now, -256), tenderPrice: 6400000, conforming: false, score: 0, createdById: pm.id, createdByName: pm.name, notes: "Non-conforming: no D&C design team nominated." },
+    { tenderPackageId: tp.id, tendererName: "Example Civil Pty Ltd", dateReceived: day(now, -255), tenderPrice: 7120000, conforming: true, score: 86, rank: 1, recommended: true, scores: demoScores(9, 8.5, 8), createdById: pm.id, createdByName: pm.name },
+    { tenderPackageId: tp.id, tendererName: "Goulburn Constructions", dateReceived: day(now, -255), tenderPrice: 6890000, conforming: true, score: 78, rank: 2, scores: demoScores(7, 5.5, 7.5), outcomeAdvisedDate: day(now, -224), createdById: pm.id, createdByName: pm.name, notes: "Lowest price; weaker methodology for live-plant tie-ins." },
+    { tenderPackageId: tp.id, tendererName: "Plains Water Infrastructure", dateReceived: day(now, -255), tenderPrice: 7650000, conforming: true, score: 74, rank: 3, scores: demoScores(6.5, 6, 6.5), outcomeAdvisedDate: day(now, -224), createdById: pm.id, createdByName: pm.name },
+    { tenderPackageId: tp.id, tendererName: "North East Civil", dateReceived: day(now, -256), tenderPrice: 6400000, conforming: false, score: 0, outcomeAdvisedDate: day(now, -224), createdById: pm.id, createdByName: pm.name, notes: "Non-conforming: no D&C design team nominated." },
+  ] });
+  const tp2 = await prisma.tenderPackage.create({ data: {
+    ...P, packageNumber: "TP-02", title: "SCADA and telemetry upgrade", method: "SELECTIVE", status: "EVALUATION", dateIssued: day(now, -40), siteBriefingDate: day(now, -30),
+    closingDate: day(now, -12), validityDays: 30, targetAwardDate: day(now, 14), estimatedValue: 420000, criteria: DEMO_CRITERIA, panel: demoPanel(pm.name, "T. Morgan", "NOT_DECLARED"),
+    managedById: pm.id, managedByName: pm.name,
+  } });
+  await prisma.tenderSubmission.createMany({ data: [
+    { tenderPackageId: tp2.id, tendererName: "Northern Control Systems", dateReceived: day(now, -12), tenderPrice: 398500, conforming: true, scores: demoScores(8.5, 8, 9), createdById: pm.id, createdByName: pm.name },
+    { tenderPackageId: tp2.id, tendererName: "Example Automation", dateReceived: day(now, -13), tenderPrice: 372000, conforming: true, scores: demoScores(7, 6, 8), createdById: pm.id, createdByName: pm.name },
+    { tenderPackageId: tp2.id, tendererName: "Plains Telemetry", dateReceived: day(now, -12), tenderPrice: 441200, conforming: true, scores: { experience: 7.5 }, createdById: pm.id, createdByName: pm.name },
+    { tenderPackageId: tp2.id, tendererName: "Riverside Electrical", stage: "DECLINED", createdById: pm.id, createdByName: pm.name, notes: "No capacity before autumn." },
+  ] });
+  await prisma.tenderLogEntry.createMany({ data: [
+    { tenderPackageId: tp2.id, kind: "QUERY", reference: "1", subject: "Can the existing radio masts be reused?", raisedBy: "Example Automation", date: day(now, -28), response: "Yes, see Addendum 1.", responseDate: day(now, -25), createdById: pm.id, createdByName: pm.name },
+    { tenderPackageId: tp2.id, kind: "ADDENDUM", reference: "1", subject: "Existing radio masts to be reused; mast drawings added", date: day(now, -25), createdById: pm.id, createdByName: pm.name },
   ] });
 
   // --- Ideas, notes, comments, lessons

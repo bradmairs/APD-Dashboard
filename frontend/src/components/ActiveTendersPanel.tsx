@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { TenderPackage, Slim } from "../types";
 import { formatDate } from "../format";
 import { TENDER_STATUS_COLORS, TENDER_STATUS_LABELS } from "../tenderMeta";
+import { todayIso, validityExpiry } from "../tender/evaluation";
 import EmptyState from "./EmptyState";
 
 interface Props {
@@ -29,7 +30,10 @@ export default function ActiveTendersPanel({ tenderPackages, limit = 8 }: Props)
         </h2>
         {activePackages.length > 0 && (
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            {activePackages.length} active portfolio-wide
+            {activePackages.length} active portfolio-wide ·{" "}
+            <Link to="/tenders" className="text-blue-600 dark:text-blue-400 hover:underline">
+              all tenders
+            </Link>
           </span>
         )}
       </div>
@@ -52,7 +56,9 @@ export default function ActiveTendersPanel({ tenderPackages, limit = 8 }: Props)
                   </span>
                   {tenderPackage.closingDate && (
                     <span className="text-xs text-slate-500 dark:text-slate-400">
-                      Closes {formatDate(tenderPackage.closingDate)}
+                      {tenderPackage.status === "EVALUATION" && validityExpiry(tenderPackage)
+                        ? `Prices valid until ${formatDate(validityExpiry(tenderPackage))}`
+                        : `${tenderPackage.closingDate.slice(0, 10) < todayIso() ? "Closed" : "Closes"} ${formatDate(tenderPackage.closingDate)}`}
                     </span>
                   )}
                 </div>

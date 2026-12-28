@@ -1,25 +1,38 @@
-<!-- version: 5.12.0 -->
-<!-- label: Excel exports and a one-page portfolio summary -->
-<!-- date: 2026-12-22 -->
+<!-- version: 5.13.0 -->
+<!-- label: Running a tender from start to award -->
+<!-- date: 2026-12-28 -->
 
-**Two easier ways to share what's in the dashboard: tidy Excel files, and every project on one page for management.**
+**The Procurement tab now helps you run a tender from planning to award, and a new Tenders page shows every project's tenders in one place.**
 
-## One-page portfolio summary
+## All tenders on one page
 
-Open **Reports** in the left menu and press **Portfolio summary PDF**. You get one A4 page with every open project: its health, budget, forecast and completion date, then the top risks and the milestones coming up in the next 90 days.
+Open **Tenders** in the left menu. You'll see where each tender is up to, what it needs next, and the dates coming up in the next 60 days. Press a box at the top to see only that stage.
 
-![The one-page portfolio summary](portfolio-summary.webp)
+![The Tenders page](tenders-page.webp)
 
-The projects that need the most attention are at the top.
+## What to do next
 
-## Export to Excel
+Each tender now tells you what it needs, such as answering a question, checking a tender or awarding before prices run out. Edit a tender to add its site briefing, how long prices are valid and your target award date.
 
-The **Export** button on each register now gives you a choice. **Excel** makes a formatted workbook that's ready to share or print. **CSV** is the plain file you had before.
+Open a tender to log **queries** from tenderers and the **addenda** you send out.
 
-![Choosing Excel or CSV from a register's Export button](export-menu.webp)
+## Scores worked out for you
 
-In the Excel file, dates and dollar amounts sort and add up properly, every column has a filter, and the headings stay in view as you scroll.
+On a project's **Procurement** tab, under **Tender Submissions & Assessment**:
 
-**Reports** has an **Export to Excel** button too. It puts your open projects and the page's charts into one workbook, with a tab for each.
+1. Press **Invite tenderers** to list who you've asked. Nothing is sent to them.
+2. Press **Set criteria** to choose what you're scoring and how much each part counts.
+3. Press **Set panel** to list who's evaluating and record any conflicts of interest.
+4. Press **Score** and type the panel's scores out of 10. Price can be scored for you.
 
-![The Reports workbook in Excel](excel-report.webp)
+![Scoring the tenders against the criteria](tender-scores.webp)
+
+The totals and ranks are worked out as you type. If you don't set criteria, you can still type in a score and rank yourself.
+
+## Evaluation report and award
+
+Press **Recommend** to say who should win and why, then **Evaluation report** for a report you can print or save as a PDF for approval.
+
+![The evaluation report](tender-report.webp)
+
+Once it's approved, press **Award…**. It fills in the winner and price, and can add the contract record under Budget & Contract, so you don't type it twice. Afterwards, you can mark when the other tenderers were told.

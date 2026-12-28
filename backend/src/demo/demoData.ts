@@ -12,7 +12,7 @@ import { demoProjects, LEGACY_SAMPLE_PROJECTS, DemoContext, DemoUsers, DEMO_GLOB
 
 export const DEMO_SETTING_KEY = "demoData";
 // Bump when the demo set changes, so "Reset demo data" picks it up.
-export const DEMO_VERSION = "2";
+export const DEMO_VERSION = "3";
 export const DEMO_PASSWORD = "ChangeMe123!";
 
 export interface DemoState {

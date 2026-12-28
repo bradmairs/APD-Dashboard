@@ -1,7 +1,19 @@
 import { FormEvent, useState } from "react";
+import { Link } from "react-router";
 import FormattedText from "./FormattedText";
 import RichTextArea from "./RichTextArea";
-import { TenderPackage, TenderSubmission, TenderSubmissionInput } from "../types";
+import {
+  ContractRecord,
+  TenderContractInput,
+  TenderPackage,
+  TenderPackageInput,
+  TenderStage,
+  TenderSubmission,
+  TenderSubmissionInput,
+} from "../types";
+import { contractFor, difference, evaluate, notYetTold, todayIso } from "../tender/evaluation";
+import { ContractDialog, CriteriaDialog, InviteDialog, PanelDialog, RecommendDialog, ScoresDialog } from "../tender/dialogs";
+import ExportCsvButton from "./ExportCsvButton";
 import { formatCurrency, formatDate } from "../format";
 import { TENDER_STATUS_COLORS, TENDER_STATUS_LABELS } from "../tenderMeta";
 import { useConfirm } from "../confirm/ConfirmContext";
@@ -13,7 +25,21 @@ const INPUT_CLASS =
   "w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm";
 const LABEL_CLASS = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1";
 
+const STAGES: [TenderStage, string][] = [
+  ["SUBMITTED", "Tender received"],
+  ["INVITED", "Invited"],
+  ["DECLINED", "Declined"],
+];
+const ACTION =
+  "rounded border border-slate-300 dark:border-slate-600 px-2.5 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap";
+
 interface Props {
+  contracts: ContractRecord[];
+  onUpdatePackage: (tenderPackage: TenderPackage, data: Partial<TenderPackageInput>) => Promise<void>;
+  onInvite: (tenderPackage: TenderPackage, names: string[]) => Promise<void>;
+  onUpdateMany: (changes: { submission: TenderSubmission; data: Partial<TenderSubmissionInput> }[]) => Promise<void>;
+  onAward: (tenderPackage: TenderPackage) => void;
+  onAddContract: (tenderPackage: TenderPackage, data: TenderContractInput) => Promise<void>;
   tenderPackages: TenderPackage[];
   submissions: TenderSubmission[];
   onCreate: (tenderPackage: TenderPackage, data: Partial<TenderSubmissionInput>) => Promise<void>;
@@ -23,14 +49,22 @@ interface Props {
 
 // Tender submissions received for each tender package and how they were
 // assessed — price, conformance, evaluation score and rank, and the
-// recommended tenderer — laid out as one comparison table per package.
+// recommended tenderer — laid out as one comparison table per package. With
+// evaluation criteria set, the scores and ranks are worked out from them.
 export default function TenderSubmissionsPanel({
   tenderPackages,
   submissions,
   onCreate,
   onUpdate,
   onDelete,
+  contracts,
+  onUpdatePackage,
+  onInvite,
+  onUpdateMany,
+  onAward,
+  onAddContract,
 }: Props) {
+  const [dialog, setDialog] = useState<{ kind: "criteria" | "panel" | "scores" | "invite" | "recommend" | "contract"; pkg: TenderPackage } | null>(null);
   const confirm = useConfirm();
   const [editing, setEditing] = useState<
     { pkg: TenderPackage; submission: TenderSubmission | null } | null
@@ -86,7 +120,13 @@ export default function TenderSubmissionsPanel({
       ) : (
         <div className="space-y-5">
           {packages.map((pkg) => {
-            const rows = byPackage.get(pkg.id) ?? [];
+            const mine = byPackage.get(pkg.id) ?? [];
+            const rows = evaluate(pkg, mine);
+            const received = mine.filter((s) => s.stage === "SUBMITTED");
+            const awarded = pkg.status === "AWARDED";
+            const untold = notYetTold(pkg, mine);
+            const live = pkg.status !== "AWARDED" && pkg.status !== "CANCELLED";
+            const contract = awarded ? contractFor(pkg, contracts) : undefined;
             return (
               <div key={pkg.id}>
                 <div className="flex items-center gap-2 flex-wrap mb-2">
@@ -111,6 +151,93 @@ export default function TenderSubmissionsPanel({
                     + Add submission
                   </button>
                 </div>
+                <div className="flex items-center gap-2 flex-wrap mb-2">
+                  {live && (
+                    <>
+                      <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "invite", pkg })}>
+                        Invite tenderers
+                      </button>
+                      <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "criteria", pkg })}>
+                        {pkg.criteria.length ? `Criteria (${pkg.criteria.length})` : "Set criteria"}
+                      </button>
+                      <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "panel", pkg })}>
+                        {pkg.panel.length ? `Panel (${pkg.panel.length})` : "Set panel"}
+                      </button>
+                      {pkg.criteria.length > 0 && received.length > 0 && (
+                        <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "scores", pkg })}>
+                          Score
+                        </button>
+                      )}
+                      {received.length > 0 && (
+                        <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "recommend", pkg })}>
+                          Recommend
+                        </button>
+                      )}
+                      {pkg.status === "EVALUATION" && (
+                        <button data-edit type="button" className={`${ACTION} !border-blue-600 !text-blue-700 dark:!text-blue-300`} onClick={() => onAward(pkg)}>
+                          Award…
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {untold.length > 0 && (
+                    <button
+                      data-edit
+                      type="button"
+                      className={ACTION}
+                      title={untold.map((s) => s.tendererName).join(", ")}
+                      onClick={() => onUpdateMany(untold.map((submission) => ({ submission, data: { outcomeAdvisedDate: new Date(todayIso()).toISOString() } })))}
+                    >
+                      Mark {untold.length} unsuccessful as told today
+                    </button>
+                  )}
+                  {awarded && !contract && pkg.awardedTo && (
+                    <button data-edit type="button" className={ACTION} onClick={() => setDialog({ kind: "contract", pkg })}>
+                      Add contract record
+                    </button>
+                  )}
+                  {contract && (
+                    <Link to={`/projects/${pkg.projectId}?tab=budget&section=contracts`} className="text-xs text-blue-700 dark:text-blue-300 hover:underline">
+                      Contract record
+                    </Link>
+                  )}
+                  {mine.length > 0 && (
+                    <>
+                      <Link to={`/projects/${pkg.projectId}/tenders/${pkg.id}/report`} className={ACTION}>
+                        Evaluation report
+                      </Link>
+                      <ExportCsvButton
+                        filename={`tender-evaluation-${(pkg.packageNumber || pkg.title).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`}
+                        columns={[
+                          { header: "Rank", key: "rank" },
+                          { header: "Tenderer", key: "tenderer" },
+                          { header: "Stage", key: "stage" },
+                          { header: "Received", key: "received" },
+                          { header: "Price (excl. GST)", key: "price" },
+                          { header: "Against estimate %", key: "vsEstimate" },
+                          { header: "Conforming", key: "conforming" },
+                          ...pkg.criteria.map((c) => ({ header: `${c.name} (${c.weight}%)`, key: `c-${c.id}` })),
+                          { header: "Score out of 100", key: "total" },
+                          { header: "Recommended", key: "recommended" },
+                          { header: "Outcome told", key: "told" },
+                        ]}
+                        rows={rows.map(({ submission: s, ...e }) => ({
+                          rank: e.rank,
+                          tenderer: s.tendererName,
+                          stage: STAGES.find(([k]) => k === s.stage)![1],
+                          received: s.dateReceived?.slice(0, 10) ?? null,
+                          price: s.tenderPrice === null ? null : Number(s.tenderPrice),
+                          vsEstimate: e.vsEstimate,
+                          conforming: s.conforming === null ? "" : s.conforming ? "Yes" : "No",
+                          ...Object.fromEntries(pkg.criteria.map((c) => [`c-${c.id}`, e.scores[c.id]])),
+                          total: e.total,
+                          recommended: s.recommended ? "Yes" : "",
+                          told: s.outcomeAdvisedDate?.slice(0, 10) ?? null,
+                        }))}
+                      />
+                    </>
+                  )}
+                </div>
                 {rows.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     No submissions recorded for this package.
@@ -130,10 +257,10 @@ export default function TenderSubmissionsPanel({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                        {rows.map((s) => (
+                        {rows.map(({ submission: s, rank, total, scored, vsEstimate }) => (
                           <tr key={s.id} className="align-top">
                             <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
-                              {s.rank ?? "—"}
+                              {rank ?? "—"}
                             </td>
                             <td className="py-2 pr-3">
                               <span className="text-slate-900 dark:text-slate-100">
@@ -144,6 +271,14 @@ export default function TenderSubmissionsPanel({
                                   Recommended
                                 </span>
                               )}
+                              {s.stage !== "SUBMITTED" && (
+                                <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                  {s.stage === "INVITED" ? "Invited" : "Declined"}
+                                </span>
+                              )}
+                              {s.outcomeAdvisedDate && (
+                                <span className="block text-xs text-slate-500 dark:text-slate-400">Told the outcome {formatDate(s.outcomeAdvisedDate)}</span>
+                              )}
                               {s.notes && (
                                 <FormattedText className="text-xs text-slate-500 dark:text-slate-400 mt-0.5" text={s.notes} />
                               )}
@@ -153,12 +288,24 @@ export default function TenderSubmissionsPanel({
                             </td>
                             <td className="py-2 pr-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
                               {s.tenderPrice ? formatCurrency(s.tenderPrice) : "—"}
+                              {vsEstimate !== null && (
+                                <span className="block text-xs text-slate-500 dark:text-slate-400" title="Against the estimate">
+                                  {difference(vsEstimate, "On estimate")}
+                                </span>
+                              )}
                             </td>
                             <td className="py-2 pr-3 text-slate-700 dark:text-slate-300">
                               {s.conforming === null ? "—" : s.conforming ? "Yes" : "No"}
                             </td>
                             <td className="py-2 pr-3 text-right text-slate-700 dark:text-slate-300">
-                              {s.score !== null ? Number(s.score) : "—"}
+                              {total ??
+                                (pkg.criteria.length && s.stage === "SUBMITTED" ? (
+                                  <span className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                    {scored} of {pkg.criteria.length} scored
+                                  </span>
+                                ) : (
+                                  "—"
+                                ))}
                             </td>
                             <td className="py-2 text-right whitespace-nowrap">
                               <button
@@ -190,6 +337,43 @@ export default function TenderSubmissionsPanel({
         </div>
       )}
 
+      {dialog?.kind === "criteria" && (
+        <CriteriaDialog
+          pkg={dialog.pkg}
+          others={tenderPackages.filter((p) => p.id !== dialog.pkg.id)}
+          scored={(byPackage.get(dialog.pkg.id) ?? []).some((s) => Object.keys(s.scores).length > 0)}
+          onClose={() => setDialog(null)}
+          onSave={(data) => onUpdatePackage(dialog.pkg, data)}
+        />
+      )}
+      {dialog?.kind === "panel" && <PanelDialog pkg={dialog.pkg} onClose={() => setDialog(null)} onSave={(data) => onUpdatePackage(dialog.pkg, data)} />}
+      {dialog?.kind === "scores" && (
+        <ScoresDialog pkg={dialog.pkg} submissions={byPackage.get(dialog.pkg.id) ?? []} onClose={() => setDialog(null)} onSave={onUpdateMany} />
+      )}
+      {dialog?.kind === "invite" && (
+        <InviteDialog
+          pkg={dialog.pkg}
+          existing={(byPackage.get(dialog.pkg.id) ?? []).map((s) => s.tendererName)}
+          onClose={() => setDialog(null)}
+          onSave={(names) => onInvite(dialog.pkg, names)}
+        />
+      )}
+      {dialog?.kind === "recommend" && (
+        <RecommendDialog
+          pkg={dialog.pkg}
+          submissions={byPackage.get(dialog.pkg.id) ?? []}
+          onClose={() => setDialog(null)}
+          onSave={async (id, reason) => {
+            const changes = (byPackage.get(dialog.pkg.id) ?? [])
+              .filter((s) => s.recommended !== (s.id === id))
+              .map((submission) => ({ submission, data: { recommended: submission.id === id } }));
+            if (changes.length) await onUpdateMany(changes);
+            if (reason !== dialog.pkg.recommendationReason) await onUpdatePackage(dialog.pkg, { recommendationReason: reason });
+          }}
+        />
+      )}
+      {dialog?.kind === "contract" && <ContractDialog pkg={dialog.pkg} onClose={() => setDialog(null)} onSave={(data) => onAddContract(dialog.pkg, data)} />}
+
       {editing && (
         <SubmissionFormModal
           pkg={editing.pkg}
@@ -217,6 +401,9 @@ function SubmissionFormModal({
   onClose: () => void;
   onSave: (data: Partial<TenderSubmissionInput>) => Promise<void>;
 }) {
+  const [stage, setStage] = useState<TenderStage>(submission?.stage ?? "SUBMITTED");
+  const received = stage === "SUBMITTED";
+  const byCriteria = pkg.criteria.length > 0;
   const [tendererName, setTendererName] = useState(submission?.tendererName ?? "");
   const [dateReceived, setDateReceived] = useState(submission?.dateReceived?.substring(0, 10) ?? "");
   const [tenderPrice, setTenderPrice] = useState(submission?.tenderPrice ?? "");
@@ -240,12 +427,13 @@ function SubmissionFormModal({
     setError(null);
     try {
       await onSave({
+        stage,
         tendererName: tendererName.trim(),
         dateReceived: dateReceived ? new Date(dateReceived).toISOString() : null,
         tenderPrice: tenderPrice ? String(tenderPrice) : null,
         conforming: conforming === "" ? null : conforming === "yes",
-        score: score ? String(score) : null,
-        rank: rank || null,
+        // Worked out from the criteria instead, so what was typed is left as is.
+        ...(byCriteria ? {} : { score: score ? String(score) : null, rank: rank || null }),
         recommended,
         notes: notes.trim() || null,
       });
@@ -282,6 +470,17 @@ function SubmissionFormModal({
             />
           </div>
 
+          <div role="group" aria-label="Where they're up to" className="flex flex-wrap gap-4 text-sm text-slate-700 dark:text-slate-300">
+            {STAGES.map(([value, label]) => (
+              <label key={value} className="flex items-center gap-2">
+                <input type="radio" name="tender-stage" checked={stage === value} onChange={() => setStage(value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+
+          {received && (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="min-w-0">
               <label className={LABEL_CLASS}>Date Received</label>
@@ -317,6 +516,12 @@ function SubmissionFormModal({
                 <option value="no">No</option>
               </select>
             </div>
+            {byCriteria ? (
+              <p className="sm:col-span-2 self-end pb-2 text-xs text-slate-500 dark:text-slate-400">
+                Its score and rank come from the evaluation criteria: use Score on the package.
+              </p>
+            ) : (
+            <>
             <div className="min-w-0">
               <label className={LABEL_CLASS}>Score (/100)</label>
               <input
@@ -340,6 +545,8 @@ function SubmissionFormModal({
                 className={INPUT_CLASS}
               />
             </div>
+            </>
+            )}
           </div>
 
           <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
@@ -351,6 +558,8 @@ function SubmissionFormModal({
             />
             Recommended tenderer
           </label>
+          </>
+          )}
 
           <div>
             <label className={LABEL_CLASS}>Assessment Notes</label>

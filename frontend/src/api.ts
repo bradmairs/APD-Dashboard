@@ -37,6 +37,11 @@ import {
   TrimLinkInput,
   TenderSubmission,
   TenderSubmissionInput,
+  TenderLogEntry,
+  TenderLogInput,
+  TenderAwardInput,
+  TenderContractInput,
+  PipelineTender,
   UserOption,
   MeetingMinutes,
   MeetingMinutesInput,
@@ -1609,6 +1614,37 @@ export function createTenderPackage(
 
 export function updateTenderPackage(id: string, data: Partial<TenderPackageInput>, was?: object): Promise<TenderPackage> {
   return saveEdit(`${API_BASE}/tender-packages/${id}`, data, was);
+}
+
+export function getTenderPipeline(): Promise<{ packages: PipelineTender[]; lockedProjects: number }> {
+  return fetch(`${API_BASE}/tender-packages/pipeline`).then((res) => handle(res));
+}
+
+const post = (url: string, data: object) =>
+  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+
+export function awardTender(id: string, data: TenderAwardInput): Promise<TenderPackage> {
+  return post(`${API_BASE}/tender-packages/${id}/award`, data).then((res) => handle(res));
+}
+
+export function createTenderContract(id: string, data: TenderContractInput): Promise<ContractRecord> {
+  return post(`${API_BASE}/tender-packages/${id}/contract`, data).then((res) => handle(res));
+}
+
+export function getTenderLog(projectId: string): Promise<TenderLogEntry[]> {
+  return fetch(`${API_BASE}/projects/${projectId}/tender-log`).then((res) => handle(res));
+}
+
+export function createTenderLogEntry(tenderPackageId: string, data: TenderLogInput): Promise<TenderLogEntry> {
+  return post(`${API_BASE}/tender-packages/${tenderPackageId}/log`, data).then((res) => handle(res));
+}
+
+export function updateTenderLogEntry(entry: TenderLogEntry, data: Partial<TenderLogInput>): Promise<TenderLogEntry> {
+  return saveEdit(`${API_BASE}/tender-log/${entry.id}`, data, entry);
+}
+
+export function deleteTenderLogEntry(id: string): Promise<void> {
+  return fetch(`${API_BASE}/tender-log/${id}`, { method: "DELETE" }).then((res) => handle<void>(res));
 }
 
 export function deleteTenderPackage(id: string): Promise<void> {

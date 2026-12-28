@@ -161,6 +161,7 @@ test("section locks", async () => {
   const s = await as("s.patel");
   const F = (await newProject(a, "E2E lock")).id;
   await a("POST", `/api/projects/${F}/tender-packages`, { title: "Secret package" });
+  check("there before the lock", JSON.stringify((await s("GET", "/api/tender-packages")).j).includes("Secret package"));
   await a("PUT", `/api/projects/${F}/locks/procurement`, { password: "secret1" });
   const visible = async (path) => JSON.stringify((await s("GET", path)).j).includes("Secret package");
   check("hidden on the project", !(await visible(`/api/projects/${F}/tender-packages`)));

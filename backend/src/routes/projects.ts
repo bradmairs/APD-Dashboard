@@ -47,6 +47,7 @@ import projectEnvironmentalMonitoringRouter from "./environmentalMonitoring";
 import projectSafetyInspectionsRouter from "./safetyInspections";
 import projectTenderPackagesRouter from "./tenderPackages";
 import { projectTenderSubmissionsRouter } from "./tenderSubmissions";
+import { projectTenderLogRouter } from "./tenderLog";
 import projectArchiveLinksRouter from "./archiveLinks";
 import { describeProjectChanges, logActivity } from "../activityLog";
 import { upload } from "../upload";
@@ -119,6 +120,7 @@ router.use("/:id/history", projectHistoryRouter);
 // Procurement data is hidden while the project's procurement lock is on.
 router.use("/:id/tender-packages", guardProjectSection("procurement"), projectTenderPackagesRouter);
 router.use("/:id/tender-submissions", guardProjectSection("procurement"), projectTenderSubmissionsRouter);
+router.use("/:id/tender-log", guardProjectSection("procurement"), projectTenderLogRouter);
 router.use("/:id/archive-links", projectArchiveLinksRouter);
 
 router.get("/", async (_req, res) => {

@@ -49,7 +49,7 @@ export function saveFile(blob: Blob, filename: string) {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T/;
-const HIDDEN_KEYS = new Set(["id", "projectId", "createdById", "createdAt", "updatedAt", "createdBy", "project", "programmeUid"]);
+const HIDDEN_KEYS = new Set(["id", "projectId", "createdById", "createdAt", "updatedAt", "createdBy", "project", "programmeUid", "tenderPackageId"]);
 
 function humanise(key: string): string {
   const spaced = key.replace(/([a-z])([A-Z])/g, "$1 $2");

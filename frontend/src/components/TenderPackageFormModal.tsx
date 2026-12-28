@@ -11,6 +11,8 @@ import DateInput from "./DateInput";
 
 interface Props {
   tenderPackage: TenderPackage | null;
+  // Submissions already listed for it, so the number isn't typed in as well.
+  listed: number;
   onClose: () => void;
   onSave: (data: Partial<TenderPackageInput>) => Promise<void>;
 }
@@ -19,7 +21,7 @@ function toDateInputValue(value: string | null): string {
   return value ? value.substring(0, 10) : "";
 }
 
-export default function TenderPackageFormModal({ tenderPackage, onClose, onSave }: Props) {
+export default function TenderPackageFormModal({ tenderPackage, listed, onClose, onSave }: Props) {
   const [packageNumber, setPackageNumber] = useState(tenderPackage?.packageNumber ?? "");
   const [title, setTitle] = useState(tenderPackage?.title ?? "");
   const [description, setDescription] = useState(tenderPackage?.description ?? "");
@@ -31,6 +33,9 @@ export default function TenderPackageFormModal({ tenderPackage, onClose, onSave 
   const [closingDate, setClosingDate] = useState(
     toDateInputValue(tenderPackage?.closingDate ?? null)
   );
+  const [siteBriefingDate, setSiteBriefingDate] = useState(toDateInputValue(tenderPackage?.siteBriefingDate ?? null));
+  const [targetAwardDate, setTargetAwardDate] = useState(toDateInputValue(tenderPackage?.targetAwardDate ?? null));
+  const [validityDays, setValidityDays] = useState(tenderPackage?.validityDays?.toString() ?? "");
   const [submissionsReceived, setSubmissionsReceived] = useState(
     tenderPackage?.submissionsReceived !== null && tenderPackage?.submissionsReceived !== undefined
       ? String(tenderPackage.submissionsReceived)
@@ -64,6 +69,9 @@ export default function TenderPackageFormModal({ tenderPackage, onClose, onSave 
         status,
         dateIssued: dateIssued ? new Date(dateIssued).toISOString() : null,
         closingDate: closingDate ? new Date(closingDate).toISOString() : null,
+        siteBriefingDate: siteBriefingDate ? new Date(siteBriefingDate).toISOString() : null,
+        targetAwardDate: targetAwardDate ? new Date(targetAwardDate).toISOString() : null,
+        validityDays: validityDays === "" ? null : Number(validityDays),
         submissionsReceived: submissionsReceived === "" ? null : Number(submissionsReceived),
         estimatedValue: estimatedValue === "" ? null : Number(estimatedValue),
         awardedTo: awardedTo || null,
@@ -171,8 +179,52 @@ export default function TenderPackageFormModal({ tenderPackage, onClose, onSave 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="min-w-0">
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Site Briefing
+              </label>
+              <DateInput
+                aria-label="Site Briefing"
+                value={siteBriefingDate}
+                onChange={(e) => setSiteBriefingDate(e.target.value)}
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="min-w-0">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Target Award Date
+              </label>
+              <DateInput
+                aria-label="Target Award Date"
+                value={targetAwardDate}
+                onChange={(e) => setTargetAwardDate(e.target.value)}
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="tender-validity" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Prices Valid For (Days)
+              </label>
+              <input
+                id="tender-validity"
+                type="number"
+                min={1}
+                max={1000}
+                step={1}
+                value={validityDays}
+                onChange={(e) => setValidityDays(e.target.value)}
+                placeholder="After closing, e.g. 90"
+                className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="min-w-0">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Submissions
               </label>
+              {listed > 0 ? (
+                <p className="py-2 text-sm text-slate-700 dark:text-slate-300">{listed} listed under Tender Submissions</p>
+              ) : (
               <input
                 type="number"
                 min={0}
@@ -182,6 +234,7 @@ export default function TenderPackageFormModal({ tenderPackage, onClose, onSave 
                 placeholder="Optional"
                 className="w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 px-3 py-2 text-sm"
               />
+              )}
             </div>
             <div className="min-w-0">
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">

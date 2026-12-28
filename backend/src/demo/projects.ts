@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { Prisma, PrismaClient } from "@prisma/client";
-import { DemoContext, DemoUsers, Person, activity, cashFlow, day, endorsedGateway, milestones, monthlyReports, pdfAttachment, siteVisit, sizing, trackerDocs } from "./builders";
+import { DemoContext, DemoUsers, Person, activity, cashFlow, day, endorsedGateway, milestones, monthlyReports, pdfAttachment, siteVisit, sizing, trackerDocs, DEMO_CRITERIA, demoPanel, demoScores } from "./builders";
 import { NORTHVALE, buildNorthvale } from "./northvale";
 
 export type { DemoContext, DemoUsers };
@@ -87,11 +87,11 @@ export function demoProjects(now: Date): DemoProjectSpec[] {
           { ...P, title: "Prepare tender recommendation report", status: "TODO", dueDate: day(now, 14) },
           { ...P, title: "Award contract", status: "TODO", dueDate: day(now, 35) },
         ] });
-        const tp1 = await prisma.tenderPackage.create({ data: { ...P, packageNumber: "TP-01", title: "Trunk main construction (DN450, 3.2 km)", method: "OPEN", status: "EVALUATION", dateIssued: day(now, -45), closingDate: day(now, -10), submissionsReceived: 3, estimatedValue: 1600000, managedById: pm.id, managedByName: pm.name } });
+        const tp1 = await prisma.tenderPackage.create({ data: { ...P, packageNumber: "TP-01", title: "Trunk main construction (DN450, 3.2 km)", method: "OPEN", status: "EVALUATION", dateIssued: day(now, -45), closingDate: day(now, -10), submissionsReceived: 3, estimatedValue: 1600000, validityDays: 90, targetAwardDate: day(now, 35), criteria: DEMO_CRITERIA, panel: demoPanel(pm.name, u.thompson.name), recommendationReason: "Best value overall: the clearest plan for night works on Main Road and the shortest shutdowns.", managedById: pm.id, managedByName: pm.name } });
         await prisma.tenderSubmission.createMany({ data: [
-          { tenderPackageId: tp1.id, tendererName: "Murray Civil Pty Ltd", dateReceived: day(now, -10), tenderPrice: 1548000, conforming: true, score: 84, rank: 1, recommended: true, createdById: pm.id, createdByName: pm.name },
-          { tenderPackageId: tp1.id, tendererName: "Goulburn Constructions", dateReceived: day(now, -10), tenderPrice: 1489000, conforming: true, score: 80, rank: 2, createdById: pm.id, createdByName: pm.name },
-          { tenderPackageId: tp1.id, tendererName: "Pipeline Services Group", dateReceived: day(now, -10), tenderPrice: 1712000, conforming: true, score: 71, rank: 3, createdById: pm.id, createdByName: pm.name },
+          { tenderPackageId: tp1.id, tendererName: "Murray Civil Pty Ltd", dateReceived: day(now, -10), tenderPrice: 1548000, conforming: true, score: 84, rank: 1, recommended: true, scores: demoScores(8.5, 9, 8), createdById: pm.id, createdByName: pm.name },
+          { tenderPackageId: tp1.id, tendererName: "Goulburn Constructions", dateReceived: day(now, -10), tenderPrice: 1489000, conforming: true, score: 80, rank: 2, scores: demoScores(7.5, 7, 7.5), createdById: pm.id, createdByName: pm.name },
+          { tenderPackageId: tp1.id, tendererName: "Pipeline Services Group", dateReceived: day(now, -10), tenderPrice: 1712000, conforming: true, score: 71, rank: 3, scores: demoScores(7, 6.5, 8), createdById: pm.id, createdByName: pm.name },
         ] });
         await prisma.tenderPackage.create({ data: { ...P, packageNumber: "TP-02", title: "Geotechnical investigation", method: "DIRECT_ENGAGE", status: "AWARDED", dateIssued: day(now, -200), closingDate: day(now, -190), submissionsReceived: 1, estimatedValue: 45000, awardedTo: "Soil Testing Services", awardedValue: 42800, dateAwarded: day(now, -185), managedById: pm.id, managedByName: pm.name } });
         await prisma.checklistItem.createMany({ data: [
@@ -135,6 +135,10 @@ export function demoProjects(now: Date): DemoProjectSpec[] {
         await milestones(c, STANDARD_MILESTONES(-230, 3, 45));
         await cashFlow(c, -8, 16, 940000);
         await prisma.contractRecord.create({ data: { ...P, partyType: "CONSULTANT", partyName: "Hydro Design Partners", discipline: "Mechanical & electrical design", contractNumber: "GVW-C-2026-012", contractForm: "GVW Consultancy Agreement", contractValue: 118000, approvedBudget: 130000, budgetApprovalRef: "DOC26/00841", startDate: day(now, -230), completionDate: day(now, 90), status: "ACTIVE", addedById: pm.id, addedByName: pm.name } });
+        await prisma.tenderPackage.create({ data: { ...P, packageNumber: "WF-01", title: "Civil and mechanical works", method: "SELECTIVE", status: "PLANNED", targetAwardDate: day(now, 142), estimatedValue: 610000, criteria: DEMO_CRITERIA, managedById: pm.id, managedByName: pm.name } });
+        const wf2 = await prisma.tenderPackage.create({ data: { ...P, packageNumber: "WF-02", title: "Switchboard supply", method: "SELECTIVE", status: "ISSUED", dateIssued: day(now, -12), siteBriefingDate: day(now, 2), closingDate: day(now, 9), validityDays: 60, targetAwardDate: day(now, 45), estimatedValue: 145000, criteria: DEMO_CRITERIA, managedById: pm.id, managedByName: pm.name } });
+        await prisma.tenderSubmission.createMany({ data: ["Riverside Electrical", "Example Switchboards", "Plains Power"].map((tendererName) => ({ tenderPackageId: wf2.id, tendererName, stage: "INVITED" as const, createdById: pm.id, createdByName: pm.name })) });
+        await prisma.tenderLogEntry.create({ data: { tenderPackageId: wf2.id, kind: "QUERY", reference: "1", subject: "Is a stainless steel enclosure acceptable?", raisedBy: "Example Switchboards", date: day(now, -3), createdById: pm.id, createdByName: pm.name } });
         await prisma.rfi.createMany({ data: [
           { ...P, rfiNumber: "RFI-004", subject: "Pump duty point", question: "Confirm the design duty: 42 L/s at 38 m?", response: "Confirmed; include a VSD for 30-42 L/s.", raisedTo: "Hydro Design Partners", status: "CLOSED", dateRaised: day(now, -60), dateAnswered: day(now, -55), raisedById: pm.id, raisedByName: pm.name },
           { ...P, rfiNumber: "RFI-005", subject: "Wet well access hatch", question: "Can the existing hatch be reused with a new safety grille?", raisedTo: "Hydro Design Partners", status: "OPEN", dateRaised: day(now, -6), dateRequired: day(now, 8), raisedById: pm.id, raisedByName: pm.name },

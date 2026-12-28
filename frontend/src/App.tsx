@@ -31,6 +31,8 @@ const SitePage = lazy(() => import("./site/SitePage"));
 const ApprovalsPage = lazy(() => import("./pages/ApprovalsPage"));
 const GatewayChecklistsPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.GatewayChecklistsPage })));
 const AuditingChecklistPage = lazy(() => import("./pages/GovernancePages").then((m) => ({ default: m.AuditingChecklistPage })));
+const TendersPage = lazy(() => import("./pages/TendersPage"));
+const TenderReportPage = lazy(() => import("./pages/TenderReportPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const LessonsLearnedPage = lazy(() => import("./pages/LessonsLearnedPage"));
 const ToolSuggestionsPage = lazy(() => import("./pages/ToolSuggestionsPage"));
@@ -99,6 +101,8 @@ export default function App() {
                   path="/projects/:id/summary"
                   element={<Protected><ProjectSummaryPage /></Protected>}
                 />
+                <Route path="/tenders" element={<Protected><TendersPage /></Protected>} />
+                <Route path="/projects/:id/tenders/:packageId/report" element={<Protected><TenderReportPage /></Protected>} />
                 <Route
                   path="/gateways"
                   element={<Protected><GatewayChecklistsPage /></Protected>}

@@ -3,6 +3,7 @@ import { Request, Response, Router } from "express";
 import { prisma } from "../prisma";
 import { canAccessSection, lockedResponse } from "../sectionLocks";
 import { logActivity } from "../activityLog";
+import { mergeScores } from "../tenderFields";
 
 // Tender submissions and their assessment (price, conformance, score, rank,
 // recommendation), one row per tenderer per tender package. Shown on the
@@ -36,9 +37,11 @@ function parseConforming(value: unknown): boolean | null | undefined {
   return typeof value === "boolean" ? value : undefined;
 }
 
+const STAGES = ["INVITED", "SUBMITTED", "DECLINED"];
+
 // Validates the editable fields present in the body. Returns the data to
 // write, or an error message.
-function readFields(body: Record<string, unknown>): Record<string, unknown> | string {
+function readFields(body: Record<string, unknown>, scoresNow?: unknown): Record<string, unknown> | string {
   const data: Record<string, unknown> = {};
   if (body.tendererName !== undefined) {
     if (typeof body.tendererName !== "string" || !body.tendererName.trim()) {
@@ -49,6 +52,7 @@ function readFields(body: Record<string, unknown>): Record<string, unknown> | st
   const checks: [string, unknown, string][] = [
     ["dateReceived", parseDate(body.dateReceived), "Invalid date received"],
     ["tenderPrice", parseDecimal(body.tenderPrice), "Tender price must be a positive number"],
+    ["outcomeAdvisedDate", parseDate(body.outcomeAdvisedDate), "Invalid date for telling them the outcome"],
     ["score", parseDecimal(body.score, 100), "Score must be between 0 and 100"],
     ["rank", parseRank(body.rank), "Rank must be a whole number of 1 or more"],
     ["conforming", parseConforming(body.conforming), "Conforming must be yes, no or blank"],
@@ -57,6 +61,15 @@ function readFields(body: Record<string, unknown>): Record<string, unknown> | st
     if (body[field] === undefined) continue;
     if (parsed === undefined) return error;
     data[field] = parsed;
+  }
+  if (body.stage !== undefined) {
+    if (!STAGES.includes(body.stage as string)) return "Choose invited, submitted or declined";
+    data.stage = body.stage;
+  }
+  if (body.scores !== undefined) {
+    const scores = mergeScores(scoresNow, body.scores);
+    if (typeof scores === "string") return scores;
+    data.scores = scores;
   }
   if (body.recommended !== undefined) {
     if (typeof body.recommended !== "boolean") return "recommended must be true or false";
@@ -116,7 +129,10 @@ packageTenderSubmissionsRouter.post(
       projectName: tenderPackage.project.name,
       userId: req.user!.sub,
       userName: req.user!.name,
-      action: `recorded a tender submission from ${submission.tendererName} for "${tenderPackage.title}"`,
+      action:
+        submission.stage === "INVITED"
+          ? `invited ${submission.tendererName} to tender for "${tenderPackage.title}"`
+          : `recorded a tender submission from ${submission.tendererName} for "${tenderPackage.title}"`,
     });
     res.status(201).json(submission);
   }
@@ -140,7 +156,7 @@ tenderSubmissionsRouter.put("/:id", async (req, res) => {
   const before = await loadWithProject(req.params.id);
   if (!before) return res.status(404).json({ error: "Tender submission not found" });
   if (!(await canAccessSection(req, before.tenderPackage.project.id, "procurement"))) return lockedResponse(res);
-  const fields = readFields(req.body as Record<string, unknown>);
+  const fields = readFields(req.body as Record<string, unknown>, before.scores);
   if (typeof fields === "string") return res.status(400).json({ error: fields });
   if (Object.keys(fields).length === 0) {
     return res.status(400).json({ error: "Nothing to update" });

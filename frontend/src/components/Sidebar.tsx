@@ -91,6 +91,7 @@ export default function Sidebar({ collapsed: collapsedPref, onToggleCollapsed, o
         { label: "My week", icon: "calendar", to: "/?tab=week", tab: "week", shortcut: "G W" },
         ...(user && user.role !== "VIEWER" ? [{ label: "Site mode", icon: "camera", to: "/site" }] : []),
         { label: "Alerts", icon: "alert", to: "/?tab=alerts", tab: "alerts", shortcut: "G A" },
+        { label: "Tenders", icon: "layers", to: "/tenders", shortcut: "G N" },
         { label: "Approvals", icon: "checkCircle", to: "/approvals", badge: counts?.approvals, shortcut: "G P" },
         { label: "Charts", icon: "chart", to: "/?tab=charts", tab: "charts", shortcut: "G C" },
         { label: "Activity", icon: "activity", to: "/?tab=activity", tab: "activity", shortcut: "G V" },
